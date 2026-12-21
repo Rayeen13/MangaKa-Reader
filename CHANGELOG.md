@@ -2,6 +2,14 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.1.0-beta.5 (2026-12-21) — desktop browser navigation hotfix
+
+- Preserve the active native browser view when opening chapter selection from
+  the embedded site. Back to browser restores the original tab and page
+  instead of sending the user to Sources.
+- Keep the return action available during chapter-list loading and errors.
+- Keep normal Sources navigation and standalone chapter lists unchanged.
+
 ## 2.1.0-beta.4 (2026-12-21) — desktop build hotfix
 
 - Stop tracking reproducible desktop frontend artifacts to prevent rebuilds

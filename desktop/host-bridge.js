@@ -7,7 +7,7 @@
   const invoke = tauri.core.invoke;
   const urlListeners = new Set(), actionListeners = new Set();
   let label = null, generation = 0, desired = false, lastURL = null;
-  let chain = Promise.resolve(), poll = null, bounds = null, pendingBounds = false, confirming = false, suspended = false;
+  let chain = Promise.resolve(), poll = null, bounds = null, pendingBounds = false, confirming = false, suspended = false, parked = false;
   function showError(error) {
     const text = error instanceof Error ? error.message : String(error);
     const toast = document.querySelector('#toast');
@@ -112,7 +112,7 @@
     }),
     tauri.event.listen('mangaka:guest-action', async event => {
       const {label: sender,intent,target} = event.payload||{};
-      if (!desired || sender!==label || confirming || !['read','save','download','open-tab','open-tab-script'].includes(intent)) return;
+      if (!desired || parked || sender!==label || confirming || !['read','save','download','open-tab','open-tab-script'].includes(intent)) return;
       confirming=true;
       const current=generation;
       try {
@@ -130,7 +130,7 @@
         for(const cb of actionListeners)await cb({url:url.href,intent,sameOrigin});
       } catch(error){showError(error)}
       finally{
-        if(generation===current&&desired&&sender===label&&suspended){
+        if(generation===current&&desired&&sender===label&&suspended&&!parked){
           suspended=false;
           try{if(bounds)await invoke('guest_bounds',{bounds});else await invoke('guest_visibility',{visible:true})}catch(e){showError(e)}
         }
@@ -158,7 +158,7 @@
     library,
     picker,
     openSite(url) {
-      const current = ++generation; desired=true; suspended=false; label=null; lastURL=null; bounds=null;
+      const current = ++generation; desired=true; suspended=false; parked=false; label=null; lastURL=null; bounds=null;
       stopPoll();
       return enqueue(async () => {
         await listening;
@@ -166,24 +166,44 @@
         const id = await invoke('guest_open',{url:String(url)});
         if (generation!==current || !desired) return;
         label=id; announce(await invoke('guest_url'));
-        if (bounds) await invoke('guest_bounds',{bounds});
+        if (parked) await invoke('guest_visibility',{visible:false});
+        else if (bounds) await invoke('guest_bounds',{bounds});
         startPoll();
       });
     },
     closeSite() {
-      generation++; desired=false; suspended=false; label=null; bounds=null; lastURL=null;
+      generation++; desired=false; suspended=false; parked=false; label=null; bounds=null; lastURL=null;
       stopPoll();
       return enqueue(()=>invoke('guest_close'));
     },
+    // Park the same native child behind chapter selection. Unlike closing,
+    // this keeps the current page, scroll state and native history alive.
+    pauseSite() {
+      parked=true;
+      const current=generation;
+      return enqueue(async()=> {
+        if (generation===current && desired && label && parked)
+          await invoke('guest_visibility',{visible:false});
+      });
+    },
+    resumeSite() {
+      parked=false;
+      const current=generation;
+      return enqueue(async()=> {
+        if (generation!==current || !desired || !label || parked || suspended) return;
+        if (bounds) await invoke('guest_bounds',{bounds});
+        else await invoke('guest_visibility',{visible:true});
+      });
+    },
     setBounds(rect) {
       bounds=rect;
-      if (!desired || pendingBounds || suspended) return;
+      if (!desired || pendingBounds || suspended || parked) return;
       pendingBounds=true;
       requestAnimationFrame(()=>{
         pendingBounds=false;
         const current=generation;
         enqueue(async()=>{
-          if (generation===current && desired && !suspended && label && bounds) await invoke('guest_bounds',{bounds});
+          if (generation===current && desired && !suspended && !parked && label && bounds) await invoke('guest_bounds',{bounds});
         });
       });
     },

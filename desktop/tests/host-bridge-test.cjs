@@ -46,6 +46,22 @@ vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../host-bridge.js'),'
  assert.equal(payload,null);
  await events.get('mangaka:guest-action')({payload:{label:'site-test',intent:'open-tab',target:'https://mangadex.org/chapter/unique'}});
  assert.equal(payload.intent,'open-tab');
+ // Parking must retain the same guest, including when a card confirmation
+ // is what opened the chapter list. Resizing must not show a parked guest.
+ desktop.onAction(async action=>{if(action.intent==='download')await desktop.pauseSite()});
+ const opens=calls.filter(c=>c.name==='guest_open').length;
+ await events.get('mangaka:guest-action')({payload:{label:'site-test',intent:'download',target:'https://mangadex.org/title/unique'}});
+ assert.equal(calls.at(-1).name,'guest_visibility');
+ assert.equal(calls.at(-1).args.visible,false);
+ const before=calls.length;
+ desktop.setBounds({x:10,y:20,width:500,height:700});
+ await Promise.resolve();
+ assert.equal(calls.length,before,'Parked child should remain hidden');
+ await desktop.resumeSite();
+ assert.equal(calls.at(-1).name,'guest_bounds');
+ assert.equal(calls.filter(c=>c.name==='guest_open').length,opens);
+ assert.equal(calls.filter(c=>c.name==='guest_close').length,0);
+ await desktop.pauseSite();
  await desktop.closeSite();
  console.log('PASS: native picker handles, binary read, card target routing, cross-site trust checks, guest visibility restoration, and new tabs.');
  console.log('PASS: native binary page transport, metadata ordering, bookmark persistence ordering, complete deletion and binary download adapter.');

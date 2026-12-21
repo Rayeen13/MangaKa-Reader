@@ -18,6 +18,7 @@ node desktop/tests/prepare-line-endings-test.cjs
 node desktop/tests/generated-frontend-test.cjs
 node desktop/tests/import-order-test.cjs
 node desktop/tests/host-bridge-test.cjs
+node desktop/tests/browser-return-test.cjs
 ```
 
 The generated desktop assets are ignored by Git; this keeps updates clean.
@@ -29,5 +30,5 @@ On Windows:
 3. Start the native executable. Import a small legal CBZ, CBR, PDF or folder with two languages. Confirm images appear in mangas/offline-library; close/reopen, verify chapter progress/bookmarks.
 4. Import or download an authorized title from two different sources; confirm two separate IDs. Delete one and verify the other remains.
 5. Try every layout, cover art, language switch, reader modes, chapter/page bookmarks, and all supported themes.
-6. Check guest website navigation and local-only actions; repeat with the downloader missing or a source unavailable.
+6. Check guest website navigation and local-only actions; repeat with the downloader missing or a source unavailable. From a scrolled browser page, use both the toolbar Download button and a card's Download button; close the selection dialog and use Back to browser. Confirm the same page, scroll position, active tab and browser history are retained, including after a listing error. Use Sources separately to verify the dashboard is still reachable.
 7. Test the browser using Start-MangaKa.bat or index.html. Browser storage is independent.

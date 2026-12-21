@@ -1,11 +1,11 @@
-# MangaKa Reader 2.1.0-beta.4
+# MangaKa Reader 2.1.0-beta.5
 
 ![Beta](https://img.shields.io/badge/status-beta-orange)
 ![License](https://img.shields.io/badge/original_code-MIT-blue)
 
 **A single, local-first manga reader with Offline and Online workspaces.**
 
-> **Desktop: 2.1.0-beta.4 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
+> **Desktop: 2.1.0-beta.5 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
 > Android runtime validation is ongoing.
 
 ## Screenshots
@@ -37,6 +37,10 @@ run `Update-MangaKa-Desktop.bat`. This fast-forwards the local branch from
 removes the private manga library. If the update reports a conflict, resolve
 it before rebuilding. On its first use, run `git pull --ff-only origin main`
 to download this launcher.
+
+## What's new in 2.1.0-beta.5
+
+- Return from desktop chapter selection to the same embedded browser tab without reloading the page. Normal Sources navigation remains available.
 
 ## What's new in 2.1.0-beta.4
 

@@ -56,6 +56,20 @@ function desktopConfirmGuestAction({url,intent,sameOrigin}){
 
 // Browser tabs retain URLs; only one WebView2 child is live to limit RAM.
 let desktopTabs=[],desktopActiveTab=null;
+let desktopBrowserPaused=false,desktopBrowserOriginTab="sources";
+function desktopPauseBrowser(){
+ desktopBrowserOriginTab=onlineTab;
+ desktopBrowserPaused=true;
+ embedOpen=false;
+ window.MangaKaDesktop.pauseSite();
+}
+function desktopReturnToBrowser(){
+ if(!desktopBrowserPaused)return false;
+ onlineTab=desktopBrowserOriginTab;
+ onlineError="";
+ browseSite(embeddedURL,true);
+ return true;
+}
 function desktopTrackTab(url){
  let tab=desktopTabs.find(t=>t.id===desktopActiveTab);
  if(!tab){tab={id:uid(),url};desktopTabs.push(tab);desktopActiveTab=tab.id}

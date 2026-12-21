@@ -7,6 +7,19 @@ module.exports=function apply(html,replaceOne,readText){
  rep('case"embedded-close":closeEmbedded();onlineTab="sources";onlineView();return true;','case"webtab-switch":desktopSwitchTab(el.dataset.tab);return true;case"webtab-close":desktopCloseTab(el.dataset.tab);return true;case"embedded-close":desktopTabs=[];desktopActiveTab=null;closeEmbedded();onlineTab="sources";onlineView();return true;');
 
  rep('window.MangaKaDesktop.onAction(({url,intent})=>{if(embedOpen)loadOnlineSeries(url,"",intent)});','window.MangaKaDesktop.onAction(desktopConfirmGuestAction);');
+ // Keep the originating WebView alive while the desktop chapter list is open.
+ rep('function closeEmbedded(){window.MangaKaDesktop?.closeSite?.();embedOpen=false;}','function closeEmbedded(){desktopBrowserPaused=false;window.MangaKaDesktop?.closeSite?.();embedOpen=false;}');
+ rep('closeEmbedded();workspaceMode="online";onlineTab="series";','if(embedOpen)desktopPauseBrowser();else if(!desktopBrowserPaused)closeEmbedded();workspaceMode="online";onlineTab="series";');
+ rep('btn("arrow","Back to sources","online-sources","btn btn-quiet")','btn("arrow",desktopBrowserPaused?"Back to browser":"Back to sources","online-series-back","btn btn-quiet")');
+ rep('app.innerHTML=header()+\'<main class="online-main">\'+onlineStatus()+status+section+\'</main>\';','app.innerHTML=header()+\'<main class="online-main">\'+(desktopBrowserPaused&&(onlineTab==="link"||(onlineTab==="series"&&!onlineListing))?\'<div class="mb-5">\'+btn("arrow","Back to browser","online-series-back","btn btn-quiet")+\'</div>\':"")+onlineStatus()+status+section+\'</main>\';');
+ rep('case"online-sources":onlineError="";enterOnline("sources");return true;','case"online-series-back":if(desktopReturnToBrowser())return true;onlineError="";enterOnline("sources");return true;case"online-sources":onlineError="";enterOnline("sources");return true;');
+ rep('function browseSite(raw){','function browseSite(raw,resume=false){');
+ rep('noteSite(url);if(!desktopAvailable())','if(!resume)noteSite(url);if(!desktopAvailable())');
+ rep('closeDialog();workspaceMode="online";embedOpen=true;embeddedURL=url;desktopTrackTab(url);','closeDialog();desktopBrowserPaused=false;workspaceMode="online";embedOpen=true;embeddedURL=url;desktopTrackTab(url);');
+ rep('window.MangaKaDesktop.openSite(url);bounds();','if(resume){bounds();window.MangaKaDesktop.resumeSite()}else{window.MangaKaDesktop.openSite(url);bounds()}');
+ rep('let ro=new ResizeObserver(()=>{if(!embedOpen){ro.disconnect();return}bounds()});ro.observe($("#embedded-slot"));','const slot=$("#embedded-slot");let ro=new ResizeObserver(()=>{if(!embedOpen||$("#embedded-slot")!==slot){ro.disconnect();return}bounds()});ro.observe(slot);');
+ rep('if(workspaceMode==="online"&&onlineTab==="series")downloadRows(available,true)','if(workspaceMode==="online"&&onlineTab==="series"&&!embedOpen)downloadRows(available,true)');
+ rep('if(workspaceMode==="online"&&onlineTab==="series")batchDialog()','if(workspaceMode==="online"&&onlineTab==="series"&&!embedOpen)batchDialog()');
  // Native folder and file selection + consistent numeric chapter ordering.
  const chapterStart=html.indexOf("function chapterInfo(n,defaultNum=1){");
  const chapterEnd=html.indexOf("function langFrom(",chapterStart);
