@@ -57,7 +57,8 @@ pub async fn guest_open(webview: Webview, app: AppHandle, state: State<'_,GuestS
                 let action=url.path().trim_start_matches("/__action/");
                 if ["read","save","download","open-tab","open-tab-script"].contains(&action) {
                     let target=url.query_pairs().find(|(k,_)|k=="target").and_then(|(_,v)|public_web_url(&v).ok()).map(|u|u.to_string());
-                    let _=nav_app.emit_to(EventTarget::webview("main"),"mangaka:guest-action",json!({"label":callback_label,"intent":action,"target":target}));
+                    let cover=url.query_pairs().find(|(k,_)|k=="cover").filter(|(_,v)|v.len()<=1800).and_then(|(_,v)|public_web_url(&v).ok()).map(|u|u.to_string());
+                    let _=nav_app.emit_to(EventTarget::webview("main"),"mangaka:guest-action",json!({"label":callback_label,"intent":action,"target":target,"cover":cover}));
                 }
                 return false;
             }

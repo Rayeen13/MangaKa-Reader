@@ -2,6 +2,14 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.1.0-beta.7 (2026-12-21) — desktop library covers
+
+- Preserve source artwork from catalogue and embedded website cards.
+- Cache bounded thumbnails in native saved metadata and reuse for downloaded series.
+- Retain existing covers when a source does not supply usable artwork.
+- Add real Windows QA assertions for saved artwork and chapter cache metadata.
+- Keep browser/PWA assets unchanged.
+
 ## 2.1.0-beta.6 (2026-12-21) — desktop chapter selection
 
 - Add inline chapter checkboxes, a Select all available master checkbox, a

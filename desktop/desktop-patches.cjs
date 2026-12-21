@@ -85,6 +85,23 @@ module.exports=function apply(html,replaceOne,readText){
  if(pager<0)throw Error("Catalogue pager missing");
  rep(html.slice(start,pager),"d?desktopCatalogResults(d)+'");
  rep('function bindOnline(){','function bindOnline(){desktopBindChapterSelection();if($("#desktop-catalog-layout"))$("#desktop-catalog-layout").onchange=e=>{settings.catalogLayout=e.target.value;saveSettings();onlineView()};if($("#desktop-catalog-language"))$("#desktop-catalog-language").onchange=e=>{settings.catalogLanguage=e.target.value;saveSettings();onlineView()};');
+ // Retain actual source covers in native saved references.
+ const saveStart=html.indexOf('function saveSeriesReference(item){');
+ const saveEnd=html.indexOf('function isSaved(',saveStart);
+ if(saveStart<0||saveEnd<0)throw Error("Saved reference block missing");
+ rep(html.slice(saveStart,saveEnd),'async function saveSeriesReference(item){return desktopSaveSeriesReference(item)}\n');
+ const savedStart=html.indexOf('function savedView(){');
+ const savedEnd=html.indexOf('function visibleOnlineChapters(',savedStart);
+ if(savedStart<0||savedEnd<0)throw Error("Saved view block missing");
+ rep(html.slice(savedStart,savedEnd),'function savedView(){return desktopSavedView()}\n');
+ rep('async function loadOnlineSeries(raw,language="",intent=""){','async function loadOnlineSeries(raw,language="",intent="",coverHint=""){');
+ rep('onlineListing=await api("list",{url,language});','onlineListing=await api("list",{url,language});onlineListing.cover=desktopCoverUrl(coverHint)||desktopCoverUrl(catalogData?.items?.find(x=>x.url===url)?.cover)||desktopCoverUrl(savedSources.find(x=>x.url===url)?.coverUrl);');
+ rep('if(intent==="save")saveSeriesReference(onlineListing);','if(intent==="save")await saveSeriesReference(onlineListing);');
+ rep('case"catalog-save":saveSeriesReference({url:el.dataset.url,title:el.dataset.title});onlineView();return true;','case"catalog-save":await saveSeriesReference({url:el.dataset.url,title:el.dataset.title,cover:catalogData?.items?.find(x=>x.url===el.dataset.url)?.cover});onlineView();return true;');
+ rep('case"online-save":saveSeriesReference(onlineListing);onlineView();return true;','case"online-save":await saveSeriesReference(onlineListing);onlineView();return true;');
+ // Downloaded series use the same saved cover instead of a chapter page when available.
+ rep('function cardCover(s){return', 'function cardCover(s){const artwork=desktopCoverData(s.sourceCover);if(artwork)return \'<div class="cover relative w-full overflow-hidden rounded-xl">\'+coverPlaceholder()+\'<img class="absolute inset-0 h-full w-full object-cover" src="\'+esc(artwork)+\'" alt="" loading="lazy">\'+sourceBadge(s)+\'</div>\';return');
+ rep('s={...s,sourceUrl:s.sourceUrl||listing.url,sourceDomain:sourceDomain(listing.url),updated:Date.now()};','s={...s,sourceUrl:s.sourceUrl||listing.url,sourceDomain:sourceDomain(listing.url),updated:Date.now()};if(!desktopCoverData(s.sourceCover))s.sourceCover=desktopCoverData(savedSources.find(x=>x.url===listing.url)?.coverData)||await desktopCoverThumbnail(desktopCoverUrl(listing.cover));');
  // Add the desktop bookmark renderer, keeping history and most-read unchanged.
  const from=html.indexOf(' if(tab==="bookmarks"){\n  let ss=bookmarks.series');
  const to=html.indexOf(' }else{\n  let rows=chapterList.filter',from);

@@ -208,6 +208,29 @@ impl Connector {
         Ok(json!({"icon":icon}))
     }
 
+    // A bounded public-image request, with the same address pinning as favicon.
+    // No cookies, proxies, automatic redirects, or active image formats.
+    pub fn cover(&self, raw: &str) -> Result<Value> {
+        let image = (|| -> Result<String> {
+            if raw.len() > 1800 { return Err("Cover URL too long.".into()); }
+            let (target, addrs) = public_url(raw, true)?;
+            let host = target.host_str().ok_or("Invalid cover host.")?;
+            let client = reqwest::blocking::Client::builder().timeout(Duration::from_secs(8))
+                .redirect(reqwest::redirect::Policy::none()).no_proxy()
+                .resolve_to_addrs(host, &addrs)
+                .user_agent("MangaKaReader/2.1").build().map_err(net_error)?;
+            let mut response = client.get(target).header("Accept", "image/*").send().map_err(net_error)?;
+            if !response.status().is_success() { return Err("No cover.".into()); }
+            let mut bytes = Vec::new();
+            const LIMIT: usize = 2 * 1024 * 1024;
+            response.by_ref().take((LIMIT+1) as u64).read_to_end(&mut bytes).map_err(io_error)?;
+            if bytes.len() > LIMIT { return Err("Cover too large.".into()); }
+            let mime = icon_mime(&bytes).filter(|m| *m != "image/x-icon").ok_or("Unsupported cover.")?;
+            Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
+        })().ok();
+        Ok(json!({"cover":image}))
+    }
+
     pub fn catalog(&self, provider: &str, query: &str, offset: i64) -> Result<Value> {
         if provider != "mangadex" { return Err("This source has no catalogue adapter yet.".into()); }
         if query.chars().count() > 150 { return Err("Search query is too long.".into()); }

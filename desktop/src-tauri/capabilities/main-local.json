@@ -14,6 +14,7 @@
     "allow-connector-download",
     "allow-connector-catalog",
     "allow-connector-favicon",
+    "allow-connector-cover",
     "allow-guest-open",
     "allow-guest-close",
     "allow-guest-bounds",

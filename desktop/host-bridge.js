@@ -53,6 +53,7 @@
         switch (name) {
           case 'list': return await invoke('connector_list',{url:String(data.url||''),language:String(data.language||'')});
           case 'catalog': return await invoke('connector_catalog',{source:String(data.source||''),query:String(data.query||''),offset:Number(data.offset||0)});
+          case 'cover': return await invoke('connector_cover',{url:String(data.url||'')});
           case 'favicon': return await invoke('connector_favicon',{session:String(data.session||'')});
           case 'download': {
             if (!raw) throw new Error('Chapter downloads require a binary response.');
@@ -111,7 +112,7 @@
       if (event.payload?.label === label) announce(event.payload.url);
     }),
     tauri.event.listen('mangaka:guest-action', async event => {
-      const {label: sender,intent,target} = event.payload||{};
+      const {label: sender,intent,target,cover} = event.payload||{};
       if (!desired || parked || sender!==label || confirming || !['read','save','download','open-tab','open-tab-script'].includes(intent)) return;
       confirming=true;
       const current=generation;
@@ -127,7 +128,7 @@
         suspended=true;
         await invoke('guest_visibility',{visible:false});
         if(!desired||sender!==label||generation!==current)return;
-        for(const cb of actionListeners)await cb({url:url.href,intent,sameOrigin});
+        for(const cb of actionListeners)await cb({url:url.href,intent,sameOrigin,...(cover?{cover}:{})});
       } catch(error){showError(error)}
       finally{
         if(generation===current&&desired&&sender===label&&suspended&&!parked){

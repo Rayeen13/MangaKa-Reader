@@ -47,7 +47,7 @@ window.addEventListener("load", async()=>{
   q("#online-url").value=shelf("save");click("browse-link");
   await confirmGuest("Add to library");
   await until(()=>heading("MangaKa QA Fixture"),"website Add to Library chapter list",90000);
-  await until(async()=>{const saved=await library.stateGet("saved");return Array.isArray(saved)&&saved.length===1&&saved[0].url===series},"saved series on native disk");
+  await until(async()=>{const saved=await library.stateGet("saved");return Array.isArray(saved)&&saved.length===1&&saved[0].url===series&&saved[0].coverUrl===origin+"/qa-fixture/cover.png"&&saved[0].coverData?.startsWith("data:image/jpeg;base64,")},"saved series on native disk");
   check((await library.status()).chapters===0,"Saving reference must not download chapters");
   results.push("Real guest WebView2 injected Add to Library, confirmation and persisted source URL");
   click("online-series-back");
@@ -76,7 +76,9 @@ window.addEventListener("load", async()=>{
   click("online-saved");
   await until(()=>heading("Saved series"),"saved online library");
   check([...document.querySelectorAll("h2")].some(e=>e.textContent==="MangaKa QA Fixture"),"Saved title missing from online library");
-  results.push("Return to originating website and saved online library card");
+  await until(()=>q(".mk-saved-cover")?.naturalWidth>0,"decoded saved source artwork");
+  check(titles[0].sourceCover?.startsWith("data:image/jpeg;base64,"),"Downloaded manga should retain source cover");
+  results.push("Return to originating website, saved card with decoded cover art, and downloaded series cover");
   click("mode-offline");
   await until(()=>[...document.querySelectorAll("[data-series]")].some(visible),"offline series card");
   [...document.querySelectorAll("[data-series]")].find(visible).click();

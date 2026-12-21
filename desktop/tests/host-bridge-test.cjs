@@ -37,8 +37,12 @@ vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../host-bridge.js'),'
  assert.equal((await picked[0].arrayBuffer()).byteLength,4);
  await desktop.openSite('https://mangadex.org/titles');
  let payload; desktop.onAction(async action=>{payload=action});
- await events.get('mangaka:guest-action')({payload:{label:'site-test',intent:'save',target:'https://mangadex.org/title/unique'}});
+ await events.get('mangaka:guest-action')({payload:{label:'site-test',intent:'save',target:'https://mangadex.org/title/unique',cover:'https://uploads.mangadex.org/covers/test.jpg'}});
  assert.equal(payload.url,'https://mangadex.org/title/unique');
+ assert.equal(payload.cover,'https://uploads.mangadex.org/covers/test.jpg');
+ await desktop.connector.request('cover',{url:payload.cover});
+ assert.equal(calls.at(-1).name,'connector_cover');
+ assert.equal(calls.at(-1).args.url,payload.cover);
  assert.equal(calls.filter(c=>c.name==='guest_visibility').at(-2).args.visible,false);
  assert.equal(calls.filter(c=>c.name==='guest_visibility').at(-1).args.visible,true);
  payload=null;

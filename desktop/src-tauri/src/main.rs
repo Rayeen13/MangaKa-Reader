@@ -68,6 +68,12 @@ async fn connector_favicon(webview: Webview, state: State<'_, Arc<Connector>>, s
     let connector = Arc::clone(state.inner());
     blocking(move || connector.favicon(&session)).await
 }
+#[tauri::command]
+async fn connector_cover(webview: Webview, state: State<'_, Arc<Connector>>, url: String) -> Result<Value> {
+    trusted(&webview)?;
+    let connector = Arc::clone(state.inner());
+    blocking(move || connector.cover(&url)).await
+}
 fn main() {
     tauri::Builder::default()
         .manage(guest::GuestState::default())
@@ -94,7 +100,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            connector_status, connector_list, connector_download, connector_catalog, connector_favicon,
+            connector_status, connector_list, connector_download, connector_catalog, connector_favicon, connector_cover,
             import_picker::import_pick, import_picker::import_read,
             guest::guest_open, guest::guest_close, guest::guest_bounds, guest::guest_navigate,
             guest::guest_back, guest::guest_reload, guest::guest_url, guest::guest_visibility,

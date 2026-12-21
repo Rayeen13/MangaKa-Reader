@@ -56,7 +56,20 @@
     }
     return a.querySelector('img,[style*="background-image"]')?a:null;
   }
-  function actionRow(url) {
+  function coverFor(card) {
+    const images=[...card.querySelectorAll('img')].filter(img=>!/(avatar|favicon|logo|icon)/i.test(img.className+' '+img.alt));
+    for(const img of images){
+      for(const raw of [img.currentSrc,img.getAttribute('data-src'),img.getAttribute('data-lazy-src'),img.getAttribute('src')]){
+        try{const u=new URL(raw,location.href);if(raw&&u.href.length<=1800&&['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)return u.href}catch{}
+      }
+    }
+    for(const el of [card,...card.querySelectorAll('[style*="background-image"]')]){
+      const match=getComputedStyle(el).backgroundImage.match(/url\(["']?(.*?)["']?\)/);
+      if(match)try{const u=new URL(match[1],location.href);if(u.href.length<=1800&&['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)return u.href}catch{}
+    }
+    return '';
+  }
+  function actionRow(url,card) {
     const host=document.createElement('mangaka-actions');
     host.dataset.mangakaTarget=url;
     Object.assign(host.style,{display:'block',position:'relative',maxWidth:'100%',padding:'4px 0',margin:'0',zIndex:'5',clear:'both'});
@@ -68,7 +81,7 @@
       button.addEventListener('click',event=>{
         if(!event.isTrusted)return;
         event.preventDefault();event.stopPropagation();
-        location.assign('https://mangaka.invalid/__action/'+action+'?target='+encodeURIComponent(host.dataset.mangakaTarget));
+        const cover=coverFor(card);location.assign('https://mangaka.invalid/__action/'+action+'?target='+encodeURIComponent(host.dataset.mangakaTarget)+(cover?'&cover='+encodeURIComponent(cover):''));
       });
       box.append(button);
     }
@@ -94,7 +107,7 @@
       const card=cardFor(a);if(!card)continue;
       const holder=card.tagName==='A'?card.parentElement:card;
       if(!holder||holder.querySelector('mangaka-actions'))continue;
-      const row=actionRow(url);
+      const row=actionRow(url,card);
       if(card.tagName==='A')card.insertAdjacentElement('afterend',row);
       else card.append(row);
       if(++added+existing.length>=200)break;

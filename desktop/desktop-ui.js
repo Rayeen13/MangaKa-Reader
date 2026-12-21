@@ -40,13 +40,13 @@ function bindDesktopReaderMenu(){
  $("#menu-page").onchange=e=>{closeDialog();goPage(clamp(Number(e.target.value)||1,1,readCount())-1)};
 }
 // Local application dialog, never a website/localhost browser-native alert.
-function desktopConfirmGuestAction({url,intent,sameOrigin}){
+function desktopConfirmGuestAction({url,intent,sameOrigin,cover}){
  if(!embedOpen)return Promise.resolve();
  if(intent==="open-tab"&&sameOrigin){desktopOpenTab(url);return Promise.resolve()}
  const verb={read:"Read in MangaKa",save:"Add to library",download:"Choose chapters","open-tab":"Open new tab","open-tab-script":"Open new tab"}[intent]||"Continue";
  return new Promise(resolve=>{
   let accepted=false;
-  const done=()=>{dialog.removeEventListener("close",done);if(accepted&&embedOpen){if(intent.startsWith("open-tab"))desktopOpenTab(url);else loadOnlineSeries(url,"",intent)}resolve()};
+  const done=()=>{dialog.removeEventListener("close",done);if(accepted&&embedOpen){if(intent.startsWith("open-tab"))desktopOpenTab(url);else loadOnlineSeries(url,"",intent,cover)}resolve()};
   dialog.addEventListener("close",done,{once:true});
   showDialog(dialogTitle(verb,"Confirm this manga source")+'<div class="space-y-4 p-5"><p class="break-all text-sm text-muted">'+esc(url)+'</p><div class="flex justify-end gap-2"><button type="button" id="guest-cancel" class="btn">Cancel</button><button type="button" id="guest-approve" class="btn btn-primary">'+esc(verb)+'</button></div></div>');
   $("#guest-cancel").onclick=()=>closeDialog();
@@ -96,4 +96,37 @@ function desktopCloseTab(id){
  if(index<0)return;
  desktopTabs.splice(index,1);
  if(wasActive){desktopActiveTab=null;const next=desktopTabs[Math.min(index,desktopTabs.length-1)];if(next){desktopActiveTab=next.id;browseSite(next.url)}else{closeEmbedded();onlineTab="sources";onlineView()}}else desktopTabsRefresh();
+}
+
+// Saved covers are small raster thumbnails, persisted with the source reference.
+function desktopCoverUrl(value){return typeof value==="string"&&value.length<=1800?safeWebUrl(value):null}
+function desktopCoverData(value){return typeof value==="string"&&value.length<=65536&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value)?value:""}
+async function desktopCoverThumbnail(url){
+ if(!url)return "";
+ try{
+  const {cover}=await api("cover",{url});
+  if(typeof cover!=="string"||cover.length>2800000||!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(cover))return "";
+  const image=new Image();image.src=cover;await image.decode();
+  if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>25000000)return "";
+  const scale=Math.min(1,240/image.naturalWidth,360/image.naturalHeight);
+  const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+  const ctx=canvas.getContext("2d");ctx.fillStyle="#242424";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  return desktopCoverData(canvas.toDataURL("image/jpeg",0.72))||desktopCoverData(canvas.toDataURL("image/jpeg",0.45));
+ }catch{return ""}
+}
+async function desktopSaveSeriesReference(item){
+ if(!item||!safeWebUrl(item.url))return;
+ const previous=savedSources.find(s=>s.url===item.url);
+ const coverUrl=desktopCoverUrl(item.cover)||desktopCoverUrl(previous?.coverUrl);
+ const coverData=(coverUrl===previous?.coverUrl?desktopCoverData(previous?.coverData):"")||await desktopCoverThumbnail(coverUrl)||desktopCoverData(previous?.coverData);
+ const index=savedSources.findIndex(s=>s.url===item.url);
+ const entry={...savedSources[index],url:item.url,title:item.title||previous?.title||sourceDomain(item.url),source:item.grabber||previous?.source||sourceDomain(item.url),savedAt:Date.now(),coverUrl,coverData};
+ if(index<0)savedSources.unshift(entry);else savedSources[index]=entry;
+ saveOnline();say("Saved to your online library. Download chapters for offline reading.");
+}
+function desktopSavedView(){
+ return onlineIntro("Saved series","Saved links — download chapters to make them available offline.")+(savedSources.length?'<div class="'+desktopLayoutClass("cards")+'">'+savedSources.map(s=>{
+ const data=desktopCoverData(s.coverData),attr='data-url="'+esc(s.url)+'"';
+ return '<article class="mk-title card"><button class="mk-cover cover" data-action="catalog-open" '+attr+' aria-label="Open '+esc(s.title)+'">'+coverPlaceholder()+(data?'<img class="mk-saved-cover" src="'+esc(data)+'" alt="" loading="lazy" decoding="async">':"")+'</button><div class="mk-title-data"><p class="text-xs text-muted">'+esc(s.source)+'</p><h2 class="mt-1 font-semibold">'+esc(s.title)+'</h2><div class="mk-actions">'+btn("book","Chapters","catalog-open","btn btn-primary",attr)+btn("globe","Browse","browse-link","btn",attr)+btn("trash","Remove","online-unsave","btn",attr)+'</div></div></article>';
+ }).join("")+'</div>':'<div class="empty-state">No saved series yet. Add a series from a catalogue or website.</div>');
 }

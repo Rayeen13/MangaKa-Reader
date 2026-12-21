@@ -16,7 +16,8 @@ const code=[
 const exercise=new Function('assert','requestedUrl',`
  let workspaceMode="online",onlineTab="catalog",embedOpen=true,embeddedURL="https://example.org/search?q=series";
  let onlineListing=null,onlineBusy=false,onlineStage="",onlineError="",onlineURL="",selectedLanguage,selectedGroup;
- let events=[],opened=[],apiError=false,modalCount=0;
+ let events=[],opened=[],apiError=false,modalCount=0,catalogData=null,savedSources=[];
+ const desktopCoverUrl=x=>x||null;
  const window={MangaKaDesktop:{
   pauseSite(){events.push("pause")},resumeSite(){events.push("resume")},
   closeSite(){events.push("close")},openSite(url){opened.push(url)},setBounds(){},currentURL:async()=>embeddedURL
