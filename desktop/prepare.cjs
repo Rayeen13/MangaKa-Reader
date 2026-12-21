@@ -1,0 +1,51 @@
+// Generate the packaged desktop frontend from the exact existing browser build.
+// No npm install, Tailwind rebuild, or edit to the original browser index needed.
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const root = path.resolve(__dirname,'..');
+const dist = path.join(__dirname,'frontend');
+const browserIndex=path.join(root,'index.html');
+const original = fs.readFileSync(browserIndex,'utf8');
+let html = original;
+function replaceOne(before,after){
+  const index=html.indexOf(before);
+  if(index<0 || html.indexOf(before,index+before.length)>=0)throw new Error('Desktop adapter does not match the browser build: '+before.slice(0,100));
+  html=html.slice(0,index)+after+html.slice(index+before.length);
+}
+replaceOne('</head>', '<script src="./host-bridge.js" defer></script>\n</head>');
+// Inline initialization runs before deferred scripts; put the adapter at body
+// start without defer. Tauri's global API is injected before DOM parsing.
+replaceOne('<script src="./host-bridge.js" defer></script>','<script src="./host-bridge.js"></script>');
+replaceOne('if(location.protocol==="http:"&&["localhost","127.0.0.1"].includes(location.hostname)){',
+  'if(window.MangaKaDesktop?.connector){try{const d=await window.MangaKaDesktop.connector.status();if(d.version==="2.0"){bridge.connected=true;bridge.ready=!!d.ready;}}catch{}}else if(location.protocol==="http:"&&["localhost","127.0.0.1"].includes(location.hostname)){');
+replaceOne('async function api(name,data,raw=false){',
+  'async function api(name,data,raw=false){\n if(window.MangaKaDesktop?.connector)return window.MangaKaDesktop.connector.request(name,data,raw);');
+replaceOne('async function installApp(){if(installPrompt)',
+  'async function installApp(){if(window.MangaKaDesktop){say("MangaKa is already running as a native desktop application.");return}if(installPrompt)');
+replaceOne('Start the bundled local server for live catalogues and downloads.',
+  'Native connector is not responding. Restart MangaKa and check the CLI.');
+replaceOne('Place the manga-downloader CLI next to the launcher or add it to PATH.',
+  'Place manga-downloader.exe beside MangaKa-Reader.exe or the launcher, or add it to PATH.');
+// Keep the shared confirmation + deletion behavior unchanged. Desktop source
+// controls now read the actual current guest URL (including SPA navigation).
+replaceOne('case"embedded-save":loadOnlineSeries(embeddedURL,"","save");return true;',
+  'case"embedded-save":loadOnlineSeries(await window.MangaKaDesktop.currentURL()||embeddedURL,"","save");return true;');
+replaceOne('case"embedded-download":loadOnlineSeries(embeddedURL,"","download");return true;',
+  'case"embedded-download":loadOnlineSeries(await window.MangaKaDesktop.currentURL()||embeddedURL,"","download");return true;');
+require("./desktop-patches.cjs")(html,replaceOne);
+replaceOne("</head>",'<link rel="stylesheet" href="./desktop-ui.css">\n</head>');
+fs.mkdirSync(dist,{recursive:true});
+// Avoid touching unchanged assets, otherwise Cargo may unnecessarily rebuild.
+function writeIfDifferent(target, bytes) {
+  const buffer=Buffer.isBuffer(bytes)?bytes:Buffer.from(bytes);
+  if (!fs.existsSync(target) || !fs.readFileSync(target).equals(buffer)) fs.writeFileSync(target,buffer);
+}
+writeIfDifferent(path.join(dist,'index.html'),html);
+writeIfDifferent(path.join(dist,'host-bridge.js'),fs.readFileSync(path.join(__dirname,'host-bridge.js')));
+writeIfDifferent(path.join(dist,'desktop-ui.css'),fs.readFileSync(path.join(__dirname,'desktop-ui.css')));
+for (const file of ['manifest.webmanifest','sw.js']) writeIfDifferent(path.join(dist,file),fs.readFileSync(path.join(root,file)));
+fs.mkdirSync(path.join(dist,'icons'),{recursive:true});
+for(const name of fs.readdirSync(path.join(root,'icons')))writeIfDifferent(path.join(dist,'icons',name),fs.readFileSync(path.join(root,'icons',name)));
+if(fs.readFileSync(browserIndex,'utf8')!==original)throw new Error('Browser index unexpectedly changed');
+console.log('Desktop frontend prepared. Browser index SHA-256:',crypto.createHash('sha256').update(original).digest('hex'));

@@ -1,0 +1,35 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-local",
+  "description": "Only the packaged local reader may use the native connector and the site controls.",
+  "local": true,
+  "webviews": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-connector-status",
+    "allow-connector-list",
+    "allow-connector-download",
+    "allow-connector-catalog",
+    "allow-connector-favicon",
+    "allow-guest-open",
+    "allow-guest-close",
+    "allow-guest-bounds",
+    "allow-guest-navigate",
+    "allow-guest-back",
+    "allow-guest-reload",
+    "allow-guest-url",
+    "allow-library-status",
+    "allow-library-all",
+    "allow-library-metadata",
+    "allow-library-write-page",
+    "allow-library-read-page",
+    "allow-library-delete-chapter",
+    "allow-library-delete-series",
+    "allow-library-state-get",
+    "allow-library-state-put",
+    "allow-library-reveal"
+  ]
+}

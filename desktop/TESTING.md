@@ -1,0 +1,20 @@
+# MangaKa Reader v2.0 — desktop migration checks
+
+Executed while preparing the package:
+- Browser index, manifest, service worker, Python connector and modular sources match the original browser build (excluding node_modules).
+- Desktop generated JavaScript parsed with Node.
+- `node desktop/tests/host-bridge-test.cjs`: passed mock native IPC binary-page/metadata ordering, state-write ordering and delete/download transport.
+- `node source-project/tests/online-model-test.cjs`: passed source-specific identities, source name search and isolated cascade deletion.
+- `python tests/test_connector.py`: passed original browser connector synthetic list/download and rejection cases.
+- Generated desktop view-model checks: passed covers, translation language badges, bookmark layout and reader menu.
+
+Not tested here: Windows Tauri compilation, WebView2 host/guest runtime, real native CLI requests and disk performance. No Rust toolchain or Windows GUI was available. Rust unit tests are included in the backend.
+
+On Windows:
+1. Run Build-MangaKa-Desktop.bat. On failure, retain the compiler output.
+2. Run `cargo test --manifest-path desktop/src-tauri/Cargo.toml`.
+3. Start the native executable. Import a small legal CBZ, CBR, PDF or folder with two languages. Confirm images appear in mangas/offline-library; close/reopen, verify chapter progress/bookmarks.
+4. Import or download an authorized title from two different sources; confirm two separate IDs. Delete one and verify the other remains.
+5. Try every layout, cover art, language switch, reader modes, chapter/page bookmarks, and all supported themes.
+6. Check guest website navigation and local-only actions; repeat with the downloader missing or a source unavailable.
+7. Test the browser using Start-MangaKa.bat or index.html. Browser storage is independent.

@@ -1,0 +1,15 @@
+const fs=require("node:fs"),path=require("node:path");
+const root=__dirname,src=path.join(root,"source"),dist=path.join(root,"public");
+fs.mkdirSync(dist,{recursive:true});
+const css=fs.readFileSync(path.join(src,"styles.compiled.css"),"utf8")+"\n"+["themes.css","workspace.css"].map(f=>fs.readFileSync(path.join(src,f),"utf8")).join("\n"),js=fs.readFileSync(path.join(src,"app.js"),"utf8").replace("/*WORKSPACE*/",()=>fs.readFileSync(path.join(src,"workspace.js"),"utf8")).replace("/*ONLINE*/",()=>"const SOURCE_DIRECTORY="+fs.readFileSync(path.join(src,"sources.json"),"utf8")+";\n"+fs.readFileSync(path.join(src,"online.js"),"utf8")).replace("/*COLLECTIONS*/",()=>fs.readFileSync(path.join(src,"collections.js"),"utf8")),template=fs.readFileSync(path.join(src,"index.template.html"),"utf8"),zip=fs.readFileSync(require.resolve("jszip/dist/jszip.min.js"),"utf8");
+const scriptSafe=s=>s.replace(/<\/script/gi,"<\\/script");
+const archiveDir=path.join(root,"node_modules/libarchive.js/dist"),pdfDir=path.join(root,"node_modules/pdfjs-dist/build");
+const wasm="data:application/wasm;base64,"+fs.readFileSync(path.join(archiveDir,"libarchive.wasm")).toString("base64");
+const extras="window.KomaExtras="+JSON.stringify({archive:fs.readFileSync(path.join(archiveDir,"libarchive.js"),"utf8"),archiveWorker:fs.readFileSync(path.join(archiveDir,"worker-bundle.js"),"utf8").replace('new URL("libarchive.wasm",import.meta.url).href',JSON.stringify(wasm)).replace(/import\.meta\.url/g,"self.location.href"),pdf:fs.readFileSync(path.join(pdfDir,"pdf.min.mjs"),"utf8"),pdfWorker:fs.readFileSync(path.join(pdfDir,"pdf.worker.min.mjs"),"utf8")})+";";
+const html=template.replace("/*EXTRAS*/",()=>scriptSafe(extras)).replace("/*TAILWIND*/",()=>css).replace("/*JSZIP*/",()=>scriptSafe(zip)).replace("/*APP*/",()=>scriptSafe(js)).replace("<!--MANIFEST-->",'<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/png" href="./icons/icon-192.png"><link rel="apple-touch-icon" href="./icons/icon-192.png">');
+fs.writeFileSync(path.join(dist,"index.html"),html);
+for(const f of ["manifest.webmanifest","sw.js"])fs.copyFileSync(path.join(src,f),path.join(dist,f));
+fs.copyFileSync(path.join(root,"node_modules/jszip/LICENSE.markdown"),path.join(dist,"JSZip-LICENSE.txt"));
+fs.copyFileSync(path.join(root,"node_modules/libarchive.js/LICENSE"),path.join(dist,"libarchive-LICENSE.txt"));
+fs.copyFileSync(path.join(root,"node_modules/pdfjs-dist/LICENSE"),path.join(dist,"PDFjs-LICENSE.txt"));
+console.log("Built index.html:",fs.statSync(path.join(dist,"index.html")).size,"bytes");

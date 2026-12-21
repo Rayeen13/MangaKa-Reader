@@ -1,0 +1,22 @@
+# Local library and runtime data (never publish manga or user activity)
+/mangas/*
+!/mangas/README.md
+.env
+.env.*
+!.env.example
+*.log
+*.tmp
+*.exe
+*.msi
+*.apk
+*.aab
+*.pdb
+*.dll
+node_modules/
+target/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

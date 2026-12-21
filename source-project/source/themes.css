@@ -1,0 +1,10 @@
+/* Reusable semantic RGB token palettes. Copy this file into any Tailwind app. */
+:root[data-theme=onyx]{color-scheme:dark;--canvas:10 10 12;--surface:19 19 22;--raised:28 28 33;--stroke:45 45 51;--ink:242 240 245;--muted:157 154 166;--accent:180 170 255;--accent-ink:21 17 48}
+:root[data-theme=midnight]{color-scheme:dark;--canvas:11 18 31;--surface:18 27 45;--raised:26 38 58;--stroke:48 64 87;--ink:235 241 253;--muted:153 172 198;--accent:124 177 249;--accent-ink:10 29 56}
+:root[data-theme=jade]{color-scheme:dark;--canvas:13 23 20;--surface:21 35 29;--raised:30 47 39;--stroke:48 71 59;--ink:231 244 235;--muted:151 181 162;--accent:130 218 170;--accent-ink:14 43 29}
+:root[data-theme=burgundy]{color-scheme:dark;--canvas:28 16 21;--surface:42 24 32;--raised:55 32 42;--stroke:81 49 62;--ink:250 232 233;--muted:197 157 169;--accent:239 177 180;--accent-ink:55 22 31}
+:root[data-theme=lavender]{color-scheme:dark;--canvas:23 19 33;--surface:35 29 49;--raised:47 38 65;--stroke:65 55 86;--ink:245 240 255;--muted:189 174 213;--accent:203 175 247;--accent-ink:45 25 75}
+:root[data-theme=mocha]{color-scheme:dark;--canvas:29 22 18;--surface:44 34 28;--raised:58 45 36;--stroke:86 69 54;--ink:248 237 222;--muted:192 168 146;--accent:231 183 131;--accent-ink:51 29 15}
+:root[data-theme=ocean]{color-scheme:dark;--canvas:10 23 31;--surface:15 34 44;--raised:23 47 58;--stroke:40 70 82;--ink:230 245 249;--muted:149 185 198;--accent:105 217 222;--accent-ink:13 45 49}
+:root[data-theme=sakura]{color-scheme:light;--canvas:250 240 244;--surface:255 250 251;--raised:246 229 236;--stroke:225 200 210;--ink:64 37 48;--muted:135 94 110;--accent:158 62 101;--accent-ink:255 255 255}
+:root[data-theme=nord]{color-scheme:light;--canvas:238 243 248;--surface:249 251 254;--raised:225 233 242;--stroke:204 216 229;--ink:37 53 73;--muted:88 110 134;--accent:47 103 158;--accent-ink:255 255 255}

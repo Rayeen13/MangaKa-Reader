@@ -1,0 +1,21 @@
+{
+  "name": "mangaka-reader",
+  "version": "2.0.0",
+  "description": "Modular online and offline manga reader",
+  "main": "build.cjs",
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.cjs -i source/styles.css -o source/styles.compiled.css --minify && node build.cjs"
+  },
+  "keywords": [],
+  "author": "Rayeen13",
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "jszip": "^3.10.1",
+    "libarchive.js": "^2.0.2",
+    "pdfjs-dist": "^4.10.38",
+    "tailwindcss": "^3.4.17"
+  },
+  "private": true
+}
