@@ -40,16 +40,29 @@ window.addEventListener("load", async()=>{
   await until(()=>heading("MangaKa QA Fixture"),"series detail");
   click("bookmark-series");
   [...document.querySelectorAll("button")].find(e=>visible(e)&&e.textContent.includes("Start reading")).click();
-  await until(()=>q("#page-surface img"),"reader image");await q("#page-surface img").decode();
-  click("next-page");await until(()=>q("#page-seek")?.value==="2","page navigation");
+  // The reader creates placeholder <img> elements before native IPC returns.
+  // Wait for an actual decoded page, not just DOM insertion.
+  async function decodedPage(label){
+   await until(()=>{
+    const error=q("#page-surface .page-error");
+    if(error)throw Error(label+": "+error.textContent);
+    const img=q("#page-surface img[src]");
+    return img?.complete&&img.naturalWidth>0;
+   },label);
+   await q("#page-surface img[src]").decode();
+  }
+  await decodedPage("first native page");
+  results.push("Native download, disk persistence and first image decoding");
+  click("next-page");await until(()=>q("#page-seek")?.value==="2","page navigation");await decodedPage("second native page");
   click("bookmark-page");click("reader-settings");await until(()=>q("#menu-mode"),"reader menu");select("#menu-mode","webtoon");
   await until(()=>q("#reader-mode")?.value==="webtoon","reader mode");
+  if(q("dialog[open]"))click("close-dialog");
   click("back-series");await until(()=>heading("MangaKa QA Fixture"),"back to series");click("bookmarks");await until(()=>heading("Bookmarks"),"bookmarks");
-  select("#bookmark-layout","list");check(button("bookmark-open"),"Page bookmark missing");
+  select("#bookmark-layout","list");await until(()=>button("bookmark-open"),"Page bookmark missing");
   results.push("Native CLI fixture, chapter selection, CBZ disk cache, reader, bookmarks, layout");
   click("library");await until(()=>heading("Library"),"library navigation");click("import");await until(()=>q("#import-form"),"import dialog");
   // Actual archive pipeline with synthetic pages, not the OS file dialog.
-  const zip=new JSZip(),png=Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jMScAAAAASUVORK5CYII="),c=>c.charCodeAt(0));
+  const zip=new JSZip(),canvas=document.createElement("canvas");canvas.width=200;canvas.height=300;const ctx=canvas.getContext("2d");ctx.fillStyle="#698d77";ctx.fillRect(0,0,200,300);const png=Uint8Array.from(atob(canvas.toDataURL("image/png").split(",")[1]),c=>c.charCodeAt(0));
   zip.file("001.png",png);zip.file("002.png",png);
   const bytes=await zip.generateAsync({type:"uint8array"}),dt=new DataTransfer();
   dt.items.add(new File([bytes],"QA Local Import 10 - Chapter 10.cbz"));dt.items.add(new File([bytes],"QA Local Import 2 - Chapter 2.cbz"));
