@@ -49,6 +49,8 @@ jobs:
         run: cargo test --release --manifest-path desktop/src-tauri/Cargo.toml
       - name: Build Tauri Windows executable
         run: cargo build --release --manifest-path desktop/src-tauri/Cargo.toml
+      - name: Build isolated QA-only native executable
+        run: cargo build --release --features qa --manifest-path desktop/src-tauri/Cargo.toml
       - name: Install test dependencies
         working-directory: source-project
         run: |

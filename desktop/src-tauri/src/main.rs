@@ -75,14 +75,18 @@ fn main() {
             let base = root.clone().or_else(||std::env::current_exe().ok().and_then(|p|p.parent().map(std::path::Path::to_path_buf))).unwrap_or_else(||std::path::PathBuf::from("."));
             app.manage(library::LibraryService::new(&base));
             app.manage(Arc::new(Connector::new(root)));
-            WebviewWindowBuilder::new(app,"main",WebviewUrl::App("index.html".into()))
+            let builder = WebviewWindowBuilder::new(app,"main",WebviewUrl::App("index.html".into()))
                 .title(concat!("MangaKa Reader ", env!("CARGO_PKG_VERSION")))
                 .inner_size(1320.0,900.0)
                 .min_inner_size(760.0,560.0)
                 .disable_drag_drop_handler()
                 .on_navigation(is_local_ui)
-                .on_new_window(|_, _| NewWindowResponse::Deny)
-                .build()?;
+                .on_new_window(|_, _| NewWindowResponse::Deny);
+            #[cfg(feature = "qa")]
+            let builder = if std::env::var_os("MANGAKA_QA").as_deref() == Some(std::ffi::OsStr::new("1")) {
+                builder.initialization_script(include_str!("../../tests/native-smoke-in-app.js"))
+            } else { builder };
+            builder.build()?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
