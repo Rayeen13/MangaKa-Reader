@@ -7,7 +7,7 @@
   const invoke = tauri.core.invoke;
   const urlListeners = new Set(), actionListeners = new Set();
   let label = null, generation = 0, desired = false, lastURL = null;
-  let chain = Promise.resolve(), poll = null, bounds = null, pendingBounds = false, confirming = false;
+  let chain = Promise.resolve(), poll = null, bounds = null, pendingBounds = false, confirming = false, suspended = false;
   function showError(error) {
     const text = error instanceof Error ? error.message : String(error);
     const toast = document.querySelector('#toast');
@@ -111,27 +111,54 @@
       if (event.payload?.label === label) announce(event.payload.url);
     }),
     tauri.event.listen('mangaka:guest-action', async event => {
-      const {label: sender,intent} = event.payload||{};
-      if (!desired || sender!==label || confirming || !['read','save','download'].includes(intent)) return;
+      const {label: sender,intent,target} = event.payload||{};
+      if (!desired || sender!==label || confirming || !['read','save','download','open-tab','open-tab-script'].includes(intent)) return;
       confirming=true;
+      const current=generation;
       try {
-        const url=await invoke('guest_url');
-        if (!url || !desired || sender!==label) return;
-        const verb={read:'read a chapter',save:'save the series',download:'choose chapters to download'}[intent];
-        // Remote content can attempt to trigger the signal programmatically.
-        // Never act until a user confirms from the trusted local webview.
-        if (!window.confirm('Use MangaKa to '+verb+' from this website?\n\n'+url)) return;
-        if (!desired || sender!==label) return;
-        for (const cb of actionListeners) cb({url,intent});
-      } catch(error) { showError(error); }
-      finally { confirming=false; }
+        const page=await invoke('guest_url');
+        if(!page||!desired||sender!==label||current!==generation)return;
+        const url=new URL(target||page);
+        if(!['http:','https:'].includes(url.protocol))return;
+        const sameOrigin=url.origin===new URL(page).origin;
+        if(!sameOrigin&&!intent.startsWith('open-tab'))return;
+        // Hide the native child before showing a local HTML dialog.
+        // A webview JS confirm can leave the main window unresponsive.
+        suspended=true;
+        await invoke('guest_visibility',{visible:false});
+        if(!desired||sender!==label||generation!==current)return;
+        for(const cb of actionListeners)await cb({url:url.href,intent,sameOrigin});
+      } catch(error){showError(error)}
+      finally{
+        if(generation===current&&desired&&sender===label&&suspended){
+          suspended=false;
+          try{if(bounds)await invoke('guest_bounds',{bounds});else await invoke('guest_visibility',{visible:true})}catch(e){showError(e)}
+        }
+        suspended=false;confirming=false;
+      }
     })
   ]).catch(showError);
+  const picker = Object.freeze({
+    async choose(folder) {
+      const files = await libraryInvoke('import_pick',{folder:!!folder});
+      if (files===null) return null;
+      return files.map(file=>({
+        name:file.name,size:file.size,webkitRelativePath:file.relativePath===file.name?'':file.relativePath,
+        arrayBuffer:async()=>archiveBuffer(await libraryInvoke('import_read',{id:file.id})),
+        async blob() {return new Blob([await this.arrayBuffer()],{type:mimeOfName(file.name)})}
+      }));
+    }
+  });
+  function mimeOfName(name){
+    const type=name.toLowerCase().split('.').pop();
+    return ['jpg','jpeg'].includes(type)?'image/jpeg':['png','webp','gif','avif','bmp'].includes(type)?'image/'+type:'application/octet-stream';
+  }
   const desktop = Object.freeze({
     connector,
     library,
+    picker,
     openSite(url) {
-      const current = ++generation; desired=true; label=null; lastURL=null; bounds=null;
+      const current = ++generation; desired=true; suspended=false; label=null; lastURL=null; bounds=null;
       stopPoll();
       return enqueue(async () => {
         await listening;
@@ -144,19 +171,19 @@
       });
     },
     closeSite() {
-      generation++; desired=false; label=null; bounds=null; lastURL=null;
+      generation++; desired=false; suspended=false; label=null; bounds=null; lastURL=null;
       stopPoll();
       return enqueue(()=>invoke('guest_close'));
     },
     setBounds(rect) {
       bounds=rect;
-      if (!desired || pendingBounds) return;
+      if (!desired || pendingBounds || suspended) return;
       pendingBounds=true;
       requestAnimationFrame(()=>{
         pendingBounds=false;
         const current=generation;
         enqueue(async()=>{
-          if (generation===current && desired && label && bounds) await invoke('guest_bounds',{bounds});
+          if (generation===current && desired && !suspended && label && bounds) await invoke('guest_bounds',{bounds});
         });
       });
     },

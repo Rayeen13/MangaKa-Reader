@@ -3,6 +3,7 @@
 
 mod connector;
 mod guest;
+mod import_picker;
 mod library;
 
 use connector::{Connector, Listing};
@@ -66,13 +67,14 @@ async fn connector_favicon(webview: Webview, state: State<'_, Arc<Connector>>, s
 fn main() {
     tauri::Builder::default()
         .manage(guest::GuestState::default())
+        .manage(import_picker::ImportPicker::default())
         .setup(|app| {
             let root = std::env::var_os("MANGAKA_ROOT").map(std::path::PathBuf::from);
             let base = root.clone().or_else(||std::env::current_exe().ok().and_then(|p|p.parent().map(std::path::Path::to_path_buf))).unwrap_or_else(||std::path::PathBuf::from("."));
             app.manage(library::LibraryService::new(&base));
             app.manage(Arc::new(Connector::new(root)));
             WebviewWindowBuilder::new(app,"main",WebviewUrl::App("index.html".into()))
-                .title("MangaKa Reader 2.0")
+                .title(concat!("MangaKa Reader ", env!("CARGO_PKG_VERSION")))
                 .inner_size(1320.0,900.0)
                 .min_inner_size(760.0,560.0)
                 .disable_drag_drop_handler()
@@ -83,8 +85,9 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             connector_status, connector_list, connector_download, connector_catalog, connector_favicon,
+            import_picker::import_pick, import_picker::import_read,
             guest::guest_open, guest::guest_close, guest::guest_bounds, guest::guest_navigate,
-            guest::guest_back, guest::guest_reload, guest::guest_url,
+            guest::guest_back, guest::guest_reload, guest::guest_url, guest::guest_visibility,
             library::library_status, library::library_all, library::library_metadata, library::library_write_page, library::library_read_page, library::library_delete_chapter, library::library_delete_series, library::library_state_get, library::library_state_put, library::library_reveal,
         ])
         .run(tauri::generate_context!())

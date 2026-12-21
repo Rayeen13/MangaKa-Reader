@@ -2,6 +2,28 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.1.0-beta.1 (2026-12-21)
+
+### Added
+
+- Native file and directory picker; folders containing CBZ archives supported.
+- Official uBlock Origin Lite and supplementary guest privacy controls.
+- Injected title-card library/download actions, local confirmations, and
+  logical embedded browser tabs.
+
+### Fixed
+
+- Numerical chapter order including decimal chapters, archive-name identity,
+  and ComicInfo.xml chapter number fallback.
+- Website dialogs blocking mouse interaction.
+- Install button visibility in desktop and installed PWA modes.
+
+### Compatibility
+
+- Browser/PWA and desktop remain one project. The connector protocol is still
+  2.0, and existing storage identifiers and directories remain unchanged.
+- Native Windows, WebView2 extension loading and live-site validation pending.
+
 ## 2.0.0 — beta baseline (2026-12-21)
 
 - Initial public source snapshot of the Tauri edition, reconstructed from the

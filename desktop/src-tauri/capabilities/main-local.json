@@ -30,6 +30,9 @@
     "allow-library-delete-series",
     "allow-library-state-get",
     "allow-library-state-put",
-    "allow-library-reveal"
+    "allow-library-reveal",
+    "allow-import-pick",
+    "allow-import-read",
+    "allow-guest-visibility"
   ]
 }

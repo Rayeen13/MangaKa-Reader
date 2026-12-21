@@ -21,8 +21,6 @@ replaceOne('if(location.protocol==="http:"&&["localhost","127.0.0.1"].includes(l
   'if(window.MangaKaDesktop?.connector){try{const d=await window.MangaKaDesktop.connector.status();if(d.version==="2.0"){bridge.connected=true;bridge.ready=!!d.ready;}}catch{}}else if(location.protocol==="http:"&&["localhost","127.0.0.1"].includes(location.hostname)){');
 replaceOne('async function api(name,data,raw=false){',
   'async function api(name,data,raw=false){\n if(window.MangaKaDesktop?.connector)return window.MangaKaDesktop.connector.request(name,data,raw);');
-replaceOne('async function installApp(){if(installPrompt)',
-  'async function installApp(){if(window.MangaKaDesktop){say("MangaKa is already running as a native desktop application.");return}if(installPrompt)');
 replaceOne('Start the bundled local server for live catalogues and downloads.',
   'Native connector is not responding. Restart MangaKa and check the CLI.');
 replaceOne('Place the manga-downloader CLI next to the launcher or add it to PATH.',

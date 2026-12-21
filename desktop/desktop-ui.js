@@ -39,3 +39,47 @@ function bindDesktopReaderMenu(){
  $("#menu-edition").onchange=e=>{const pct=reader.page/Math.max(1,readCount()-1);reader.edition=e.target.value;reader.page=Math.round(pct*Math.max(0,readCount()-1));renderReader()};
  $("#menu-page").onchange=e=>{closeDialog();goPage(clamp(Number(e.target.value)||1,1,readCount())-1)};
 }
+// Local application dialog, never a website/localhost browser-native alert.
+function desktopConfirmGuestAction({url,intent,sameOrigin}){
+ if(!embedOpen)return Promise.resolve();
+ if(intent==="open-tab"&&sameOrigin){desktopOpenTab(url);return Promise.resolve()}
+ const verb={read:"Read in MangaKa",save:"Add to library",download:"Choose chapters","open-tab":"Open new tab","open-tab-script":"Open new tab"}[intent]||"Continue";
+ return new Promise(resolve=>{
+  let accepted=false;
+  const done=()=>{dialog.removeEventListener("close",done);if(accepted&&embedOpen){if(intent.startsWith("open-tab"))desktopOpenTab(url);else loadOnlineSeries(url,"",intent)}resolve()};
+  dialog.addEventListener("close",done,{once:true});
+  showDialog(dialogTitle(verb,"Confirm this manga source")+'<div class="space-y-4 p-5"><p class="break-all text-sm text-muted">'+esc(url)+'</p><div class="flex justify-end gap-2"><button type="button" id="guest-cancel" class="btn">Cancel</button><button type="button" id="guest-approve" class="btn btn-primary">'+esc(verb)+'</button></div></div>');
+  $("#guest-cancel").onclick=()=>closeDialog();
+  $("#guest-approve").onclick=()=>{accepted=true;closeDialog()};
+ });
+}
+
+// Browser tabs retain URLs; only one WebView2 child is live to limit RAM.
+let desktopTabs=[],desktopActiveTab=null;
+function desktopTrackTab(url){
+ let tab=desktopTabs.find(t=>t.id===desktopActiveTab);
+ if(!tab){tab={id:uid(),url};desktopTabs.push(tab);desktopActiveTab=tab.id}
+ tab.url=url;
+}
+function desktopTabTitle(url){
+ try{let u=new URL(url),part=u.pathname.split("/").filter(Boolean).at(-1);return part&&part.length<45&&!/^[0-9a-f-]{30,}$/i.test(part)?decodeURIComponent(part).replace(/-/g," "):u.hostname}catch{return "Website"}
+}
+function desktopTabMarkup(){
+ return '<div class="mk-webtabs" id="desktop-tabs">'+desktopTabs.map(t=>'<div class="mk-webtab '+(t.id===desktopActiveTab?"is-active":"")+'"><button class="mk-webtab-title" data-action="webtab-switch" data-tab="'+esc(t.id)+'" title="'+esc(t.url)+'">'+esc(desktopTabTitle(t.url))+'</button><button class="mk-webtab-close" data-action="webtab-close" data-tab="'+esc(t.id)+'" aria-label="Close tab">×</button></div>').join("")+'</div>';
+}
+function desktopTabsRefresh(){const el=$("#desktop-tabs");if(el)el.outerHTML=desktopTabMarkup()}
+function desktopTabNavigated(url){const tab=desktopTabs.find(t=>t.id===desktopActiveTab);if(tab){tab.url=url;desktopTabsRefresh()}}
+function desktopOpenTab(url){
+ if(desktopTabs.length>=12){say("Close a browser tab first (12 tabs maximum).");return}
+ const tab={id:uid(),url};desktopTabs.push(tab);desktopActiveTab=tab.id;browseSite(url);
+}
+function desktopSwitchTab(id){
+ const tab=desktopTabs.find(t=>t.id===id);if(!tab||id===desktopActiveTab)return;
+ desktopActiveTab=id;browseSite(tab.url);
+}
+function desktopCloseTab(id){
+ const wasActive=desktopActiveTab===id,index=desktopTabs.findIndex(t=>t.id===id);
+ if(index<0)return;
+ desktopTabs.splice(index,1);
+ if(wasActive){desktopActiveTab=null;const next=desktopTabs[Math.min(index,desktopTabs.length-1)];if(next){desktopActiveTab=next.id;browseSite(next.url)}else{closeEmbedded();onlineTab="sources";onlineView()}}else desktopTabsRefresh();
+}

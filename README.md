@@ -1,11 +1,11 @@
-# MangaKa Reader 2.0 — Beta
+# MangaKa Reader 2.1.0-beta.1
 
 ![Beta](https://img.shields.io/badge/status-beta-orange)
 ![License](https://img.shields.io/badge/original_code-MIT-blue)
 
 **A single, local-first manga reader with Offline and Online workspaces.**
 
-> Beta software. Keep your archives backed up. Native Windows and physical
+> **Current release: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
 > Android runtime validation is ongoing.
 
 ## Screenshots
@@ -13,6 +13,11 @@
 ![Offline workspace in the original Windows Tauri beta (cropped)](docs/screenshots/desktop-v2.0-workspace.webp)
 
 Original v2.0 Windows prototype; the screenshot is cropped to show the workspace.
+
+![Import dialog controls in the Windows v2.0 prototype (cropped)](docs/screenshots/desktop-v2.0-import-controls.webp)
+
+Historical screenshot of the import picker area. Both screenshots are from the
+original Windows beta; new 2.1 screenshots require a Windows runtime test.
 
 ## Quick start (Windows 11)
 
@@ -24,17 +29,29 @@ Original v2.0 Windows prototype; the screenshot is cropped to show the workspace
 - **Browser experience:** `Start-MangaKa.bat` starts the same app at `http://localhost:8765/index.html` with the Python connector. Online catalogues and chapter downloading work here; websites open in normal browser tabs instead of the embedded view. The shell and already-cached chapter pages remain available offline.
 - Android: offline import/reading and PWA on HTTPS. The embedded desktop browser and local Python/CLI connector are desktop features. An Android-hosted online connector would need a separately secured deployment; it is not included.
 
+## What's new in 2.1.0-beta.1
+
+- Native file/folder picker, including directories of CBZ archives.
+- Natural numeric chapter ordering, decimal chapters and ComicInfo.xml fallback.
+- Embedded **uBlock Origin Lite** (Manifest V3) and supplementary privacy rules on supported Windows WebView2 runtimes.
+- Non-blocking app-native confirmations, suppressed website dialogs and injected title-card actions.
+- Logical in-app tabs for user-activated new-tab navigation, with a single active guest webview.
+- Hide installation affordances in desktop and installed PWA mode.
+
+See [the update guide](UPDATE.md) for installation and known limitations. The
+connector protocol remains 2.0, independently of the application version.
+
 ## Online workspace
 
 1. Choose Online → Sources. The Enabled list starts with MangaDex and ArenaScan. All sources lists the repository-derived directory. Enable/disable, search, add/edit/delete custom source links; no mass prefetching.
-2. Click a source card to open the actual website in the desktop browser. Browse or search the site normally, then open a series or chapter page. The MangaKa toolbar and page overlay offer **Read in MangaKa**, **Add to Library**, and **Download**. The controls pass the current URL to the local downloader, never the remote site's JavaScript.
+2. Click a source card to open the actual website in the desktop browser. Browse or search the site normally, then open a series or chapter page. The MangaKa toolbar and page overlay offer **Read in MangaKa**, **Add to Library**, and **Download**. Recognized title cards also gain injected actions for that specific title; unsupported layouts retain the toolbar. The controls pass the current URL to the local downloader, never the remote site's JavaScript.
 3. The chapter list supports source language/group filtering, an available-language reload, format choice, read/cache, and individual downloads. The Download menu offers chapter selection, numerical range, volume selection where the source supplies volume metadata, and all filtered eligible chapters (up to 100).
 4. Saved series retain links. Downloaded chapters enter the SAME offline library, keyed by source domain and title/URL. The source domain and cached favicon (where obtainable; initials otherwise) distinguish copies. Series → Series settings → Remove series permanently removes only that source copy, its cached chapters, bookmarks, saved link and local reading history.
 5. Find titles uses MangaDex's public catalogue; Search web uses a regular web search, optionally scoped to an enabled site. Popular titles uses the catalogue's public follow-count order, not fabricated live trends. Recent websites, saved series, bookmarks, recently read and most-read (local opens) are available in their relevant workspaces.
 
 The source directory was generated from the upstream v29.0.0 README's 606 rows; 490 non-explicitly-marked-adult entries are included, as a static directory, not an independently verified live service. Sites may move, go down, or fail. The downloader CLI lists chapters for series URLs; it does not supply a universal catalogue/search API for every supported site. No universal cross-site title indexing, fake rankings, CAPTCHA bypass, or locked chapter handling is included. Download only material you are authorized to access and save. Use file imports if a site is unavailable.
 
-The browser connector binds to loopback only, uses a per-session token and same-origin checks, and invokes the CLI without a command shell. The desktop connector uses Rust IPC and a separate guest webview with no native-command grants. It denies guest pop-ups, permission prompts and downloads, and allows one active website. It is not a hardened general-purpose security browser; only visit sources you trust. Do not publicly expose the connector. The app does not require signing in and does not share your reading library with websites.
+The browser connector binds to loopback only, uses a per-session token and same-origin checks, and invokes the CLI without a command shell. The desktop connector uses Rust IPC and a separate guest webview with no native-command grants. Unsolicited pop-ups, permission prompts and website-native downloads are denied. User-initiated new-tab links can open logical tabs; only one guest webview is active at a time. Website dialogs are suppressed and local confirmations are rendered by MangaKa. It is not a hardened general-purpose security browser; only visit sources you trust. Do not publicly expose the connector. The app does not require signing in and does not share your reading library with websites.
 
 ## Reusable source
 
@@ -167,6 +184,11 @@ For developer browser tests, install Playwright separately, provide a compatible
   [manga-downloader](https://github.com/elboletaire/manga-downloader), the optional
   upstream CLI and original supported-source directory.
 - **[MangaDex](https://mangadex.org/)** — public catalogue data and API.
+- **[uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home)** by Raymond
+  Hill (gorhill), its maintainers and the filter-list communities — default
+  embedded ad/tracker blocking. The upstream extension is GPL-3.0 and retains
+  its license; see [the extension notice](desktop/UBLOCK-NOTICE.md).
+- **[rfd](https://github.com/PolyMeilex/rfd)** — native file and folder dialogs.
 - Thanks to the maintainers of **Node.js, npm, Python, esbuild, Playwright**,
   Rust crates and all transitive dependencies, and the wider open-source community.
 

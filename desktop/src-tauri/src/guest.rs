@@ -41,20 +41,23 @@ pub async fn guest_open(webview: Webview, app: AppHandle, state: State<'_,GuestS
     let nav_app = app.clone();
     let guest_dir = app.path().app_local_data_dir().map_err(err)?.join("website-profile");
     std::fs::create_dir_all(&guest_dir).map_err(|e|e.to_string())?;
-    let builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(url))
+    let blank=Url::parse("about:blank").map_err(|_|"Unable to initialize browser.")?;
+    let builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(blank))
         .data_directory(guest_dir)
+        .initialization_script_for_all_frames(include_str!("guest-dialogs.js"))
         .initialization_script(include_str!("guest-addon.js"))
         .on_navigation(move |url| {
             // The reserved HTTPS host is never actually loaded. Its only effect
             // is a message asking the local app to confirm an action.
             if url.scheme()=="https" && url.host_str()==Some("mangaka.invalid") {
                 let action=url.path().trim_start_matches("/__action/");
-                if ["read","save","download"].contains(&action) {
-                    let _=nav_app.emit_to(EventTarget::webview("main"),"mangaka:guest-action",json!({"label":callback_label,"intent":action}));
+                if ["read","save","download","open-tab","open-tab-script"].contains(&action) {
+                    let target=url.query_pairs().find(|(k,_)|k=="target").and_then(|(_,v)|public_web_url(&v).ok()).map(|u|u.to_string());
+                    let _=nav_app.emit_to(EventTarget::webview("main"),"mangaka:guest-action",json!({"label":callback_label,"intent":action,"target":target}));
                 }
                 return false;
             }
-            public_web_url(url.as_str()).is_ok()
+            url.as_str()=="about:blank" || public_web_url(url.as_str()).is_ok()
         })
         .on_new_window(|_,_|NewWindowResponse::Deny)
         .on_permission_request(|_,_|PermissionResponse::Deny)
@@ -65,10 +68,30 @@ pub async fn guest_open(webview: Webview, app: AppHandle, state: State<'_,GuestS
                     json!({"label":view.label(),"url":payload.url().as_str()}));
             }
         });
+    #[cfg(windows)]
+    let builder = {
+        let base=std::env::var_os("MANGAKA_ROOT").map(std::path::PathBuf::from).or_else(||std::env::current_exe().ok().and_then(|p|p.parent().map(std::path::Path::to_path_buf))).ok_or("Unable to locate browser extensions.")?;
+        let extensions=base.join("desktop").join("browser-extensions");
+        if !extensions.join("uBlock-Origin-Lite").join("manifest.json").is_file() || !extensions.join("MangaKa-Privacy").join("manifest.json").is_file(){
+            return Err("Browser extensions are missing. Apply the complete desktop update.".into())
+        }
+        builder.browser_extensions_enabled(true).extensions_path(extensions).general_autofill_enabled(false)
+    };
     // Async command: creation does not block the WebView2 IPC callback.
     let child = webview.window().add_child(builder, LogicalPosition::new(0.0,0.0),LogicalSize::new(1.0,1.0)).map_err(err)?;
     *state.active.lock().map_err(|_|"Website state unavailable.")? = Some(label.clone());
     child.set_auto_resize(false).map_err(err)?;
+    #[cfg(windows)]{
+        // Apply native dialog policy before the first remote navigation.
+        let (tx,rx)=std::sync::mpsc::sync_channel(1);
+        child.with_webview(move |wv| {
+            let result=unsafe { wv.controller().CoreWebView2().and_then(|core|core.Settings()).and_then(|settings|settings.SetAreDefaultScriptDialogsEnabled(false)) };
+            let _=tx.send(result.map_err(|e|e.to_string()));
+        }).map_err(err)?;
+        let result=tauri::async_runtime::spawn_blocking(move||rx.recv_timeout(std::time::Duration::from_secs(5)).map_err(|_|"WebView2 settings timed out.".to_owned())?).await.map_err(|_|"WebView2 setup failed.".to_owned())?;
+        if let Err(e)=result { let _=remove(&app,&state);return Err(format!("Cannot configure website dialog suppression: {e}")); }
+    }
+    child.navigate(url).map_err(err)?;
     Ok(label)
 }
 #[tauri::command]
@@ -114,4 +137,13 @@ pub async fn guest_url(webview: Webview, app: AppHandle,state: State<'_,GuestSta
     let Some(guest)=active(&app,&state)? else {return Ok(None)};
     let u=guest.url().map_err(err)?;
     Ok(public_web_url(u.as_str()).is_ok().then(||u.to_string()))
+}
+
+#[tauri::command]
+pub async fn guest_visibility(webview: Webview, app:AppHandle,state:State<'_,GuestState>,visible:bool)->Result<()>{
+    trusted(&webview)?;
+    if let Some(guest)=active(&app,&state)?{
+        if visible{guest.show().map_err(err)?}else{guest.hide().map_err(err)?}
+    }
+    Ok(())
 }

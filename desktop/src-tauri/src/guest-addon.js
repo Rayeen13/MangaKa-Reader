@@ -1,29 +1,106 @@
-// A separate, non-privileged browser add-on. It cannot call native commands.
+// Guest-only injected tools. No native permission; links request trusted UI confirmation.
 (() => {
   if (window.top !== window || !/^https?:$/.test(location.protocol)) return;
-  const id = 'mangaka-web-tools';
-  const attach = () => {
-    if (!document.body || document.getElementById(id)) return;
-    const host = document.createElement('div');
-    host.id = id;
-    Object.assign(host.style,{position:'fixed',right:'17px',bottom:'19px',zIndex:'2147483647',maxWidth:'calc(100vw - 34px)'});
-    const shadow = host.attachShadow({mode:'closed'});
-    const box = document.createElement('div');
-    Object.assign(box.style,{display:'flex',gap:'6px',padding:'8px',border:'1px solid #36363b',borderRadius:'14px',background:'#17171c',boxShadow:'0 4px 25px #0006',fontFamily:'system-ui'});
-    for (const [name,action] of [['Read in MangaKa','read'],['Add to library','save'],['Download ▾','download']]) {
-      const button = document.createElement('button');
-      button.type='button';button.textContent=name;
-      Object.assign(button.style,{border:0,borderRadius:'8px',padding:'9px 12px',fontSize:'12px',fontWeight:'600',cursor:'pointer',color:action==='download'?'#151515':'#f0f0f2',background:action==='download'?'#e1c38a':'#292931'});
-      button.addEventListener('click', event => {
-        if(!event.isTrusted)return;
-        event.preventDefault(); event.stopPropagation();
-        // This command-free signal is cancelled in Rust. The trusted reader
-        // confirms the current site's URL before doing anything.
-        location.assign('https://mangaka.invalid/__action/'+action);
-      });box.append(button);
+  if (window.__mangakaCardTools) return;
+  window.__mangakaCardTools=true;
+  const publicLink=value=>{try{const u=new URL(value,location.href);return /^https?:$/.test(u.protocol)?u:null}catch{return null}};
+  const signalTab=(url,scripted=false)=>location.assign('https://mangaka.invalid/__action/'+(scripted?'open-tab-script':'open-tab')+'?target='+encodeURIComponent(url.href));
+  // Standard _blank links and modifier/middle clicks become logical in-app tabs.
+  // Script-driven popups without a user activation are still denied.
+  function newLink(e){
+    if(!e.isTrusted)return;
+    const a=e.target?.closest?.('a[href]');
+    if(!a||a.hasAttribute('download'))return;
+    if(a.target.toLowerCase()!=='_blank'&&!e.ctrlKey&&!e.metaKey&&e.button!==1)return;
+    const u=publicLink(a.href);if(!u)return;
+    e.preventDefault();e.stopImmediatePropagation();signalTab(u);
+  }
+  document.addEventListener('click',newLink,true);
+  document.addEventListener('auxclick',newLink,true);
+  document.addEventListener('submit',e=>{
+    if(e.isTrusted&&e.target?.target?.toLowerCase()==='_blank'&&publicLink(e.target.action))e.target.target='_self';
+  },true);
+  try{
+    Object.defineProperty(window,'open',{configurable:false,writable:false,value:(value)=>{
+      const u=publicLink(value);if(u&&navigator.userActivation?.isActive)signalTab(u,true);
+      return null;
+    }});
+  }catch{}
+  function seriesURL(value) {
+    try {
+      const u=new URL(value,location.href);
+      if(u.origin!==location.origin||!/^https?:$/.test(u.protocol)) return null;
+      const p=u.pathname.replace(/\/$/,'');
+      if(!/(?:^|\/)(?:title|manga|manhwa|manhua|comic|comics|series|webtoon|read|book)\/[^/]+/i.test(p))return null;
+      if(/(?:^|\/)(?:chapter|chapters|episode|episodes|login|register|search|genres?|tags?|authors?|read)\//i.test(p))return null;
+      if(/(?:\/|[-_])(?:chapter|chap|ch)[-_ ]*\d/i.test(p))return null;
+      u.hash=''; return u.href;
+    }catch{return null}
+  }
+  function cardFor(a){
+    const direct=a.closest('article,li,[data-manga-id],[data-series-id],[data-title-id],.manga-card,.manga-item,.manga-card-small,.manga-card-large,.comic-card,.series-card,.page-item-detail,.bsx,.bs');
+    if(direct&&direct!==document.body&&direct.querySelector('img,[style*="background-image"]')) {
+      // A whole list/grid isn't a single title card.
+      const urls=new Set([...direct.querySelectorAll('a[href]')].map(x=>seriesURL(x.href)).filter(Boolean));
+      if(urls.size<=1)return direct;
     }
-    shadow.append(box);document.body.append(host);
-  };
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});
-  else attach();
+    // On many scanlation sites the cover and the title are sibling anchors.
+    // Prefer the closest small container holding a cover and only one title.
+    let p=a.parentElement;
+    for(let i=0;i<3&&p&&p!==document.body;i++,p=p.parentElement){
+      if(!p.querySelector('img,[style*="background-image"]'))continue;
+      const links=[...p.querySelectorAll('a[href]')];
+      if(links.length>8)break;
+      const urls=new Set(links.map(x=>seriesURL(x.href)).filter(Boolean));
+      if(urls.size===1&&p.tagName!=='A'&&p.tagName!=='BUTTON')return p;
+    }
+    return a.querySelector('img,[style*="background-image"]')?a:null;
+  }
+  function actionRow(url) {
+    const host=document.createElement('mangaka-actions');
+    host.dataset.mangakaTarget=url;
+    Object.assign(host.style,{display:'block',position:'relative',maxWidth:'100%',padding:'4px 0',margin:'0',zIndex:'5',clear:'both'});
+    const shadow=host.attachShadow({mode:'closed'}), box=document.createElement('div');
+    Object.assign(box.style,{display:'flex',flexWrap:'wrap',gap:'4px',fontFamily:'system-ui',fontSize:'12px',boxSizing:'border-box',width:'100%'});
+    for(const [name,action] of [['Add to library','save'],['Download ▾','download']]){
+      const button=document.createElement('button');button.type='button';button.textContent=name;
+      Object.assign(button.style,{flex:'1 1 auto',border:'1px solid #5c5649',borderRadius:'5px',padding:'5px 7px',fontSize:'11px',fontWeight:'600',cursor:'pointer',color:action==='download'?'#191713':'#f0eee9',background:action==='download'?'#e1c38a':'#292931',whiteSpace:'nowrap'});
+      button.addEventListener('click',event=>{
+        if(!event.isTrusted)return;
+        event.preventDefault();event.stopPropagation();
+        location.assign('https://mangaka.invalid/__action/'+action+'?target='+encodeURIComponent(host.dataset.mangakaTarget));
+      });
+      box.append(button);
+    }
+    shadow.append(box);return host;
+  }
+  let queued=false;
+  function inject(){
+    queued=false;
+    if(!document.body)return;
+    const existing=[...document.querySelectorAll('mangaka-actions')];
+    // Remove stale rows when SPA/list virtualization reuses a card.
+    for(const row of existing){
+      const holder=row.parentElement;
+      if(!holder)continue;
+      const links=[...holder.querySelectorAll('a[href]')].map(a=>seriesURL(a.href));
+      if(!links.includes(row.dataset.mangakaTarget))row.remove();
+    }
+    if(document.querySelectorAll("mangaka-actions").length>=200)return;
+    const links=[...document.querySelectorAll('a[href*="/title/"],a[href*="/manga/"],a[href*="/manhwa/"],a[href*="/manhua/"],a[href*="/comic/"],a[href*="/comics/"],a[href*="/series/"],a[href*="/webtoon/"],a[href*="/book/"]')].slice(0,1500);
+    let added=0;
+    for(const a of links){
+      const url=seriesURL(a.href);if(!url)continue;
+      const card=cardFor(a);if(!card)continue;
+      const holder=card.tagName==='A'?card.parentElement:card;
+      if(!holder||holder.querySelector('mangaka-actions'))continue;
+      const row=actionRow(url);
+      if(card.tagName==='A')card.insertAdjacentElement('afterend',row);
+      else card.append(row);
+      if(++added+existing.length>=200)break;
+    }
+  }
+  function schedule(){if(!queued){queued=true;setTimeout(inject,150)}}
+  const start=()=>{if(!document.body)return;schedule();new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['href']});};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

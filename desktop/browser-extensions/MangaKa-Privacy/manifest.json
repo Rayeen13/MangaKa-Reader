@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "MangaKa Guest Privacy",
+  "description": "Conservative extra blocking of external advertising and tracking, plus privacy preference headers.",
+  "version": "1.0.0",
+  "permissions": ["declarativeNetRequest"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "declarative_net_request": {"rule_resources":[{"id":"privacy","enabled":true,"path":"rules.json"}]}
+}

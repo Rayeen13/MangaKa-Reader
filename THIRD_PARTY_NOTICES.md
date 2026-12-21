@@ -17,6 +17,8 @@ relicense them.
 | manga-downloader | Optional standalone CLI and source-directory metadata | [Òscar Casajuana Alonso / elboletaire](https://github.com/elboletaire/manga-downloader); upstream terms apply; executable is not distributed here |
 | MangaDex | Public catalogue integration | [MangaDex](https://mangadex.org/), [API documentation](https://api.mangadex.org/docs/); service not part of MangaKa |
 | Node.js/npm, Python | Build tooling and optional local browser connector | [Node.js](https://nodejs.org/), [npm](https://www.npmjs.com/), [Python](https://www.python.org/) |
+| uBlock Origin Lite 2026.1218.1630 | Default guest ad/tracker filtering | [Upstream release](https://github.com/uBlockOrigin/uBOL-home/releases/tag/2026.1218.1630), [corresponding source tag](https://github.com/uBlockOrigin/uBOL-home/tree/2026.1218.1630), [GPL-3.0 license](desktop/browser-extensions/uBlock-Origin-Lite/LICENSE.txt) |
+| rfd | Native file/folder picker | [rfd](https://github.com/PolyMeilex/rfd) (MIT) |
 | Playwright | Optional browser integration tests | [Playwright](https://github.com/microsoft/playwright) (Apache-2.0) |
 
 Direct Rust dependencies: [Serde/serde_json](https://github.com/serde-rs/serde),
@@ -33,3 +35,5 @@ dependencies downloaded at build time retain their respective terms.
 All external websites, trademarks, cover art and publications belong to their
 respective owners. MangaKa does not distribute manga or the downloader binary
 and is not affiliated with the services it connects to.
+
+The upstream uBlock Origin Lite package, including its original rules and notices, is redistributed unmodified and separately licensed under GPL-3.0. See [desktop/UBLOCK-NOTICE.md](desktop/UBLOCK-NOTICE.md).
