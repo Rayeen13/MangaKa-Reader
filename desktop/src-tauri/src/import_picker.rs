@@ -12,7 +12,7 @@ pub struct ImportPicker(Mutex<HashMap<String,Selected>>);
 struct Selected { path:PathBuf, size:u64 }
 #[derive(Serialize)]
 #[serde(rename_all="camelCase")]
-pub struct ImportFile { id:String, name:String, relative_path:String, size:u64 }
+pub struct ImportFile { id:String, name:String, relative_path:String, parent_name:String, size:u64 }
 fn link(m:&Metadata)->bool{
     if m.file_type().is_symlink(){return true}
     #[cfg(windows)] { use std::os::windows::fs::MetadataExt; if m.file_attributes() & 0x400!=0{return true} }
@@ -42,7 +42,8 @@ fn collect(path:&Path,base:Option<&Path>,files:&mut Vec<(ImportFile,Selected)>,d
         let name=path.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let relative_path=base.and_then(|b|path.strip_prefix(b).ok()).map(|p|p.to_string_lossy().replace('\\',"/")).unwrap_or_else(||name.clone());
         let id=Uuid::new_v4().to_string();
-        let file=ImportFile{id,name,relative_path,size:m.len()};
+        let parent_name=path.parent().and_then(Path::file_name).unwrap_or_default().to_string_lossy().into_owned();
+        let file=ImportFile{id,name,relative_path,parent_name,size:m.len()};
         files.push((file,Selected{path:path.to_path_buf(),size:m.len()}));
     }
     Ok(())
@@ -60,6 +61,7 @@ pub async fn import_pick(webview:Webview,state:State<'_,ImportPicker>,folder:boo
             let Some(paths)=paths else{return Ok(None)};
             let mut files=vec![];
             for p in paths{
+                let p=crate::windows_paths::expand_selected_path(&p)?;
                 let base=if folder{p.parent()}else{None};
                 collect(&p,base,&mut files,0)?;
             }

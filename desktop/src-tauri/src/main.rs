@@ -4,6 +4,8 @@
 mod connector;
 mod guest;
 mod import_picker;
+#[cfg(windows)]
+mod windows_paths;
 mod library;
 
 use connector::{Connector, Listing};

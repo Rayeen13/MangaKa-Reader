@@ -12,6 +12,8 @@ module.exports=function apply(html,replaceOne,readText){
  const chapterEnd=html.indexOf("function langFrom(",chapterStart);
  if(chapterStart<0||chapterEnd<0)throw Error("Chapter parser missing");
  rep(html.slice(chapterStart,chapterEnd),readText(path.join(__dirname,"import-order.js"))+"\nfunction chapterInfo(n,defaultNum=1){return desktopChapterInfo(n,defaultNum)}\n");
+ rep('function guessTitle(files){const f=files[0];if(!f)return "";if(f.webkitRelativePath)return f.webkitRelativePath.split("/")[0];return cleanTitle(f.name)}','function guessTitle(files){return desktopGuessTitle(files)}');
+ rep('if(!dialogFiles.length){say("Choose at least one archive or folder.");return}','if(!dialogFiles.length){say("Choose at least one archive or folder.");return}if(dialogFiles.some(f=>desktopShortAlias(f.name))){say("Windows shortened the selected filenames. Choose their containing folder and try again.",8500);return}');
  rep('sort((a,b)=>sortByName(a.key,b.key)||sortByName(a.label,b.label)||sortByName(a.language,b.language))','sort(desktopChapterOrder)');
  rep('const sorted=[...groups.values()].sort((a,b)=>sortByName(a.key,b.key));','const sorted=[...groups.values()].sort(desktopChapterOrder);');
  rep('for(const file of dialogFiles){progress','for(const file of [...dialogFiles].sort(desktopImportFileOrder)){progress');

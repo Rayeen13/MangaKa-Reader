@@ -8,7 +8,7 @@ const invoke=async(name,args,options)=>{
  if(name==='library_state_put'){states.set(args.key,args.value);return null;}
  if(name==='library_state_get')return states.get(args.key);
  if(name==='library_metadata'||name==='library_delete_series')return null;
- if(name==='import_pick')return [{id:'picked-1',name:'Chapter 01.cbz',relativePath:'Series/English/Chapter 01.cbz',size:4}];
+ if(name==='import_pick')return [{id:'picked-1',name:'Chapter 01.cbz',relativePath:'Series/English/Chapter 01.cbz',parentName:'English',size:4}];
  if(name==='import_read')return Uint8Array.from([80,75,3,4]);
  if(name==='guest_open')return 'site-test';
  if(name==='guest_url')return 'https://mangadex.org/titles';
@@ -32,6 +32,8 @@ vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../host-bridge.js'),'
  const desktop=window.MangaKaDesktop;
  const picked=await desktop.picker.choose(true);
  assert.equal(picked[0].webkitRelativePath,'Series/English/Chapter 01.cbz');
+ assert.equal(picked[0].name,'Chapter 01.cbz');
+ assert.equal(picked[0].parentName,'English');
  assert.equal((await picked[0].arrayBuffer()).byteLength,4);
  await desktop.openSite('https://mangadex.org/titles');
  let payload; desktop.onAction(async action=>{payload=action});

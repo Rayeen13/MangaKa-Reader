@@ -2,6 +2,20 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.1.0-beta.3 (2026-12-21) — desktop import hotfix
+
+- Expand native Windows picker paths to their original long Unicode filenames,
+  including legacy 8.3 aliases and long absolute paths. Unresolved aliases now
+  fail with an actionable error instead of corrupting chapter identities.
+- Infer the series title across selected archives. Support manga-downloader's
+  repeated number suffix (e.g. `Series 3.1 - Chapter 3.1.cbz`) while preserving
+  punctuation and the explicit chapter number.
+- Verify 58 shuffled, synthetic CBZ archives and actual archive grouping with
+  filename-derived chapter labels; add Windows-only alias round-trip tests.
+- No existing library is automatically renamed, rewritten or deleted.
+  Re-import affected archives into a new correctly named collection before
+  removing the earlier incorrectly named collection.
+
 ## 2.1.0-beta.2 (2026-12-21) — desktop hotfix
 
 - Normalize CRLF and LF desktop build inputs in memory, fixing the bookmark

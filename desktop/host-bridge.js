@@ -143,7 +143,7 @@
       const files = await libraryInvoke('import_pick',{folder:!!folder});
       if (files===null) return null;
       return files.map(file=>({
-        name:file.name,size:file.size,webkitRelativePath:file.relativePath===file.name?'':file.relativePath,
+        name:file.name,size:file.size,parentName:file.parentName||'',webkitRelativePath:file.relativePath===file.name?'':file.relativePath,
         arrayBuffer:async()=>archiveBuffer(await libraryInvoke('import_read',{id:file.id})),
         async blob() {return new Blob([await this.arrayBuffer()],{type:mimeOfName(file.name)})}
       }));
