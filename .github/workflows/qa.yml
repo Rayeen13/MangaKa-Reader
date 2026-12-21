@@ -1,0 +1,58 @@
+name: MangaKa QA
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run connector and frontend regression suite
+        run: |
+          node desktop/prepare.cjs
+          for test in desktop/tests/*-test.cjs; do
+            case "$test" in *native-smoke*) continue;; esac
+            node "$test"
+          done
+          node source-project/tests/online-model-test.cjs
+          python3 tests/test_connector.py
+      - name: Install browser test dependencies
+        working-directory: source-project
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Real Chromium ZIP, folder, format and offline PWA smoke tests
+        working-directory: source-project
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          node tests/browser-test.cjs
+          node tests/folder-test.cjs
+          node tests/formats-test.cjs
+  windows-native:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile and run Rust unit tests
+        run: cargo test --release --manifest-path desktop/src-tauri/Cargo.toml
+      - name: Build Tauri Windows executable
+        run: cargo build --release --manifest-path desktop/src-tauri/Cargo.toml
+      - name: Install test dependencies
+        working-directory: source-project
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright
+      - name: Launch actual Windows app and exercise native IPC
+        run: node desktop/tests/native-smoke-test.cjs
