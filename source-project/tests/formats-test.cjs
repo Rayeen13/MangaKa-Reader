@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict"),path=require("node:path"),{chromium}=require("playwright"),fs=require("node:fs");
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||"/tmp/chromium",args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--single-process"],headless:true});
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||"/tmp/chromium",args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"],headless:true});
  try {
  const p=await browser.newPage({viewport:{width:390,height:844}});p.on("pageerror",e=>console.log("PAGEERROR",e.message));p.on("console",m=>{if(m.type()==="error"||m.type()==="warning")console.log(m.type(),m.text().slice(0,300))});
  await p.goto("file://"+path.resolve(__dirname,"../public/index.html"));await p.getByRole("heading",{name:"Library",exact:true}).waitFor();

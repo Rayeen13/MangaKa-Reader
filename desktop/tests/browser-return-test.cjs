@@ -13,7 +13,7 @@ const code=[
  block('function browseSite(raw,resume=false){','\nif(desktopAvailable()){'),
  block('async function onlineAction(a,el){','\n}')+'\n}'
 ].join('\n');
-const exercise=new Function('assert',`
+const exercise=new Function('assert','requestedUrl',`
  let workspaceMode="online",onlineTab="catalog",embedOpen=true,embeddedURL="https://example.org/search?q=series";
  let onlineListing=null,onlineBusy=false,onlineStage="",onlineError="",onlineURL="",selectedLanguage,selectedGroup;
  let events=[],opened=[],apiError=false,modalCount=0;
@@ -26,12 +26,12 @@ const exercise=new Function('assert',`
  const safeWebUrl=x=>x, say=()=>{},desktopAvailable=()=>true, noteSite=()=>{};
  const closeDialog=()=>{},header=()=>"",btn=()=>"",esc=x=>x,desktopTrackTab=()=>{},desktopTabMarkup=()=>"",onlineView=()=>{};
  const enterOnline=tab=>{closeEmbedded();onlineTab=tab;events.push("dashboard")};
- const api=async()=>{if(apiError)throw Error("Source unavailable");return {chapters:[]}};
+ const api=async(name,data)=>{assert.equal(name,"list");assert.equal(data.url,requestedUrl);if(apiError)throw Error("Source unavailable");return {chapters:[]}};
  const batchDialog=()=>modalCount++;
  const setTimeout=fn=>{queued.push(fn)},queued=[];
  ${code}
  return (async()=>{
-  await loadOnlineSeries("https://example.org/title","", "download");
+  await loadOnlineSeries(requestedUrl,"", "download");
   assert.equal(onlineTab,"series");assert.equal(embedOpen,false);assert.deepEqual(events,["pause"]);
   assert.equal(desktopBrowserPaused,true);
   await onlineAction("online-series-back",{});
@@ -40,7 +40,7 @@ const exercise=new Function('assert',`
   assert.deepEqual(events,["pause","resume"]);assert.deepEqual(opened,[]);
   queued.splice(0).forEach(fn=>fn());assert.equal(modalCount,0,"Back must not reopen the batch dialog");
   apiError=true;
-  await loadOnlineSeries("https://example.org/title");
+  await loadOnlineSeries(requestedUrl);
   assert.equal(onlineTab,"link");assert.equal(desktopBrowserPaused,true);
   await onlineAction("online-series-back",{});
   assert.equal(embedOpen,true);assert.equal(onlineError,"");
@@ -51,4 +51,4 @@ const exercise=new Function('assert',`
   assert.equal(onlineTab,"sources");assert.equal(events.at(-1),"dashboard");
  })();
 `);
-exercise(assert).then(()=>console.log('PASS: browser-origin chapter list, error return, no reload, and normal Sources navigation')).catch(e=>{console.error(e);process.exitCode=1});
+exercise(assert,process.env.MANGAKA_TEST_URL||"https://example.org/title").then(()=>console.log('PASS: browser-origin chapter list, error return, no reload, and normal Sources navigation')).catch(e=>{console.error(e);process.exitCode=1});
