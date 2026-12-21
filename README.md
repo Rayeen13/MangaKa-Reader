@@ -1,11 +1,11 @@
-# MangaKa Reader 2.1.0-beta.3
+# MangaKa Reader 2.1.0-beta.4
 
 ![Beta](https://img.shields.io/badge/status-beta-orange)
 ![License](https://img.shields.io/badge/original_code-MIT-blue)
 
 **A single, local-first manga reader with Offline and Online workspaces.**
 
-> **Desktop: 2.1.0-beta.3 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
+> **Desktop: 2.1.0-beta.4 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
 > Android runtime validation is ongoing.
 
 ## Screenshots
@@ -37,6 +37,23 @@ run `Update-MangaKa-Desktop.bat`. This fast-forwards the local branch from
 removes the private manga library. If the update reports a conflict, resolve
 it before rebuilding. On its first use, run `git pull --ff-only origin main`
 to download this launcher.
+
+## What's new in 2.1.0-beta.4
+
+- Generated desktop assets in `desktop/frontend/` are no longer tracked in Git.
+  Rebuilds therefore cannot create merge conflicts on those files.
+- The Cargo build script prepares the frontend from the tracked sources on
+  clean checkouts and when its inputs change.
+- Browser/PWA assets, bookmarks, libraries and the local downloader are
+  unchanged.
+
+If upgrading from beta.3 or earlier and Git reports modified generated frontend
+files, preserve a backup if desired and restore **only** those generated files
+before pulling. Never reset the entire repository or manga library:
+
+    git restore --source=HEAD --staged --worktree -- desktop/frontend
+    git pull --ff-only origin main
+    ./Build-MangaKa-Desktop.bat
 
 ## What's new in 2.1.0-beta.3
 
@@ -87,7 +104,7 @@ The browser connector binds to loopback only, uses a per-session token and same-
 - `source-project/source/online.js` — online views, source management, catalogue and downloader adapter.
 - `source-project/source/app.js` — established offline archive importer, library, and page reader.
 - `source-project/source/sources.json` — source metadata from the upstream README.
-- `desktop/` — Tauri 2 Rust backend, isolated guest add-on, native IPC adapter, reusable collection components and CSS. `desktop/prepare.cjs` generates a desktop frontend without touching the browser/PWA build.
+- `desktop/` — Tauri 2 Rust backend, isolated guest add-on, native IPC adapter, reusable collection components and CSS. `desktop/prepare.cjs` generates an ignored desktop frontend without touching the browser/PWA build; run it before standalone frontend tests. Cargo also invokes it during native builds.
 - `serve.py` — local HTTP/CLI bridge. `tests/test_connector.py` — synthetic connector integration test.
 - Run `npm ci && npm run build` inside source-project, then copy public/index.html, public/sw.js and public/manifest.webmanifest into the app root. No CDN needed at runtime.
 

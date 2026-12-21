@@ -2,6 +2,16 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.1.0-beta.4 (2026-12-21) — desktop build hotfix
+
+- Stop tracking reproducible desktop frontend artifacts to prevent rebuilds
+  from blocking fast-forward updates, especially on Windows Git checkouts.
+- Regenerate the desktop frontend before Tauri builds, including a clean
+  checkout using Cargo directly.
+- Add regression coverage for generated files staying ignored and a clean
+  Git working tree after rebuilding.
+- No changes to the original web/PWA build or personal library storage.
+
 ## 2.1.0-beta.3 (2026-12-21) — desktop import hotfix
 
 - Expand native Windows picker paths to their original long Unicode filenames,

@@ -10,6 +10,19 @@ Executed while preparing the package:
 
 Not tested here: Windows Tauri compilation, WebView2 host/guest runtime, real native CLI requests and disk performance. No Rust toolchain or Windows GUI was available. Rust unit tests are included in the backend.
 
+From the Git checkout, before running standalone frontend tests:
+
+```sh
+node desktop/prepare.cjs
+node desktop/tests/prepare-line-endings-test.cjs
+node desktop/tests/generated-frontend-test.cjs
+node desktop/tests/import-order-test.cjs
+node desktop/tests/host-bridge-test.cjs
+```
+
+The generated desktop assets are ignored by Git; this keeps updates clean.
+Cargo also prepares them automatically before native compilation.
+
 On Windows:
 1. Run Build-MangaKa-Desktop.bat. On failure, retain the compiler output.
 2. Run `cargo test --manifest-path desktop/src-tauri/Cargo.toml`.

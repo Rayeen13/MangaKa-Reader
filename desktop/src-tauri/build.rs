@@ -1,4 +1,29 @@
+use std::{env, path::PathBuf, process::Command};
+
+fn prepare_frontend() {
+    let manifest = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("missing Cargo manifest directory"));
+    let desktop = manifest.parent().expect("missing desktop directory");
+    let root = desktop.parent().expect("missing repository root");
+    // Cargo must regenerate the ignored frontend when any source input changes.
+    for file in [
+        "index.html", "manifest.webmanifest", "sw.js", "icons",
+        "desktop/prepare.cjs", "desktop/desktop-patches.cjs",
+        "desktop/import-order.js", "desktop/desktop-ui.js",
+        "desktop/desktop-ui.css", "desktop/host-bridge.js",
+    ] {
+        println!("cargo:rerun-if-changed={}", root.join(file).display());
+    }
+    println!("cargo:rerun-if-changed=../frontend");
+    let result = Command::new("node")
+        .arg(desktop.join("prepare.cjs"))
+        .current_dir(root)
+        .status()
+        .expect("Could not run Node.js to prepare the desktop frontend. Install Node.js and retry.");
+    assert!(result.success(), "Could not prepare desktop frontend; run node desktop/prepare.cjs for details.");
+}
+
 fn main() {
+    prepare_frontend();
     let attributes = tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
             "import_pick", "import_read",
