@@ -42,12 +42,12 @@ window.addEventListener("load", async()=>{
   [...document.querySelectorAll("button")].find(e=>visible(e)&&e.textContent.includes("Start reading")).click();
   await until(()=>q("#page-surface img"),"reader image");await q("#page-surface img").decode();
   click("next-page");await until(()=>q("#page-seek")?.value==="2","page navigation");
-  click("bookmark-page");click("reader-settings");select("#menu-mode","webtoon");
+  click("bookmark-page");click("reader-settings");await until(()=>q("#menu-mode"),"reader menu");select("#menu-mode","webtoon");
   await until(()=>q("#reader-mode")?.value==="webtoon","reader mode");
-  click("back-series");click("bookmarks");await until(()=>heading("Bookmarks"),"bookmarks");
+  click("back-series");await until(()=>heading("MangaKa QA Fixture"),"back to series");click("bookmarks");await until(()=>heading("Bookmarks"),"bookmarks");
   select("#bookmark-layout","list");check(button("bookmark-open"),"Page bookmark missing");
   results.push("Native CLI fixture, chapter selection, CBZ disk cache, reader, bookmarks, layout");
-  click("library");click("import");
+  click("library");await until(()=>heading("Library"),"library navigation");click("import");await until(()=>q("#import-form"),"import dialog");
   // Actual archive pipeline with synthetic pages, not the OS file dialog.
   const zip=new JSZip(),png=Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jMScAAAAASUVORK5CYII="),c=>c.charCodeAt(0));
   zip.file("001.png",png);zip.file("002.png",png);
@@ -59,7 +59,7 @@ window.addEventListener("load", async()=>{
   check((await library.status()).chapters===4,"Expected four local chapters");
   const list=[...document.querySelectorAll("button[data-read] .font-medium")].map(e=>e.textContent.trim());
   check(list.join(",")==="Chapter 2,Chapter 10","Chapter order: "+list.join(","));
-  click("edit-series");q("#edit-title").value="QA Renamed";q("#series-edit button[type=submit]").click();
+  click("edit-series");await until(()=>q("#edit-title"),"edit series dialog");q("#edit-title").value="QA Renamed";q("#series-edit button[type=submit]").click();
   await until(()=>heading("QA Renamed"),"rename");
   // The real deletion operation is run on the fixture only. Avoid blocking on
   // a native confirmation prompt in a non-interactive CI session.
