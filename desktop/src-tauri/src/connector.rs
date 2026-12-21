@@ -257,6 +257,9 @@ fn valid_ip(ip: IpAddr) -> bool {
 pub fn public_web_url(raw: &str) -> Result<Url> {
     if raw.len() > 2000 || raw.chars().any(|c| c.is_control()) { return Err("Enter a valid public HTTP(S) URL.".into()); }
     let mut u = Url::parse(raw).map_err(|_| "Enter a valid public HTTP(S) URL.".to_owned())?;
+    // Only the opt-in, isolated Windows QA executable can access its fixture.
+    #[cfg(all(windows, feature = "qa"))]
+    if crate::qa_site::permits(&u) { u.set_fragment(None); return Ok(u); }
     let h = u.host_str().ok_or("Missing source hostname.")?.trim_end_matches('.').to_ascii_lowercase();
     let denied_suffix = ["localhost","local","internal","invalid","test","home","lan"];
     let valid_domain = h.contains('.') && !denied_suffix.iter().any(|s| h == *s || h.ends_with(&format!(".{s}")));
@@ -271,6 +274,11 @@ pub fn public_web_url(raw: &str) -> Result<Url> {
 pub fn public_url(raw: &str, resolve: bool) -> Result<(Url, Vec<std::net::SocketAddr>)> {
     let u = public_web_url(raw)?;
     if !resolve { return Ok((u, Vec::new())); }
+    #[cfg(all(windows, feature = "qa"))]
+    if crate::qa_site::permits(&u) {
+        let addr = std::net::SocketAddr::from(([127,0,0,1], u.port().unwrap()));
+        return Ok((u, vec![addr]));
+    }
     let host = u.host_str().ok_or("Missing source hostname.")?.trim_matches(|c| c == '[' || c == ']');
     let port = u.port_or_known_default().ok_or("Invalid source port.")?;
     let addrs: Vec<_> = (host, port).to_socket_addrs().map_err(|_| "Only publicly reachable HTTP(S) source URLs are supported.".to_owned())?.collect();

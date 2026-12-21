@@ -1,12 +1,23 @@
-// A synthetic downloader executable for Windows smoke tests; no HTTP requests.
-use std::{env, fs, path::PathBuf};
+// Synthetic CLI implementing the downloader's argument/output contract.
+// Uses actual HTTP requests only to the isolated fixture server.
+use std::{env, process::Command, path::PathBuf};
 fn main() {
     let a: Vec<String> = env::args().skip(1).collect();
+    let origin = env::var("MANGAKA_QA_ORIGIN").expect("fixture origin");
+    assert!(origin.starts_with("http://127.0.0.1:"));
+    let series = format!("{origin}/qa-fixture/title/mangaka-qa");
+    assert!(a.iter().any(|s|s==&series),"incorrect series URL {a:?}");
+    let mut curl = Command::new("curl.exe");
+    curl.args(["--fail","--silent","--show-error","--max-time","20","--noproxy","*"]);
     if a.first().map(String::as_str) == Some("list") {
-        println!("{}", r#"{"title":"MangaKa QA Fixture","grabber":"Test fixture","chapters":[{"number":"1","language":"en","group":"QA","groups":["QA"],"volume":"1"},{"number":"2.1","language":"en","group":"QA","groups":["QA"],"volume":"1"},{"number":"3","language":"ja","group":"QA","groups":["QA"],"volume":"2"},{"number":"4","language":"en","locked":true}],"languages":{"values":["en","ja"],"all":true}}"#);
+        let status=curl.arg(format!("{series}/list.json")).status().expect("HTTP listing");
+        assert!(status.success());
     } else {
         let i = a.iter().position(|s| s == "--output-dir").expect("output dir");
         let dest = PathBuf::from(&a[i+1]);
-        fs::copy(env::var_os("MANGAKA_TEST_CBZ").expect("fixture archive"), dest.join("Fixture.cbz")).expect("copy fixture");
+        let number=a.last().expect("chapter");
+        assert!(["1","2.1","3"].contains(&number.as_str()));
+        let status=curl.arg(format!("{series}/chapter/{number}.cbz")).arg("--output").arg(dest.join("Fixture.cbz")).status().expect("HTTP archive");
+        assert!(status.success());
     }
 }

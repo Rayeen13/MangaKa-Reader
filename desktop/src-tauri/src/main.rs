@@ -3,6 +3,8 @@
 
 mod connector;
 mod guest;
+#[cfg(all(windows, feature = "qa"))]
+mod qa_site;
 mod import_picker;
 #[cfg(windows)]
 mod windows_paths;
@@ -82,9 +84,11 @@ fn main() {
                 .disable_drag_drop_handler()
                 .on_navigation(is_local_ui)
                 .on_new_window(|_, _| NewWindowResponse::Deny);
-            #[cfg(feature = "qa")]
-            let builder = if std::env::var_os("MANGAKA_QA").as_deref() == Some(std::ffi::OsStr::new("1")) {
-                builder.initialization_script(include_str!("../../tests/native-smoke-in-app.js"))
+            #[cfg(all(windows, feature = "qa"))]
+            let builder = if let Some(origin) = qa_site::origin() {
+                builder.initialization_script(format!("window.__mangakaQaOrigin={};\n{}",
+                    serde_json::to_string(origin.as_str().trim_end_matches('/')).unwrap(),
+                    include_str!("../../tests/native-smoke-in-app.js")))
             } else { builder };
             builder.build()?;
             Ok(())

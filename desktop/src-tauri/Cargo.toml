@@ -22,9 +22,11 @@ reqwest = { version = "0.12", default-features = false, features = ["blocking", 
 
 [target.'cfg(windows)'.dependencies]
 rfd = "0.15"
+webview2-com = { version = "0.39.1", optional = true }
+windows-core = { version = "0.62", optional = true }
 
 [features]
-qa = []
+qa = ["dep:webview2-com", "dep:windows-core"]
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
 

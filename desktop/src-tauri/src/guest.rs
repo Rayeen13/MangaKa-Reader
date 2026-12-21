@@ -66,6 +66,10 @@ pub async fn guest_open(webview: Webview, app: AppHandle, state: State<'_,GuestS
             if public_web_url(payload.url().as_str()).is_ok() {
                 let _=view.app_handle().emit_to(EventTarget::webview("main"),"mangaka:guest-url",
                     json!({"label":view.label(),"url":payload.url().as_str()}));
+                #[cfg(all(windows, feature = "qa"))]
+                if payload.event() == tauri::webview::PageLoadEvent::Finished {
+                    crate::qa_site::on_load(view.clone(), payload.url());
+                }
             }
         });
     #[cfg(windows)]
