@@ -34,11 +34,14 @@ window.addEventListener("load", async()=>{
     if(guestError)throw Error(guestError);
     const error=q(".online-error");if(error)throw Error(error.textContent);
     const toast=q("#toast:not(.hidden)");if(toast&&/failed|error|missing|unable|cannot|denied|not supported|invalid/i.test(toast.textContent))throw Error("Guest error: "+toast.textContent);
-    return q("#guest-approve");
+    // closeDialog() leaves the prior contents mounted. Only wait for an open dialog.
+    return q("dialog[open] #guest-approve");
    },"website card "+label);
-   check(q("#guest-approve").textContent.trim()===label,"Wrong website action");
-   check(q("dialog").textContent.includes(series),"Wrong series address");
-   q("#guest-approve").click();
+   const approve=q("dialog[open] #guest-approve");
+   check(approve.textContent.trim()===label,"Wrong website action: expected "+label+", received "+approve.textContent.trim());
+   check(q("dialog[open]").textContent.includes(series),"Wrong series address");
+   approve.click();
+   await until(()=>!q("dialog[open] #guest-approve"),"confirmation closed");
   }
   click("mode-online");click("online-link");
   q("#online-url").value=shelf("save");click("browse-link");
@@ -52,7 +55,7 @@ window.addEventListener("load", async()=>{
   await until(async()=>await window.MangaKaDesktop.currentURL()===shelf("save"),"preserved native website");
   q("#embedded-url").value=shelf("download");click("embedded-go");
   await confirmGuest("Choose chapters");
-  await until(()=>q("#batch-form"),"website Download button opens chapter chooser",90000);
+  await until(()=>q("dialog[open] #batch-form"),"website Download button opens chapter chooser",90000);
   const first=[...q("#batch-form").querySelectorAll("input[name=batch-row]")].find(e=>e.closest("label").textContent.includes("Chapter 1 ·"));
   check(first,"Chapter 1 unavailable in chooser");first.click();
   q("#batch-form button[type=submit]").click();
