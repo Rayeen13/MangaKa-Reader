@@ -1,11 +1,11 @@
-# MangaKa Reader 2.1.0-beta.1
+# MangaKa Reader 2.1.0-beta.2
 
 ![Beta](https://img.shields.io/badge/status-beta-orange)
 ![License](https://img.shields.io/badge/original_code-MIT-blue)
 
 **A single, local-first manga reader with Offline and Online workspaces.**
 
-> **Current release: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
+> **Desktop: 2.1.0-beta.2 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
 > Android runtime validation is ongoing.
 
 ## Screenshots
@@ -28,6 +28,21 @@ original Windows beta; new 2.1 screenshots require a Windows runtime test.
 - **Desktop layouts:** Cards, List, Grid and Fluid for the offline library, bookmarks and MangaDex catalogue. Search results show provider cover art and available translation languages where supplied. Online language filtering applies to the current catalogue result page. Source-specific chapter language selection is supported in the chapter list and reader. Other sites open in the embedded browser; the downloader has no universal catalogue API.
 - **Browser experience:** `Start-MangaKa.bat` starts the same app at `http://localhost:8765/index.html` with the Python connector. Online catalogues and chapter downloading work here; websites open in normal browser tabs instead of the embedded view. The shell and already-cached chapter pages remain available offline.
 - Android: offline import/reading and PWA on HTTPS. The embedded desktop browser and local Python/CLI connector are desktop features. An Android-hosted online connector would need a separately secured deployment; it is not included.
+
+### Update from Git (Windows)
+
+Close the desktop application. From an existing clone on the `main` branch,
+run `Update-MangaKa-Desktop.bat`. This fast-forwards the local branch from
+`origin/main` and rebuilds the executable; it never resets local work or
+removes the private manga library. If the update reports a conflict, resolve
+it before rebuilding. On its first use, run `git pull --ff-only origin main`
+to download this launcher.
+
+## What's new in 2.1.0-beta.2
+
+- Windows Git checkouts with CRLF line endings now prepare desktop assets
+  correctly. The browser/PWA source remains unchanged.
+- New one-click Git update and rebuild launcher.
 
 ## What's new in 2.1.0-beta.1
 

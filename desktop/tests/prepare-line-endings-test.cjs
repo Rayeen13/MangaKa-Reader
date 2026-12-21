@@ -1,0 +1,57 @@
+// Run with Node: node desktop/tests/prepare-line-endings-test.cjs
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {execFileSync} = require('node:child_process');
+
+const root = path.resolve(__dirname, '../..');
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'mangaka-line-endings-'));
+const textInputs = [
+  'index.html', 'manifest.webmanifest', 'sw.js',
+  'desktop/prepare.cjs', 'desktop/desktop-patches.cjs',
+  'desktop/desktop-ui.js', 'desktop/import-order.js',
+  'desktop/desktop-ui.css', 'desktop/host-bridge.js',
+];
+const iconNames = fs.readdirSync(path.join(root, 'icons'));
+const outputs = [
+  'index.html', 'manifest.webmanifest', 'sw.js', 'desktop-ui.css',
+  'host-bridge.js', ...iconNames.map(name => 'icons/' + name),
+];
+
+try {
+  let baseline;
+  for (const endings of ['lf', 'crlf', 'mixed']) {
+    const fixture = path.join(temp, endings);
+    const originals = new Map();
+    for (const rel of textInputs) {
+      const lf = fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n');
+      let line = 0;
+      const value = endings === 'lf' ? lf : lf.replace(/\n/g, () =>
+        endings === 'crlf' || line++ % 2 === 0 ? '\r\n' : '\n');
+      originals.set(rel, Buffer.from(value, 'utf8'));
+      const target = path.join(fixture, rel);
+      fs.mkdirSync(path.dirname(target), {recursive: true});
+      fs.writeFileSync(target, originals.get(rel));
+    }
+    fs.cpSync(path.join(root, 'icons'), path.join(fixture, 'icons'), {recursive: true});
+    execFileSync(process.execPath, [path.join(fixture, 'desktop/prepare.cjs')]);
+    const generated = new Map(outputs.map(rel => [
+      rel, fs.readFileSync(path.join(fixture, 'desktop/frontend', rel)),
+    ]));
+    assert.match(generated.get('index.html').toString('utf8'), /body=desktopBookmarkBody\(\)/);
+    for (const [rel, original] of originals) {
+      assert.deepEqual(fs.readFileSync(path.join(fixture, rel)), original, rel + ' changed');
+    }
+    if (!baseline) baseline = generated;
+    else for (const rel of outputs) assert.deepEqual(generated.get(rel), baseline.get(rel), rel + ' differs with ' + endings);
+    // Rebuilding unchanged assets must not touch their modification times.
+    const file = path.join(fixture, 'desktop/frontend/index.html');
+    const before = fs.statSync(file).mtimeMs;
+    execFileSync(process.execPath, [path.join(fixture, 'desktop/prepare.cjs')]);
+    assert.equal(fs.statSync(file).mtimeMs, before);
+    console.log('PASS: ' + endings + ' checkout, identical generated assets and unchanged inputs');
+  }
+} finally {
+  fs.rmSync(temp, {recursive: true, force: true});
+}

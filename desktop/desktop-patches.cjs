@@ -1,6 +1,6 @@
 // The web build stays byte-for-byte unchanged. These adapters are desktop only.
-const fs=require('node:fs'),path=require('node:path');
-module.exports=function apply(html,replaceOne){
+const path=require('node:path');
+module.exports=function apply(html,replaceOne,readText){
  const rep=replaceOne;
  rep(`closeDialog();workspaceMode="online";embedOpen=true;embeddedURL=url;app.innerHTML=header()+'<div class="embedded-shell"><div class="embedded-toolbar">'`,`closeDialog();workspaceMode="online";embedOpen=true;embeddedURL=url;desktopTrackTab(url);app.innerHTML=header()+'<div class="embedded-shell">'+desktopTabMarkup()+'<div class="embedded-toolbar">'`);
  rep('embeddedURL=url;if($("#embedded-url"))$("#embedded-url").value=url','embeddedURL=url;desktopTabNavigated(url);if($("#embedded-url"))$("#embedded-url").value=url');
@@ -11,7 +11,7 @@ module.exports=function apply(html,replaceOne){
  const chapterStart=html.indexOf("function chapterInfo(n,defaultNum=1){");
  const chapterEnd=html.indexOf("function langFrom(",chapterStart);
  if(chapterStart<0||chapterEnd<0)throw Error("Chapter parser missing");
- rep(html.slice(chapterStart,chapterEnd),fs.readFileSync(path.join(__dirname,"import-order.js"),"utf8")+"\nfunction chapterInfo(n,defaultNum=1){return desktopChapterInfo(n,defaultNum)}\n");
+ rep(html.slice(chapterStart,chapterEnd),readText(path.join(__dirname,"import-order.js"))+"\nfunction chapterInfo(n,defaultNum=1){return desktopChapterInfo(n,defaultNum)}\n");
  rep('sort((a,b)=>sortByName(a.key,b.key)||sortByName(a.label,b.label)||sortByName(a.language,b.language))','sort(desktopChapterOrder)');
  rep('const sorted=[...groups.values()].sort((a,b)=>sortByName(a.key,b.key));','const sorted=[...groups.values()].sort(desktopChapterOrder);');
  rep('for(const file of dialogFiles){progress','for(const file of [...dialogFiles].sort(desktopImportFileOrder)){progress');
@@ -40,7 +40,7 @@ module.exports=function apply(html,replaceOne){
  rep('async function storageDialog(){','async function storageDialog(){if(window.MangaKaDesktop?.library){desktopStorageDialog();return}');
  rep('case"storage":storageDialog();break;','case"storage":storageDialog();break;case"native-reveal":await window.MangaKaDesktop.library.reveal();break;');
  rep('try{db=await openDB();await refresh()}catch{db=null;storageMode="session"}','try{if(window.MangaKaDesktop?.library){const l=window.MangaKaDesktop.library;nativeLibraryPath=(await l.status()).root;await refresh();const [b,r,s,p,sites,enabled,custom]=await Promise.all(["bookmarks","readings","saved","preferences","sites","enabled","custom"].map(k=>l.stateGet(k)));if(b&&Array.isArray(b.series)&&Array.isArray(b.pages))bookmarks=b;if(r&&typeof r==="object")readings=r;if(Array.isArray(s))savedSources=s;if(p&&typeof p==="object")settings={...defaults,...p};if(Array.isArray(sites))siteVisits=sites;if(Array.isArray(enabled))enabledSources=enabled;if(Array.isArray(custom))customSources=custom;storageMode="native";storagePersistent=true;nativeReady=true;saveSettings()}else{db=await openDB();await refresh()}}catch(e){db=null;storageMode="native-error";say("Cannot open desktop library: "+e.message,9000)}');
- rep('function libraryView(){',fs.readFileSync(path.join(__dirname,'desktop-ui.js'),'utf8')+'\nfunction libraryView(){');
+ rep('function libraryView(){',readText(path.join(__dirname,'desktop-ui.js'))+'\nfunction libraryView(){');
  rep('storageMode==="local"?" · Stored on this device":""','storageMode==="native"?" · Stored in mangas":storageMode==="local"?" · Stored on this device":""');
  rep('<button data-action="view" class="icon-btn" aria-label="Toggle library view" title="Toggle library view">\'+icon(settings.view==="grid"?"list":"grid")+\'</button>',"'+desktopLayoutPicker(\"library-desktop-layout\",settings.view)+'");
  rep("'<div class=\"grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 xl:grid-cols-5\">'","'<div class=\"'+desktopLayoutClass(settings.view)+'\">'");

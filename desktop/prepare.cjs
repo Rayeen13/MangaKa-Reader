@@ -6,8 +6,13 @@ const crypto = require('node:crypto');
 const root = path.resolve(__dirname,'..');
 const dist = path.join(__dirname,'frontend');
 const browserIndex=path.join(root,'index.html');
+// Git for Windows can check text out as CRLF (core.autocrlf=true). Patch
+// anchors use LF, so normalize only our in-memory build inputs. Never rewrite
+// the source browser HTML or its original line endings.
+const normalizeText = text => text.replace(/\r\n/g, '\n');
+const readText = filename => normalizeText(fs.readFileSync(filename, 'utf8'));
 const original = fs.readFileSync(browserIndex,'utf8');
-let html = original;
+let html = normalizeText(original);
 function replaceOne(before,after){
   const index=html.indexOf(before);
   if(index<0 || html.indexOf(before,index+before.length)>=0)throw new Error('Desktop adapter does not match the browser build: '+before.slice(0,100));
@@ -31,7 +36,7 @@ replaceOne('case"embedded-save":loadOnlineSeries(embeddedURL,"","save");return t
   'case"embedded-save":loadOnlineSeries(await window.MangaKaDesktop.currentURL()||embeddedURL,"","save");return true;');
 replaceOne('case"embedded-download":loadOnlineSeries(embeddedURL,"","download");return true;',
   'case"embedded-download":loadOnlineSeries(await window.MangaKaDesktop.currentURL()||embeddedURL,"","download");return true;');
-require("./desktop-patches.cjs")(html,replaceOne);
+require("./desktop-patches.cjs")(html,replaceOne,readText);
 replaceOne("</head>",'<link rel="stylesheet" href="./desktop-ui.css">\n</head>');
 fs.mkdirSync(dist,{recursive:true});
 // Avoid touching unchanged assets, otherwise Cargo may unnecessarily rebuild.
@@ -40,9 +45,9 @@ function writeIfDifferent(target, bytes) {
   if (!fs.existsSync(target) || !fs.readFileSync(target).equals(buffer)) fs.writeFileSync(target,buffer);
 }
 writeIfDifferent(path.join(dist,'index.html'),html);
-writeIfDifferent(path.join(dist,'host-bridge.js'),fs.readFileSync(path.join(__dirname,'host-bridge.js')));
-writeIfDifferent(path.join(dist,'desktop-ui.css'),fs.readFileSync(path.join(__dirname,'desktop-ui.css')));
-for (const file of ['manifest.webmanifest','sw.js']) writeIfDifferent(path.join(dist,file),fs.readFileSync(path.join(root,file)));
+writeIfDifferent(path.join(dist,'host-bridge.js'),readText(path.join(__dirname,'host-bridge.js')));
+writeIfDifferent(path.join(dist,'desktop-ui.css'),readText(path.join(__dirname,'desktop-ui.css')));
+for (const file of ['manifest.webmanifest','sw.js']) writeIfDifferent(path.join(dist,file),readText(path.join(root,file)));
 fs.mkdirSync(path.join(dist,'icons'),{recursive:true});
 for(const name of fs.readdirSync(path.join(root,'icons')))writeIfDifferent(path.join(dist,'icons',name),fs.readFileSync(path.join(root,'icons',name)));
 if(fs.readFileSync(browserIndex,'utf8')!==original)throw new Error('Browser index unexpectedly changed');

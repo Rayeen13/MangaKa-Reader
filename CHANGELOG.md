@@ -2,6 +2,15 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.1.0-beta.2 (2026-12-21) — desktop hotfix
+
+- Normalize CRLF and LF desktop build inputs in memory, fixing the bookmark
+  block lookup on Windows Git checkouts without changing browser source files.
+- Add a cross-platform line-ending regression test.
+- Add a Windows Git update-and-rebuild launcher that only fast-forwards main.
+- Browser/PWA assets and connector protocol are unchanged (2.1.0-beta.1 browser
+  build, 2.0 connector protocol).
+
 ## 2.1.0-beta.1 (2026-12-21)
 
 ### Added
