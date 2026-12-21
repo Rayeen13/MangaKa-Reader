@@ -10,7 +10,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'mangaka-line-endings-'));
 const textInputs = [
   'index.html', 'manifest.webmanifest', 'sw.js',
   'desktop/prepare.cjs', 'desktop/desktop-patches.cjs',
-  'desktop/desktop-ui.js', 'desktop/import-order.js',
+  'desktop/desktop-ui.js', 'desktop/import-order.js', 'desktop/chapter-selection.js',
   'desktop/desktop-ui.css', 'desktop/host-bridge.js',
 ];
 const iconNames = fs.readdirSync(path.join(root, 'icons'));

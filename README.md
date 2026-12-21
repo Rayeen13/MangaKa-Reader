@@ -1,11 +1,11 @@
-# MangaKa Reader 2.1.0-beta.5
+# MangaKa Reader 2.1.0-beta.6
 
 ![Beta](https://img.shields.io/badge/status-beta-orange)
 ![License](https://img.shields.io/badge/original_code-MIT-blue)
 
 **A single, local-first manga reader with Offline and Online workspaces.**
 
-> **Desktop: 2.1.0-beta.5 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
+> **Desktop: 2.1.0-beta.6 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
 > Android runtime validation is ongoing.
 
 ## Screenshots
@@ -37,6 +37,10 @@ run `Update-MangaKa-Desktop.bat`. This fast-forwards the local branch from
 removes the private manga library. If the update reports a conflict, resolve
 it before rebuilding. On its first use, run `git pull --ff-only origin main`
 to download this launcher.
+
+## What's new in 2.1.0-beta.6
+
+- Select individual releases or all downloadable releases in the desktop chapter list, then Download selected. The chapter-wise dialog also has Select all. Cached, locked and unnumbered releases are excluded, and language/group filters limit selection. Desktop downloads stay sequential, including selections above 100 releases.
 
 ## What's new in 2.1.0-beta.5
 

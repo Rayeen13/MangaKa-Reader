@@ -20,6 +20,14 @@ module.exports=function apply(html,replaceOne,readText){
  rep('let ro=new ResizeObserver(()=>{if(!embedOpen){ro.disconnect();return}bounds()});ro.observe($("#embedded-slot"));','const slot=$("#embedded-slot");let ro=new ResizeObserver(()=>{if(!embedOpen||$("#embedded-slot")!==slot){ro.disconnect();return}bounds()});ro.observe(slot);');
  rep('if(workspaceMode==="online"&&onlineTab==="series")downloadRows(available,true)','if(workspaceMode==="online"&&onlineTab==="series"&&!embedOpen)downloadRows(available,true)');
  rep('if(workspaceMode==="online"&&onlineTab==="series")batchDialog()','if(workspaceMode==="online"&&onlineTab==="series"&&!embedOpen)batchDialog()');
+ // Desktop inline chapter selection plus the chapter-wise dialog master checkbox.
+ rep('<h2 class="mb-3 text-lg font-semibold">Chapters <span class="text-sm font-normal text-muted">(\'+rows.length+\')</span></h2><div class="chapter-list">','<h2 class="mb-3 text-lg font-semibold">Chapters <span class="text-sm font-normal text-muted">(\'+rows.length+\')</span></h2>\'+desktopChapterSelectionToolbar(rows)+\'<div class="chapter-list">');
+ rep('return \'<div class="online-chapter"><div class="min-w-0 flex-1">','return \'<div class="online-chapter">\'+desktopChapterCheckbox(c,local)+\'<div class="min-w-0 flex-1">');
+ rep('case"online-batch":batchDialog();return true;','case"desktop-download-selected":await desktopDownloadSelected();return true;case"online-batch":batchDialog();return true;');
+ rep('if(rows.length>100){say("Choose no more than 100 chapters per batch.");return}','// Desktop downloads remain sequential; all explicitly selected releases are allowed.');
+ rep('maximum 100 per batch.','Downloads run sequentially.');
+ rep('<div class="max-h-64 space-y-2 overflow-auto rounded-xl border border-stroke p-3">\'+rows.map(c=>','<div class="mk-chapter-selection mb-2"><label class="mk-chapter-check-label"><input id="desktop-batch-all" type="checkbox" class="mk-chapter-checkbox"><span>Select all</span></label><span id="desktop-batch-count" class="text-xs text-muted" role="status"></span></div><div class="max-h-64 space-y-2 overflow-auto rounded-xl border border-stroke p-3">\'+rows.map(c=>');
+ rep('$("#batch-kind").onchange=render;render();','$("#batch-kind").onchange=()=>{render();desktopBindBatchSelection()};render();desktopBindBatchSelection();');
  // Native folder and file selection + consistent numeric chapter ordering.
  const chapterStart=html.indexOf("function chapterInfo(n,defaultNum=1){");
  const chapterEnd=html.indexOf("function langFrom(",chapterStart);
@@ -55,7 +63,7 @@ module.exports=function apply(html,replaceOne,readText){
  rep('async function storageDialog(){','async function storageDialog(){if(window.MangaKaDesktop?.library){desktopStorageDialog();return}');
  rep('case"storage":storageDialog();break;','case"storage":storageDialog();break;case"native-reveal":await window.MangaKaDesktop.library.reveal();break;');
  rep('try{db=await openDB();await refresh()}catch{db=null;storageMode="session"}','try{if(window.MangaKaDesktop?.library){const l=window.MangaKaDesktop.library;nativeLibraryPath=(await l.status()).root;await refresh();const [b,r,s,p,sites,enabled,custom]=await Promise.all(["bookmarks","readings","saved","preferences","sites","enabled","custom"].map(k=>l.stateGet(k)));if(b&&Array.isArray(b.series)&&Array.isArray(b.pages))bookmarks=b;if(r&&typeof r==="object")readings=r;if(Array.isArray(s))savedSources=s;if(p&&typeof p==="object")settings={...defaults,...p};if(Array.isArray(sites))siteVisits=sites;if(Array.isArray(enabled))enabledSources=enabled;if(Array.isArray(custom))customSources=custom;storageMode="native";storagePersistent=true;nativeReady=true;saveSettings()}else{db=await openDB();await refresh()}}catch(e){db=null;storageMode="native-error";say("Cannot open desktop library: "+e.message,9000)}');
- rep('function libraryView(){',readText(path.join(__dirname,'desktop-ui.js'))+'\nfunction libraryView(){');
+ rep('function libraryView(){',readText(path.join(__dirname,'desktop-ui.js'))+'\n'+readText(path.join(__dirname,'chapter-selection.js'))+'\nfunction libraryView(){');
  rep('storageMode==="local"?" · Stored on this device":""','storageMode==="native"?" · Stored in mangas":storageMode==="local"?" · Stored on this device":""');
  rep('<button data-action="view" class="icon-btn" aria-label="Toggle library view" title="Toggle library view">\'+icon(settings.view==="grid"?"list":"grid")+\'</button>',"'+desktopLayoutPicker(\"library-desktop-layout\",settings.view)+'");
  rep("'<div class=\"grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 xl:grid-cols-5\">'","'<div class=\"'+desktopLayoutClass(settings.view)+'\">'");
@@ -76,7 +84,7 @@ module.exports=function apply(html,replaceOne,readText){
  const pager=html.indexOf('<div class="mt-5 flex justify-center gap-2">\'+btn("arrow","Previous","catalog-prev"',start);
  if(pager<0)throw Error("Catalogue pager missing");
  rep(html.slice(start,pager),"d?desktopCatalogResults(d)+'");
- rep('function bindOnline(){','function bindOnline(){if($("#desktop-catalog-layout"))$("#desktop-catalog-layout").onchange=e=>{settings.catalogLayout=e.target.value;saveSettings();onlineView()};if($("#desktop-catalog-language"))$("#desktop-catalog-language").onchange=e=>{settings.catalogLanguage=e.target.value;saveSettings();onlineView()};');
+ rep('function bindOnline(){','function bindOnline(){desktopBindChapterSelection();if($("#desktop-catalog-layout"))$("#desktop-catalog-layout").onchange=e=>{settings.catalogLayout=e.target.value;saveSettings();onlineView()};if($("#desktop-catalog-language"))$("#desktop-catalog-language").onchange=e=>{settings.catalogLanguage=e.target.value;saveSettings();onlineView()};');
  // Add the desktop bookmark renderer, keeping history and most-read unchanged.
  const from=html.indexOf(' if(tab==="bookmarks"){\n  let ss=bookmarks.series');
  const to=html.indexOf(' }else{\n  let rows=chapterList.filter',from);

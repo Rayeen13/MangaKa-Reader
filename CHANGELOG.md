@@ -2,6 +2,16 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.1.0-beta.6 (2026-12-21) — desktop chapter selection
+
+- Add inline chapter checkboxes, a Select all available master checkbox, a
+  selected count and a Download selected action.
+- Add Select all to chapter-wise batch selection; preserve range and volume.
+- Exclude cached, locked and unnumbered releases and honor current filters.
+- Permit explicitly selected desktop batches above 100 releases, using the
+  existing sequential downloader and Stop after chapter control.
+- Keep browser/PWA assets unchanged.
+
 ## 2.1.0-beta.5 (2026-12-21) — desktop browser navigation hotfix
 
 - Preserve the active native browser view when opening chapter selection from

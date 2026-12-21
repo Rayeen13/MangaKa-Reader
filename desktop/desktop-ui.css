@@ -26,3 +26,12 @@
 .mk-webtab.is-active{background:rgb(var(--raised));border-color:rgb(var(--accent));color:rgb(var(--ink))}
 .mk-webtab-title{padding:6px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;font-size:12px;text-align:left}
 .mk-webtab-close{padding:4px 8px;font-size:17px;line-height:1}
+
+/* Chapter selection — native checkboxes with theme-aware accent and focus. */
+.mk-chapter-selection{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px}
+.mk-chapter-selection [data-action="desktop-download-selected"]{margin-left:auto}
+.mk-chapter-check-label{display:inline-flex;align-items:center;gap:9px;font-size:13px;cursor:pointer}
+.mk-chapter-checkbox{appearance:auto;accent-color:rgb(var(--accent));width:18px;height:18px;flex:none;cursor:pointer}
+.mk-chapter-checkbox:disabled{opacity:.45;cursor:not-allowed}
+.mk-chapter-checkbox:focus-visible{outline:2px solid rgb(var(--accent));outline-offset:3px}
+@media(max-width:540px){.mk-chapter-selection [data-action="desktop-download-selected"]{margin-left:0;width:100%}}

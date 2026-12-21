@@ -8,7 +8,7 @@ fn prepare_frontend() {
     for file in [
         "index.html", "manifest.webmanifest", "sw.js", "icons",
         "desktop/prepare.cjs", "desktop/desktop-patches.cjs",
-        "desktop/import-order.js", "desktop/desktop-ui.js",
+        "desktop/import-order.js", "desktop/desktop-ui.js", "desktop/chapter-selection.js",
         "desktop/desktop-ui.css", "desktop/host-bridge.js",
     ] {
         println!("cargo:rerun-if-changed={}", root.join(file).display());
