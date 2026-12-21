@@ -16,11 +16,13 @@ const {startFixture}=require('./native-website-fixture.cjs');
  const png=fs.readFileSync(path.join(root,'source-project/tests/Folder Example/Arabic/Chapter 1/001.png'));
  zip.file('001.png',png);zip.file('002.png',png);
  const archive=await zip.generateAsync({type:'nodebuffer'});
- execFileSync('rustc',[path.join(__dirname,'native-fixture-cli.rs'),'-o',fixture],{stdio:'inherit'});
+ execFileSync('rustc',[path.join(__dirname,'native-fixture-cli.rs'),'--edition=2021','-o',fixture],{stdio:'inherit'});
  // The production child WebView requires these actual unpacked extensions.
  fs.cpSync(path.join(root,'desktop/browser-extensions'),path.join(temp,'desktop/browser-extensions'),{recursive:true});
  const site=await startFixture(png,archive);
- const env={...process.env,MANGAKA_ROOT:temp,MANGA_DOWNLOADER_EXE:fixture,MANGAKA_QA:'1',MANGAKA_QA_ORIGIN:site.origin,WEBVIEW2_USER_DATA_FOLDER:path.join(temp,'webview-profile')};
+ const env={...process.env,MANGAKA_ROOT:temp,MANGA_DOWNLOADER_EXE:fixture,MANGAKA_QA:'1',MANGAKA_QA_ORIGIN:site.origin};
+ // Do not force both WebViews into one WebView2 environment with incompatible extension settings.
+ delete env.WEBVIEW2_USER_DATA_FOLDER;
  const proc=spawn(exe,[],{env,cwd:temp,stdio:'ignore'});
  try{
   const report=path.join(temp,'mangas','library','preferences.json');

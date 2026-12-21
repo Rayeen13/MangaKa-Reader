@@ -3,7 +3,7 @@ window.addEventListener("load", async()=>{
  const delay=ms=>new Promise(r=>setTimeout(r,ms));
  async function until(test,label,ms=30000){
   const start=Date.now();while(Date.now()-start<ms){if(await test())return;await delay(100)}
-  throw Error("Timeout: "+label);
+  throw Error("Timeout: "+label+"; toast="+document.querySelector("#toast")?.textContent+"; site="+(await window.MangaKaDesktop?.currentURL?.()));
  }
  const q=s=>document.querySelector(s),visible=e=>e&&e.getClientRects().length>0;
  const button=a=>[...document.querySelectorAll('[data-action="'+a+'"]')].find(visible);
@@ -33,6 +33,7 @@ window.addEventListener("load", async()=>{
    await until(()=>{
     if(guestError)throw Error(guestError);
     const error=q(".online-error");if(error)throw Error(error.textContent);
+    const toast=q("#toast:not(.hidden)");if(toast&&/failed|error|missing|unable|cannot|denied|not supported|invalid/i.test(toast.textContent))throw Error("Guest error: "+toast.textContent);
     return q("#guest-approve");
    },"website card "+label);
    check(q("#guest-approve").textContent.trim()===label,"Wrong website action");

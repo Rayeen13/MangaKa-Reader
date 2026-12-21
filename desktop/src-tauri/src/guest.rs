@@ -40,6 +40,10 @@ pub async fn guest_open(webview: Webview, app: AppHandle, state: State<'_,GuestS
     let callback_label = label.clone();
     let nav_app = app.clone();
     let guest_dir = app.path().app_local_data_dir().map_err(err)?.join("website-profile");
+    #[cfg(all(windows, feature = "qa"))]
+    let guest_dir = if crate::qa_site::origin().is_some() {
+        std::path::PathBuf::from(std::env::var_os("MANGAKA_ROOT").ok_or("Missing QA root")?).join("qa-guest-profile")
+    } else { guest_dir };
     std::fs::create_dir_all(&guest_dir).map_err(|e|e.to_string())?;
     let blank=Url::parse("about:blank").map_err(|_|"Unable to initialize browser.")?;
     let builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(blank))

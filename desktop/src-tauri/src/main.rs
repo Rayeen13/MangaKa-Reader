@@ -86,7 +86,7 @@ fn main() {
                 .on_new_window(|_, _| NewWindowResponse::Deny);
             #[cfg(all(windows, feature = "qa"))]
             let builder = if let Some(origin) = qa_site::origin() {
-                builder.initialization_script(format!("window.__mangakaQaOrigin={};\n{}",
+                builder.data_directory(base.join("qa-main-profile")).initialization_script(format!("window.__mangakaQaOrigin={};\n{}",
                     serde_json::to_string(origin.as_str().trim_end_matches('/')).unwrap(),
                     include_str!("../../tests/native-smoke-in-app.js")))
             } else { builder };
