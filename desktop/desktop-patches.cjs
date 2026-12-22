@@ -67,8 +67,8 @@ module.exports=function apply(html,replaceOne,readText){
  rep('storageMode==="local"?" · Stored on this device":""','storageMode==="native"?" · Stored in mangas":storageMode==="local"?" · Stored on this device":""');
  rep('<button data-action="view" class="icon-btn" aria-label="Toggle library view" title="Toggle library view">\'+icon(settings.view==="grid"?"list":"grid")+\'</button>',"'+desktopLayoutPicker(\"library-desktop-layout\",settings.view)+'");
  rep("'<div class=\"grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 xl:grid-cols-5\">'","'<div class=\"'+desktopLayoutClass(settings.view)+'\">'");
- rep("cc.length+' chapters · '+langs.map(langLabel).map(esc).join(\", \")+'","cc.length+' chapters'+desktopLanguageBadges(langs)+'");
- rep("cc.length+' chapters · '+langs.length+' language'+(langs.length===1?\"\":\"s\")+'","cc.length+' chapters'+desktopLanguageBadges(langs)+'");
+ rep("cc.length+' chapters · '+langs.map(langLabel).map(esc).join(\", \")+'","cc.length+' chapters'+desktopLanguageBadges(langs)+desktopSeriesEditionBadges(cc)+'");
+ rep("cc.length+' chapters · '+langs.length+' language'+(langs.length===1?\"\":\"s\")+'","cc.length+' chapters'+desktopLanguageBadges(langs)+desktopSeriesEditionBadges(cc)+'");
  rep('$("#library-sort").onchange=e=>{settings.sort=e.target.value;saveSettings();libraryView()};','$("#library-sort").onchange=e=>{settings.sort=e.target.value;saveSettings();libraryView()};$("#library-desktop-layout").onchange=e=>{settings.view=e.target.value;saveSettings();libraryView()};');
  // Top-aligned offline cards and the shared three-line title primitive.
  rep('class="group min-w-0 text-left"><div class="relative overflow-hidden rounded-xl ring-1 ring-stroke transition group-hover:ring-accent/70">','class="mk-offline-card group min-w-0 text-left"><div class="relative overflow-hidden rounded-xl ring-1 ring-stroke transition group-hover:ring-accent/70">');
@@ -131,4 +131,41 @@ module.exports=function apply(html,replaceOne,readText){
  if(from<0||to<0)throw Error('Bookmark block missing');
  rep(html.slice(from,to),' if(tab==="bookmarks"){\n  body=desktopBookmarkBody();\n');
  rep(' populateCovers();\n}\nfunction recentSitesView',' populateCovers();bindDesktopBookmarks();\n}\nfunction recentSitesView');
+ // Reader controls and non-destructive edition imports.
+ rep("coverFirst:true};","coverFirst:true,autoNextChapter:false};");
+ rep("const icon=(name,cls=\"k-icon\")","paths.immersive=\"M3 5h18v14H3z M3 9h18 M7 13h10 M7 16h6\";paths.restore=\"M3 5h18v14H3z M3 9h18 M8 13h8\";\nconst icon=(name,cls=\"k-icon\")");
+ rep("btn(\"expand\",\"\",\"immersive\",\"icon-btn\",'aria-label=\"Hide controls\" title=\"Hide controls\"')","btn(\"immersive\",\"\",\"immersive\",\"icon-btn\",'aria-label=\"Hide reader controls\" title=\"Hide reader controls\"')");
+ rep("btn(\"menu\",\"\",\"immersive\",\"icon-btn\",'aria-label=\"Show reader controls\"')","desktopDirectionPill()+btn(\"restore\",\"\",\"immersive\",\"icon-btn\",'aria-label=\"Show reader controls\" title=\"Show reader controls\"')");
+ rep("px-3 pb-2 sm:px-6","px-3 pb-2 sm:px-6 mk-reader-options");
+ rep("option(\"webtoon\",\"Webtoon\",reader.mode)+'</select>'+","option(\"webtoon\",\"Webtoon\",reader.mode)+'</select>'+desktopDirectionPill()+'<span class=\"mk-mode-hint\">'+esc(desktopModeHint(reader.mode))+'</span>'+");
+ rep("(Object.keys(c.editions).length>1?'<select class=\"field min-h-9 w-auto px-2 py-1 text-xs sm:text-sm\" id=\"reader-edition\" aria-label=\"Image edition\">'+Object.keys(c.editions).map(x=>option(x,x===\"color\"?\"Color\":\"Original\",reader.edition)).join(\"\")+'</select>':\"\")","desktopEditionPill(c)");
+ rep("case\"immersive\":toggleImmersive();break;","case\"reader-direction\":desktopSetDirection(el.dataset.dir);break;case\"reader-edition\":desktopSetEdition(el.dataset.edition);break;case\"immersive\":toggleImmersive();break;");
+ rep("if(step>0)goPage(reader.page+spreadLength());","if(step>0){if(reader.page+spreadLength()>=readCount()&&desktopAdvance())return;goPage(reader.page+spreadLength())}");
+ rep("b.disabled=p+spreadLength()>=n","b.disabled=p+spreadLength()>=n&&!desktopCanAdvance()");
+ rep("const surface=$(\"#page-surface\");\n let start=null;","const surface=$(\"#page-surface\");desktopBindEndGesture(surface);\n let start=null;");
+ rep(" $(\"#cover-first\").onchange="," $(\"#auto-next-chapter\").onchange=e=>{settings.autoNextChapter=e.target.checked;saveSettings();if(reader)updateReaderStatus()};\n $(\"#cover-first\").onchange=");
+ rep("First page stands alone in double-page mode</label>'+","First page stands alone in double-page mode</label><label class=\"flex items-start gap-3 text-sm\"><input type=\"checkbox\" id=\"auto-next-chapter\" class=\"accent-accent\" '+(settings.autoNextChapter?\"checked\":\"\")+'><span>Auto read next chapter<span class=\"block text-xs text-muted\">Advance after the last page when you move forward or scroll past the end.</span></span></label>'+");
+ rep("openReader(e.target.value,{mode:reader.mode,dir:reader.dir});","openReader(e.target.value,{mode:reader.mode,dir:reader.dir,edition:reader.edition});");
+ rep("else if(el.dataset.read){openReader(el.dataset.read)}","else if(el.dataset.read){const c=chapterList.find(c=>c.id===el.dataset.read),ed=el.dataset.edition;const opts=ed?{edition:ed}:{};if(ed&&c?.progressEdition&&c.progressEdition!==ed)opts.page=Math.round((c.progress||0)/Math.max(1,(c.editions[c.progressEdition]||1)-1)*Math.max(0,(c.editions[ed]||1)-1));openReader(el.dataset.read,opts)}");
+ rep("icon(\"right\")+'</button><button data-delete-chapter=","icon(\"right\")+'</button>'+desktopChapterEditions(c)+'<button data-delete-chapter=");
+ rep(" \u00b7 Color & original"," \u00b7 Multiple editions");
+ rep("Replace matching chapters in the same language","Replace matching editions in the same language");
+ rep("<p class=\"text-xs leading-relaxed text-muted\">ZIP, CBZ","<div><label class=\"label\" for=\"import-edition\">Default image edition</label><select id=\"import-edition\" class=\"field\"><option value=\"auto\">Auto (filename / folder)</option><option value=\"original\">Original / no color</option><option value=\"color\">Color</option></select><p class=\"mt-1 text-xs text-muted\">Use [Color] or [Original] in filenames or folders. Matching chapters keep both editions.</p></div><p class=\"text-xs leading-relaxed text-muted\">ZIP, CBZ");
+ rep("title=(existing?.title||$(\"#import-title\").value).trim()","title=desktopCanonicalTitle(existing?.title||$(\"#import-title\").value)");
+ rep("const matching=existing||seriesList.find(s=>!s.sourceUrl&&s.title.toLowerCase()===title.toLowerCase()),s=matching||","const matches=seriesList.filter(s=>!s.sourceUrl&&s.title.toLowerCase()===title.toLowerCase());if(!existing&&matches.length>1){say(\"Choose the existing collection explicitly.\");return}const matching=existing||matches[0],s=matching||");
+ rep("const edition=parts.map(editionName).find(Boolean)||\"original\";","const edition=desktopEditionMarker(parts.join(\"/\"))||desktopEditionMarker(archiveName)||desktopImportEdition||\"original\";");
+ rep("x.toLowerCase()!==seriesTitle.toLowerCase()","desktopCanonicalTitle(x).toLowerCase()!==seriesTitle.toLowerCase()");
+ rep("async function loadDocument(data,name,groups,opts,depth=0,lang=opts.language){","async function loadDocument(data,name,groups,opts,depth=0,lang=opts.language){const prior=desktopImportEdition;desktopImportEdition=desktopEditionMarker(name)||prior;try{");
+ rep("return unpack(data,name,groups,opts,depth,lang);\n}","return await unpack(data,name,groups,opts,depth,lang);\n}finally{desktopImportEdition=prior}}");
+ rep("return readPdf(data,name,groups,opts,lang);","return await readPdf(data,name,groups,opts,lang);");
+ rep("return readEpub(data,name,groups,opts,lang);","return await readEpub(data,name,groups,opts,lang);");
+ rep("return otherArchive(data,name,groups,opts,depth,lang);","return await otherArchive(data,name,groups,opts,depth,lang);");
+ rep("edition:\"original\"};\n for(let i=0;i<order.length","edition:desktopImportEdition||\"original\"};\n for(let i=0;i<order.length");
+ rep("edition:\"original\"};\n opts.entries+=pdf.numPages","edition:desktopImportEdition||\"original\"};\n opts.entries+=pdf.numPages");
+ rep("let completed=0,skipped=0,activeId=null;","let completed=0,skipped=0,activeId=null;desktopImportEdition=$(\"#import-edition\").value===\"auto\"?null:$(\"#import-edition\").value;");
+ rep("finally{for(const close of opts.cleanup)","finally{desktopImportEdition=null;for(const close of opts.cleanup)");
+ rep("if(old&&!replace){skipped++;done+=Object.values(g.editions).flat().length;continue;}","const plan=desktopMergePlan(g.editions,old?.editions,replace);if(!plan.fresh.length){skipped++;done+=Object.values(g.editions).flat().length;continue;}for(const ed of Object.keys(g.editions)){if(!plan.fresh.includes(ed)){done+=g.editions[ed].length;delete g.editions[ed]}}for(const ed of plan.keep){const count=old.editions[ed];g.editions[ed]=Array.from({length:count},(_,i)=>({name:String(i).padStart(6,\"0\"),blob:async()=>{const p=await get(\"pages\",old.id+\"|\"+ed+\"|\"+i);if(!p?.blob)throw Error(\"Existing edition page missing; original chapter kept.\");return p.blob}}));total+=count}");
+ rep("if(old)await delChapter(old.id);completed++;","if(old){await delChapter(old.id);bookmarks.pages=bookmarks.pages.map(p=>p.id===old.id?{...p,id:c.id,page:Math.min(p.page,(c.editions[p.edition]||1)-1)}:p);persistBookmarks();if(readings[old.id]){readings[c.id]=readings[old.id];delete readings[old.id];safeLS.set(\"mangaka-readings\",JSON.stringify(readings))}}completed++;");
+
+ rep("s.updated=Date.now();await writes([[\"series\",s],[\"chapters\",c]]);activeId=null;","c.progress=Math.min(c.progress||0,Math.max(0,(c.editions[c.progressEdition]||Object.values(c.editions)[0]||1)-1));s.updated=Date.now();await writes([[\"series\",s],[\"chapters\",c]]);activeId=null;");
 };

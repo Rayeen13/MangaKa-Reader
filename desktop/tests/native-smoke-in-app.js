@@ -132,6 +132,25 @@ window.addEventListener("load", async()=>{
   check((await library.status()).chapters===4,"Expected four local chapters");
   const list=[...document.querySelectorAll("button[data-read] .font-medium")].map(e=>e.textContent.trim());
   check(list.join(",")==="Chapter 2,Chapter 10","Chapter order: "+list.join(","));
+  click("import-series");await until(()=>q("#import-form"),"add colored edition");
+  const colored=new DataTransfer();colored.items.add(new File([bytes],"QA Local Import [Color] - Chapter 2.cbz"));
+  q("#files").files=colored.files;q("#files").dispatchEvent(new Event("change",{bubbles:true}));q("#import-submit").click();
+  await until(async()=>!q("dialog[open]")&&(await library.all("chapters")).some(c=>c.key==="n:2"&&c.editions.color===2&&c.editions.original===2),"merged editions",90000);
+  check((await library.status()).chapters===4,"Edition import must not duplicate chapters");
+  q('.mk-edition-tag[data-edition="color"]').click();await decodedPage("colored page");
+  check(q('.reader-chrome [data-action="reader-edition"][data-edition="color"]').getAttribute("aria-pressed")==="true","Color selected");
+  q('.reader-chrome [data-action="reader-edition"][data-edition="original"]').click();await decodedPage("original page preserved");
+  q('.reader-chrome [data-action="reader-direction"][data-dir="ltr"]').click();
+  check(q('.reader-chrome [data-action="reader-direction"][data-dir="ltr"]').getAttribute("aria-pressed")==="true","LTR pill");
+  check(button("fullscreen").innerHTML!==button("immersive").innerHTML,"Distinct fullscreen and hide controls icons");
+  click("immersive");check(visible(q('.restore-ui [data-dir="rtl"]')),"Direction available in immersive mode");
+  q('.restore-ui [data-action="immersive"]').click();
+  click("reader-settings");await until(()=>q("#auto-next-chapter"),"auto advance setting");
+  q("#auto-next-chapter").click();select("#menu-mode","single");click("close-dialog");await until(()=>!q("dialog[open]"),"reader settings closed");
+  click("next-page");await until(()=>q("#page-seek")?.value==="2","last page");
+  click("next-page");await until(()=>q("#reader-chapter")?.selectedOptions[0]?.textContent==="Chapter 10","auto advance next chapter");
+  click("desktop-back");await until(()=>heading("QA Local Import"),"back after auto advance");
+  results.push("Native colored CBZ merge, original preservation, reader edition and direction pills, immersive controls and auto next chapter");
   click("edit-series");await until(()=>q("#edit-title"),"edit series dialog");q("#edit-title").value="QA Renamed";q("#series-edit button[type=submit]").click();
   await until(()=>heading("QA Renamed"),"rename");
   // The real deletion operation is run on the fixture only. Avoid blocking on

@@ -2,6 +2,13 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.3.0-beta.1 (2026-12-22) — reader controls and image editions
+
+- Distinct fullscreen and immersive controls, persistent reading direction pills and mode descriptions.
+- Optional automatic next chapter navigation at the end of local reading.
+- Explicit color/original import naming and non-destructive edition merging, with chapter-level selection and preservation of reading metadata.
+- Add regression tests for edition markers, archive grouping, and Windows native reader interactions.
+
 ## 2.2.0-beta.2 (2026-12-22) — aligned covers and title tooltips
 
 - Top-align offline portrait cards regardless of title length.

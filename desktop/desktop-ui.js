@@ -30,12 +30,12 @@ function desktopStorageDialog(){
  showDialog(dialogTitle("Storage & offline","Native desktop library")+'<div class="space-y-4 p-5"><div class="card p-4"><div class="text-xs text-muted">Manga stored</div><div class="text-2xl font-semibold">'+humanSize(bytes)+'</div><div class="text-xs text-muted">'+seriesList.length+' series · '+chapterList.length+' chapters</div></div><div class="text-sm"><p>Library folder</p><p class="mt-1 break-all text-muted">'+esc(nativeLibraryPath||"Unavailable")+'</p></div><p class="text-xs text-muted">Pages are stored directly on disk. Back up the whole mangas folder before moving or reinstalling.</p>'+btn("folder","Open mangas folder","native-reveal","btn btn-primary w-full")+'</div>');
 }
 function desktopReaderMenu(r){
- return '<div class="grid grid-cols-2 gap-3"><div><label class="label" for="menu-language">Language</label><select id="menu-language" class="field">'+langOptions(r.chapter.language,getLanguages(r.s.id))+'</select></div><div><label class="label" for="menu-mode">Reading mode</label><select id="menu-mode" class="field">'+option("single","Single page",r.mode)+option("spread","Double page",r.mode)+option("scroll","Vertical",r.mode)+option("webtoon","Webtoon",r.mode)+'</select></div><div><label class="label" for="menu-chapter">Chapter</label><select id="menu-chapter" class="field">'+chapterPeers().map(c=>option(c.id,c.label,r.chapter.id)).join("")+'</select></div><div><label class="label" for="menu-edition">Edition</label><select id="menu-edition" class="field">'+Object.keys(r.chapter.editions).map(e=>option(e,e==="color"?"Color":"Original",r.edition)).join("")+'</select></div><div><label class="label" for="menu-page">Go to page</label><input class="field" id="menu-page" type="number" min="1" max="'+readCount()+'" value="'+(r.page+1)+'"></div></div>';
+ return '<div class="grid grid-cols-2 gap-3"><div><label class="label" for="menu-language">Language</label><select id="menu-language" class="field">'+langOptions(r.chapter.language,getLanguages(r.s.id))+'</select></div><div><label class="label" for="menu-mode">Reading mode</label><select id="menu-mode" class="field">'+option("single","Single page",r.mode)+option("spread","Double page",r.mode)+option("scroll","Vertical",r.mode)+option("webtoon","Webtoon",r.mode)+'</select><p id="menu-mode-hint" class="mt-1 text-xs text-muted">'+esc(desktopModeHint(r.mode))+'</p></div><div><label class="label" for="menu-chapter">Chapter</label><select id="menu-chapter" class="field">'+chapterPeers().map(c=>option(c.id,c.label,r.chapter.id)).join("")+'</select></div><div><label class="label" for="menu-edition">Edition</label><select id="menu-edition" class="field">'+Object.keys(r.chapter.editions).map(e=>option(e,e==="color"?"Color":"Original",r.edition)).join("")+'</select></div><div><label class="label" for="menu-page">Go to page</label><input class="field" id="menu-page" type="number" min="1" max="'+readCount()+'" value="'+(r.page+1)+'"></div></div>';
 }
 function bindDesktopReaderMenu(){
  $("#menu-language").onchange=e=>{closeDialog();switchLanguage(e.target.value)};
- $("#menu-mode").onchange=e=>{reader.mode=e.target.value;reader.s.mode=reader.mode;writes([["series",reader.s]]).catch(e=>say(e.message));renderReader()};
- $("#menu-chapter").onchange=e=>{closeDialog();openReader(e.target.value,{mode:reader.mode,dir:reader.dir})};
+ $("#menu-mode").onchange=e=>{reader.mode=e.target.value;$("#menu-mode-hint").textContent=desktopModeHint(reader.mode);reader.s.mode=reader.mode;writes([["series",reader.s]]).catch(e=>say(e.message));renderReader()};
+ $("#menu-chapter").onchange=e=>{closeDialog();openReader(e.target.value,{mode:reader.mode,dir:reader.dir,edition:reader.edition})};
  $("#menu-edition").onchange=e=>{const pct=reader.page/Math.max(1,readCount()-1);reader.edition=e.target.value;reader.page=Math.round(pct*Math.max(0,readCount()-1));renderReader()};
  $("#menu-page").onchange=e=>{closeDialog();goPage(clamp(Number(e.target.value)||1,1,readCount())-1)};
 }
@@ -131,4 +131,34 @@ function desktopSavedView(){
  const data=desktopCoverData(s.coverData),attr='data-url="'+esc(s.url)+'"';
  return '<article class="mk-title card"><button class="mk-cover cover" data-action="catalog-open" '+attr+' aria-label="Open '+esc(s.title)+'">'+coverPlaceholder()+(data?'<img class="mk-saved-cover" src="'+esc(data)+'" alt="" loading="lazy" decoding="async">':"")+'</button><div class="mk-title-data"><p class="text-xs text-muted">'+esc(s.source)+'</p><h2 class="mk-card-name mt-1 font-semibold">'+esc(s.title)+'</h2><div class="mk-actions">'+btn("book","Chapters","catalog-open","btn btn-primary",attr)+btn("globe","Browse","browse-link","btn",attr)+btn("trash","Remove","online-unsave","btn",attr)+'</div></div></article>';
  }).join("")+'</div>':'<div class="empty-state">No saved series yet. Add a series from a catalogue or website.</div>');
+}
+
+// Shared reader primitives; use theme tokens and the same control sizing.
+const desktopReaderModes={single:"One page at a time.",spread:"Two facing pages, like an open book.",scroll:"Scroll down through separate pages.",webtoon:"Continuous vertical strip without gaps."};
+function desktopModeHint(mode){return desktopReaderModes[mode]||""}
+function desktopDirectionPill(){
+ return '<div class="mk-reader-segment" role="group" aria-label="Reading direction">'+["ltr","rtl"].map(dir=>'<button type="button" data-action="reader-direction" data-dir="'+dir+'" aria-pressed="'+(reader.dir===dir)+'" title="'+(dir==="ltr"?"Left to right":"Right to left")+'">'+dir.toUpperCase()+'</button>').join("")+'</div>';
+}
+function desktopSetDirection(dir){if(!reader||!["ltr","rtl"].includes(dir)||reader.dir===dir)return;reader.dir=dir;reader.s.dir=dir;writes([["series",reader.s]]).catch(e=>say(e.message));renderReader()}
+function desktopChapterEditions(c){
+ return '<div class="mk-edition-row">'+["original","color"].filter(ed=>c.editions[ed]).map(ed=>'<button class="mk-edition-tag '+(ed==="color"?"is-color":"")+'" data-read="'+esc(c.id)+'" data-edition="'+ed+'" title="Read '+(ed==="color"?"colored":"original")+' edition">'+(ed==="color"?"Color":"Original")+'</button>').join("")+'</div>';
+}
+function desktopEditionPill(c){
+ return '<div class="mk-reader-segment" role="group" aria-label="Image edition">'+["original","color"].filter(ed=>c.editions[ed]).map(ed=>'<button type="button" data-action="reader-edition" data-edition="'+ed+'" aria-pressed="'+(reader.edition===ed)+'">'+(ed==="color"?"Color":"Original")+'</button>').join("")+'</div>';
+}
+function desktopSetEdition(ed){if(!reader||!reader.chapter.editions[ed]||reader.edition===ed)return;const pct=reader.page/Math.max(1,readCount()-1);reader.edition=ed;reader.page=Math.round(pct*Math.max(0,readCount()-1));renderReader()}
+function desktopCanAdvance(){const peers=chapterPeers();return !!settings.autoNextChapter&&peers.findIndex(c=>c.id===reader.chapter.id)<peers.length-1}
+function desktopAdvance(){if(!desktopCanAdvance())return false;const immersive=reader.immersive;switchChapter(1);if(immersive&&reader&&!reader.immersive)toggleImmersive();return true}
+function desktopAtEnd(){return window.scrollY+innerHeight>=document.documentElement.scrollHeight-4}
+function desktopBindEndGesture(surface){
+ let touchY=null,atBottom=false;
+ const advance=()=>{if(reader&&!isPaged()&&Date.now()>=reader.ignoreUntil&&desktopAtEnd()){goPage(readCount()-1);desktopAdvance()}};
+ surface.addEventListener("wheel",e=>{if(e.deltaY>0&&desktopCanAdvance()&&desktopAtEnd()&&Date.now()>=reader.ignoreUntil){e.preventDefault();advance()}},{passive:false});
+ surface.addEventListener("touchstart",e=>{touchY=e.touches[0]?.clientY;atBottom=desktopAtEnd()},{passive:true});
+ surface.addEventListener("touchend",e=>{if(atBottom&&touchY!==null&&touchY-e.changedTouches[0]?.clientY>60&&desktopCanAdvance())advance();touchY=null},{passive:true});
+}
+function desktopSeriesEditionBadges(chapters){
+ const eds=new Set(chapters.flatMap(c=>Object.keys(c.editions||{})));
+ if(!eds.has("color"))return "";
+ return '<span class="mk-language-row">'+(eds.has("original")?'<span class="mk-language">Original</span>':"")+'<span class="mk-language mk-color-badge">Color</span></span>';
 }

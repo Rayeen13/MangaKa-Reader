@@ -81,3 +81,17 @@
 .mk-card-tooltip{position:fixed;z-index:10000;pointer-events:none;width:max-content;max-width:min(360px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:hidden;overflow-wrap:anywhere;white-space:normal;padding:10px 14px;border:1px solid rgb(var(--stroke));border-radius:10px;background:rgb(var(--raised));color:rgb(var(--ink));font-size:13px;line-height:1.55;box-shadow:0 8px 24px rgba(0,0,0,.24);animation:mk-tooltip-in 120ms ease-out}
 @keyframes mk-tooltip-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.mk-card-tooltip{animation:none}}
+
+/* Reader controls: consistent compact segmented controls across screen sizes. */
+.mk-reader-options{flex-wrap:wrap;row-gap:6px}
+.mk-reader-segment{display:inline-flex;align-items:center;flex:none;padding:3px;border:1px solid rgb(var(--stroke));border-radius:999px;background:rgb(var(--canvas));gap:2px}
+.mk-reader-segment button{min-height:28px;padding:3px 12px;border-radius:999px;color:rgb(var(--muted));font-size:12px;font-weight:600;white-space:nowrap}
+.mk-reader-segment button[aria-pressed="true"]{background:rgb(var(--accent));color:rgb(var(--accent-ink))}
+.mk-reader-segment button:focus-visible,.mk-edition-tag:focus-visible{outline:2px solid rgb(var(--accent));outline-offset:2px}
+.mk-mode-hint{font-size:12px;color:rgb(var(--muted));flex:1;min-width:140px}
+.restore-ui{align-items:center;gap:6px;background:rgb(var(--surface)/.96);padding:4px;border-radius:999px;border:1px solid rgb(var(--stroke))}
+.mk-edition-row{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+.mk-edition-tag{padding:5px 9px;font-size:11px;font-weight:600;white-space:nowrap;border:1px solid rgb(var(--stroke));background:rgb(var(--raised));border-radius:999px;color:rgb(var(--ink))}
+.mk-edition-tag.is-color{background:rgb(var(--accent)/.12);color:rgb(var(--accent));border-color:rgb(var(--accent)/.35)}
+@media(max-width:640px){.mk-mode-hint{flex-basis:100%;order:5}.mk-edition-row{max-width:110px}.mk-reader-segment button{padding-inline:9px}}
+.mk-color-badge{color:rgb(var(--accent));border-color:rgb(var(--accent)/.35)}

@@ -4,7 +4,7 @@ const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].m
 for(const code of scripts)new vm.Script(code);
 const app=scripts.find(x=>x.includes('function desktopChapterInfo'));
 assert(app);
-const code=app.replace(/^\(async function init\(\).*$/m,'').replace(/\}\)\(\);\s*$/,'window.regression={desktopChapterInfo,desktopChapterOrder,desktopImportFileOrder,desktopGuessTitle,desktopSeriesTitleFromName,desktopShortAlias,unpack,canInstallApp,setup(v){installPrompt=v},desktopTabs:()=>desktopTabs};})();');
+const code=app.replace(/^\(async function init\(\).*$/m,'').replace(/\}\)\(\);\s*$/,'window.regression={desktopChapterInfo,desktopChapterOrder,desktopImportFileOrder,desktopGuessTitle,desktopSeriesTitleFromName,desktopShortAlias,desktopEditionMarker,desktopCanonicalTitle,desktopMergePlan,loadDocument,unpack,canInstallApp,setup(v){installPrompt=v},desktopTabs:()=>desktopTabs};})();');
 const storage=new Map(), el={addEventListener(){}};
 let standalone=false;
 const window={addEventListener(){},matchMedia:q=>({matches:standalone&&q.includes("standalone")})};
@@ -50,3 +50,19 @@ assert.deepEqual(batch.sort(r.desktopImportFileOrder).map(f=>r.desktopChapterInf
  console.log("PASS: full 58-CBZ batch with real downloader filename convention, title inference, label and natural ordering, filename overrides internal chapter folders.");
 })().catch(error=>{console.error(error);process.exitCode=1});
 console.log('PASS: shuffled chapter archives sorted numerically, bracketed and zero-padded chapter names, decimal ordering, legacy chapter labels, PWA and desktop installation visibility.');
+
+assert.equal(r.desktopGuessTitle([{name:"My Comic [Color] - Chapter 03.1.cbz"}]),"My Comic");
+assert.equal(r.desktopGuessTitle([{name:"Chapter 1.cbz",webkitRelativePath:"My Comic [Original]/Chapter 1.cbz"}]),"My Comic");
+assert.equal(r.desktopCanonicalTitle("The Color of Magic"),"The Color of Magic");
+assert.equal(r.desktopEditionMarker("My Comic [Color]/Chapter 1.cbz"),"color");
+assert.equal(r.desktopEditionMarker("My Comic [Original] - Chapter 1.cbz"),"original");
+assert.equal(r.desktopEditionMarker("The Color of Magic.cbz"),null);
+assert.equal(JSON.stringify(r.desktopMergePlan({color:2},{original:3},false)),JSON.stringify({fresh:["color"],keep:["original"]}));
+assert.equal(JSON.stringify(r.desktopMergePlan({color:2},{original:3,color:1},false)),JSON.stringify({fresh:[],keep:[]}));
+assert.equal(JSON.stringify(r.desktopMergePlan({color:2},{original:3,color:1},true)),JSON.stringify({fresh:["color"],keep:["original"]}));
+(async()=>{const zip=new ctx.JSZip();zip.file("001.png",new Uint8Array([137,80,78,71]));const bytes=await zip.generateAsync({type:"uint8array"}),groups=new Map(),opts={entries:0,bytes:0,language:"en",title:"My Comic",cleanup:[]};
+await r.loadDocument(bytes,"My Comic [Original] - Chapter 1.cbz",groups,opts);
+await r.loadDocument(bytes,"My Comic [Color] - Chapter 1.cbz",groups,opts);
+assert.equal(groups.size,1);const g=[...groups.values()][0];assert.equal(g.key,"n:1");assert.equal(g.editions.original.length,1);assert.equal(g.editions.color.length,1);
+console.log("PASS: explicit edition names, folder detection, independent editions and actual CBZ grouping");
+})().catch(e=>{console.error(e);process.exitCode=1});

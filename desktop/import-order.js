@@ -25,7 +25,7 @@ function desktopChapterInfo(name,defaultNum=1){
 }
 function desktopSeriesTitleFromName(name){
  if(desktopShortAlias(name))return "";
- const raw=stem(name).normalize("NFKC").trim(), text=raw.replace(/_/g," ");
+ const raw=desktopCanonicalTitle(stem(name)).normalize("NFKC").trim(), text=raw.replace(/_/g," ");
  const explicit=desktopExplicitChapter(raw);
  // manga-downloader: "Series 3.1 - Chapter 3.1.cbz". Remove the explicit
  // chapter suffix and the preceding repeated number, but preserve genuine
@@ -47,7 +47,7 @@ function desktopGuessTitle(files){
  if(!files.length||files.some(f=>desktopShortAlias(f.name)))return "";
  // Explicit folder import groupings take precedence over individual chapter names.
  const roots=files.map(f=>f.webkitRelativePath?.split("/").length>1?f.webkitRelativePath.split("/")[0]:"");
- if(roots[0]&&roots.every(root=>root===roots[0])&&!desktopShortAlias(roots[0]))return roots[0];
+ if(roots[0]&&roots.every(root=>root===roots[0])&&!desktopShortAlias(roots[0]))return desktopCanonicalTitle(roots[0]);
  const archiveFiles=files.filter(f=>ARCH.test(f.name));
  const candidates=archiveFiles.map(f=>desktopSeriesTitleFromName(f.name)).filter(Boolean);
  const distinct=new Set(candidates.map(x=>x.toLocaleLowerCase()));
@@ -55,7 +55,7 @@ function desktopGuessTitle(files){
  // Mixed series stay blank rather than silently guessing an incorrect title.
  if(distinct.size>1)return "";
  const parents=files.map(f=>f.parentName||"");
- if(parents[0]&&parents.every(parent=>parent===parents[0])&&!desktopShortAlias(parents[0]))return parents[0];
+ if(parents[0]&&parents.every(parent=>parent===parents[0])&&!desktopShortAlias(parents[0]))return desktopCanonicalTitle(parents[0]);
  return files.length===1?desktopSeriesTitleFromName(files[0].name):"";
 }
 function desktopChapterOrder(a,b){
@@ -84,3 +84,21 @@ async function desktopPickFiles(folder){
  }catch(error){say(error.message||"Could not read the selected folder.",8500)}
  finally{nativePicking=false}
 }
+
+// Only explicit edition markers are removed from the title. Ordinary words such
+// as "Color of Magic" are not an edition marker.
+function desktopEditionMarker(path){
+ const parts=String(path||"").replace(/\\/g,"/").split("/");
+ for(const part of parts.reverse()){
+  const marker=part.match(/\[(color|colou?red|original|b&w|monochrome)\]/i);
+  const ed=marker?editionName(marker[1]):editionName(part);
+  if(ed)return ed;
+ }
+ return null;
+}
+function desktopCanonicalTitle(title){return String(title||"").replace(/\s*\[(?:color|colou?red|original|b&w|monochrome)\]/gi,"").trim()}
+function desktopMergePlan(incoming,old,replace){
+ const fresh=Object.keys(incoming).filter(ed=>replace||!old?.[ed]);
+ return {fresh,keep:fresh.length?Object.keys(old||{}).filter(ed=>!fresh.includes(ed)):[]};
+}
+let desktopImportEdition=null;

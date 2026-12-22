@@ -1,11 +1,11 @@
-# MangaKa Reader 2.2.0-beta.2
+# MangaKa Reader 2.3.0-beta.1
 
 ![Beta](https://img.shields.io/badge/status-beta-orange)
 ![License](https://img.shields.io/badge/original_code-MIT-blue)
 
 **A single, local-first manga reader with Offline and Online workspaces.**
 
-> **Desktop: 2.2.0-beta.2 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
+> **Desktop: 2.3.0-beta.1 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
 > Android runtime validation is ongoing.
 
 ## Screenshots
@@ -37,6 +37,15 @@ run `Update-MangaKa-Desktop.bat`. This fast-forwards the local branch from
 removes the private manga library. If the update reports a conflict, resolve
 it before rebuilding. On its first use, run `git pull --ff-only origin main`
 to download this launcher.
+
+## What's new in 2.3.0-beta.1
+
+- Separate window fullscreen and immersive reader controls.
+- Always-accessible LTR/RTL switch, short mode descriptions, and optional automatic chapter advance (off by default).
+- Original and Color editions can coexist in the same local chapter. Select either from the chapter list or reader.
+- For newly imported files, use explicit edition markers, e.g. `My Manga [Color] - Chapter 1.cbz` and `My Manga [Original] - Chapter 1.cbz`. Folder markers and the import edition selector also work. Unmarked pages default to Original; explicit internal edition folders take precedence. Matching uses collection, chapter number and language, not fuzzy title similarity.
+- Choose an existing collection explicitly when importing a differently named edition. Replacing matching editions is opt-in and retains the other edition. Back up your library first.
+- Automatic advance occurs when moving forward beyond the final page; in vertical modes, scroll/swipe further after reaching the bottom. It does not download missing chapters.
 
 ## What's new in 2.2.0-beta.2
 
