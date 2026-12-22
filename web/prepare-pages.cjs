@@ -6,7 +6,7 @@ function rep(before,after){const i=html.indexOf(before);if(i<0||html.indexOf(bef
 // Keep the original local browser build intact, with an explicitly offline hosted variant.
 const themeLine=read("desktop/desktop-patches.cjs").split("\n").find(l=>l.includes("const THEMES={dark:"));
 const names=themeLine.match(/'const THEMES=\{[^']*\};'/g);rep(names[0].slice(1,-1),names[1].slice(1,-1));
-rep("function libraryView(){",read("desktop/theme-art.js")+"\n"+read("desktop/navigation.js").split("const desktopThemePairs=")[1].split("// Desktop reader shortcuts")[0].replace(/^/,"const desktopThemePairs=")+"\n"+read("shared/motion-settings.js")+"\n"+read("web/sample.js")+"\nfunction libraryView(){");
+rep("function libraryView(){",read("desktop/theme-art.js")+"\n"+read("desktop/navigation.js").split("const desktopThemePairs=")[1].split("// Desktop reader shortcuts")[0].replace(/^/,"const desktopThemePairs=")+"\n"+read("shared/motion-settings.js")+"\n"+read("web/sample.js")+"\n"+read("web/theme-shortcut.js")+"\nfunction libraryView(){");
 rep("document.documentElement.dataset.theme=settings.theme;","document.documentElement.dataset.theme=settings.theme;desktopApplyArt();mkApplyMotion();");
 rep('const humanSize=n=>!Number.isFinite(n)?"Unknown":n<1024*1024?(n/1024).toFixed(0)+" KB":n<1024**3?(n/1024**2).toFixed(1)+" MB":(n/1024**3).toFixed(2)+" GB";',read("web/file-size.js").trim());
 rep('dialogFiles.length?dialogFiles.length+" selected · "+humanSize(dialogFiles.reduce((a,f)=>a+f.size,0)):"No files selected"','fileSelectionSummary(dialogFiles)');
@@ -22,7 +22,7 @@ rep('case"bookmark-page":readerBookmark();return true;','case"bookmark-page":rea
 rep('reader.page=p;\n $("#page-label")','reader.page=p;refreshPageBookmark();\n $("#page-label")');
 rep('btn("heart",bookmarks.series.includes(s.id)?"Bookmarked":"Bookmark","bookmark-series","btn")','btn("heart",bookmarks.series.includes(s.id)?"Bookmarked":"Bookmark","bookmark-series","btn",\'aria-pressed="\'+bookmarks.series.includes(s.id)+\'"\')');
 rep('</head>','<link rel="stylesheet" href="./theme-art.css">\n</head>');
-rep("</body>","<script>"+read("shared/reading-controls.js")+"\n"+read("web/theme-shortcut.js")+"</script>\n</body>");
+rep("</body>","<script>"+read("shared/reading-controls.js")+"</script>\n</body>");
 fs.mkdirSync(out,{recursive:true});
 fs.writeFileSync(path.join(out,"index.html"),html);
 const css=["desktop/theme-variants.css","desktop/theme-art.css","web/hosted.css","shared/reading-controls.css","shared/liquid-glass.css","shared/motion.css"].map(read).join("\n");fs.writeFileSync(path.join(out,"theme-art.css"),css);

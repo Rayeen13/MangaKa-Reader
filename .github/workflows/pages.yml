@@ -18,7 +18,9 @@ jobs:
         with:
           node-version: '22'
       - name: Prepare an allowlisted public site
-        run: node web/prepare-pages.cjs
+        run: |
+          node web/prepare-pages.cjs
+          node web/hosted-shortcut-test.cjs
       - name: Install test dependencies
         working-directory: source-project
         run: |
