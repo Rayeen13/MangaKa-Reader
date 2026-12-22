@@ -21,11 +21,13 @@ rep('function readerBookmark(){',read("shared/bookmark-state.js")+"\nfunction re
 rep('case"bookmark-page":readerBookmark();return true;','case"bookmark-page":readerBookmark();refreshPageBookmark();return true;');
 rep('reader.page=p;\n $("#page-label")','reader.page=p;refreshPageBookmark();\n $("#page-label")');
 rep('btn("heart",bookmarks.series.includes(s.id)?"Bookmarked":"Bookmark","bookmark-series","btn")','btn("heart",bookmarks.series.includes(s.id)?"Bookmarked":"Bookmark","bookmark-series","btn",\'aria-pressed="\'+bookmarks.series.includes(s.id)+\'"\')');
+rep('class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 xl:grid-cols-5"','class="mk-collection mk-grid"');
+rep('class="group min-w-0 text-left"><div class="relative overflow-hidden rounded-xl ring-1 ring-stroke transition group-hover:ring-accent/70">','class="mk-offline-card group min-w-0 text-left"><div class="relative overflow-hidden rounded-xl ring-1 ring-stroke transition group-hover:ring-accent/70">');
 rep('</head>','<link rel="stylesheet" href="./theme-art.css">\n</head>');
 rep("</body>","<script>"+read("shared/reading-controls.js")+"</script>\n</body>");
 fs.mkdirSync(out,{recursive:true});
 fs.writeFileSync(path.join(out,"index.html"),html);
-const css=["desktop/theme-variants.css","desktop/theme-art.css","web/hosted.css","shared/reading-controls.css","shared/liquid-glass.css","shared/motion.css"].map(read).join("\n");fs.writeFileSync(path.join(out,"theme-art.css"),css);
+const css=["desktop/theme-variants.css","desktop/theme-art.css","web/hosted.css","shared/reading-controls.css","shared/liquid-glass.css","shared/motion.css","shared/collection-layout.css"].map(read).join("\n");fs.writeFileSync(path.join(out,"theme-art.css"),css);
 fs.cpSync(path.join(root,"desktop/theme-art"),path.join(out,"theme-art"),{recursive:true});
 fs.cpSync(path.join(root,"icons"),path.join(out,"icons"),{recursive:true});
 for(const f of ["manifest.webmanifest","LICENSE","JSZip-LICENSE.txt","PDFjs-LICENSE.txt","libarchive-LICENSE.txt","Tailwind-LICENSE.txt","THIRD_PARTY_NOTICES.md"])fs.copyFileSync(path.join(root,f),path.join(out,f));

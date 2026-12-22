@@ -2,6 +2,13 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.3 (2026-12-23) — material and collection refinement
+
+- Distinct neutral porcelain/charcoal Liquid Glass palettes, shared specular finishes and refractive control targets; bounded lens-map cache.
+- Preview renders the same material on representative controls, with a reset for refraction, depth, frost and tint.
+- Six compact columns on wide screens, fewer on narrow screens; square cover frames preserve portrait artwork, compact catalogue actions and readable metadata.
+- Shared collection stylesheet used by desktop and hosted browser editions.
+
 ## 2.6.0-beta.2 (2026-12-23) — refractive glass and compact cards
 
 - Add an optional Liquid Glass surface material for every theme with local, size-aware SVG displacement, adjustable refraction/bezel depth/frost/tint, and a compatible frosted fallback.

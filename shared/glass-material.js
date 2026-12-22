@@ -23,8 +23,12 @@ function mkGlassMap(w,h,r,depth){
  }
  ctx.putImageData(img,0,0);return c.toDataURL("image/png");
 }
+const mkGlassDefaults=Object.freeze({glassStrength:32,glassDepth:16,glassBlur:2,glassTint:26});
+function mkResetGlassTuning(target){Object.assign(target,mkGlassDefaults)}
+const mkGlassMaps=new Map();
+function mkGlassCachedMap(key,w,h,r,depth){if(!mkGlassMaps.has(key)){if(mkGlassMaps.size>=40)mkGlassMaps.delete(mkGlassMaps.keys().next().value);mkGlassMaps.set(key,mkGlassMap(w,h,r,depth))}return mkGlassMaps.get(key)}
 const mkGlassNodes=new Map();let mkGlassSvg=null,mkGlassId=0,mkGlassRAF=0,mkGlassResize=null;
-const mkGlassTargets=".workspace-header,.workspace-rail,.reader-chrome,.reader-bottom,.dialog[open],.card,.activity-card,.source-card,.online-status,.mk-hosted-notice,.embedded-toolbar,.workspace-switch,.mk-glass-preview";
+const mkGlassTargets=".workspace-header,.workspace-rail,.reader-chrome,.reader-bottom,.dialog[open],.card,.activity-card,.source-card,.online-status,.mk-hosted-notice,.embedded-toolbar,.workspace-switch,.mk-glass-preview,.btn:not(.btn-quiet),.icon-btn,.field";
 function mkGlassSupportsLens(){
  // WebKit/Gecko can parse filter URLs without rendering the backdrop lens.
  return /(?:Chrome|Chromium|Edg)\//.test(navigator.userAgent)&&!/Android|CriOS|EdgiOS/.test(navigator.userAgent)&&CSS.supports("backdrop-filter",'url("#mk-glass-probe")');
@@ -32,7 +36,7 @@ function mkGlassSupportsLens(){
 function mkGlassSchedule(){if(!mkGlassRAF)mkGlassRAF=requestAnimationFrame(()=>{mkGlassRAF=0;mkGlassRefresh()})}
 function mkGlassRefresh(){
  const root=document.documentElement,enabled=root.dataset.glass==="on"&&root.dataset.glassEngine==="lens"&&!matchMedia("(prefers-reduced-transparency: reduce)").matches;
- const items=enabled?[...document.querySelectorAll(mkGlassTargets)].filter(el=>{const b=el.getBoundingClientRect();return b.width>8&&b.height>8&&b.bottom>=-100&&b.top<=innerHeight+100&&b.right>0&&b.left<innerWidth}).slice(0,48):[];
+ const items=enabled?[...document.querySelectorAll(mkGlassTargets)].filter(el=>{const b=el.getBoundingClientRect();return b.width>8&&b.height>8&&b.bottom>=-100&&b.top<=innerHeight+100&&b.right>0&&b.left<innerWidth}).sort((a,b)=>Number(!!b.closest("dialog[open],.workspace-header,.reader-chrome,.reader-bottom,.embedded-toolbar"))-Number(!!a.closest("dialog[open],.workspace-header,.reader-chrome,.reader-bottom,.embedded-toolbar"))).slice(0,72):[];
  const keep=new Set(items);
  for(const [el,record] of mkGlassNodes)if(!keep.has(el)){record.filter.remove();el.style.removeProperty("--mk-glass-lens");el.style.removeProperty("backdrop-filter");el.removeAttribute("data-mk-lens");mkGlassResize?.unobserve(el);mkGlassNodes.delete(el)}
  if(!items.length)return;
@@ -41,7 +45,7 @@ function mkGlassRefresh(){
  if(!mkGlassResize&&typeof ResizeObserver==="function")mkGlassResize=new ResizeObserver(mkGlassSchedule);
  for(const el of items){
   const w=el.offsetWidth||Math.round(el.getBoundingClientRect().width),h=el.offsetHeight||Math.round(el.getBoundingClientRect().height);
-  const radius=Math.min(w/2,h/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0),depth=mkGlassNumber(settings.glassDepth,16,4,32),key=[w,h,radius,depth].join(":");
+  const radius=Math.min(w/2,h/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0),depth=mkGlassNumber(settings.glassDepth,mkGlassDefaults.glassDepth,4,32),key=[w,h,radius,depth].join(":");
   let record=mkGlassNodes.get(el);
   if(!record){
    const filter=svgEl("filter"),image=svgEl("feImage"),map=svgEl("feDisplacementMap"),id="mk-lens-"+ ++mkGlassId;
@@ -49,25 +53,26 @@ function mkGlassRefresh(){
    for(const [k,v] of Object.entries({x:"0",y:"0",preserveAspectRatio:"none",result:"lensMap"}))image.setAttribute(k,v);
    for(const [k,v] of Object.entries({in:"SourceGraphic",in2:"lensMap",xChannelSelector:"R",yChannelSelector:"G"}))map.setAttribute(k,v);
    filter.append(image,map);mkGlassSvg.append(filter);record={filter,image,map,key:""};mkGlassNodes.set(el,record);
-   el.style.setProperty("--mk-glass-lens",'url("#'+id+'")');el.style.setProperty("backdrop-filter",'blur(var(--mk-glass-blur,3px)) url("#'+id+'") saturate(145%)');el.dataset.mkLens="true";mkGlassResize?.observe(el);
+   el.style.setProperty("--mk-glass-lens",'url("#'+id+'")');el.style.setProperty("backdrop-filter",'blur(var(--mk-glass-blur,2px)) url("#'+id+'") saturate(145%)');el.dataset.mkLens="true";mkGlassResize?.observe(el);
   }
-  record.map.setAttribute("scale",String(mkGlassNumber(settings.glassStrength,28,0,48)));
-  if(record.key!==key){record.image.setAttribute("width",String(w));record.image.setAttribute("height",String(h));record.image.setAttribute("href",mkGlassMap(w,h,radius,depth));record.key=key}
+  record.map.setAttribute("scale",String(mkGlassNumber(settings.glassStrength,mkGlassDefaults.glassStrength,0,48)));
+  if(record.key!==key){record.image.setAttribute("width",String(w));record.image.setAttribute("height",String(h));record.image.setAttribute("href",mkGlassCachedMap(key,w,h,radius,depth));record.key=key}
  }
 }
 function mkApplyGlass(){
  const root=document.documentElement;root.dataset.glass=mkGlassMode(settings.theme,settings.glassEnabled)?"on":"off";root.dataset.glassEngine=mkGlassSupportsLens()?"lens":"frost";
- root.style.setProperty("--mk-glass-tint",String(mkGlassNumber(settings.glassTint,38,20,80)/100));root.style.setProperty("--mk-glass-blur",mkGlassNumber(settings.glassBlur,3,0,14)+"px");mkGlassSchedule();
+ root.style.setProperty("--mk-glass-tint",String(mkGlassNumber(settings.glassTint,mkGlassDefaults.glassTint,20,80)/100));root.style.setProperty("--mk-glass-blur",mkGlassNumber(settings.glassBlur,mkGlassDefaults.glassBlur,0,14)+"px");mkGlassSchedule();
 }
 function mkGlassPicker(){
  const builtIn=mkGlassMode(settings.theme,false);
- return '<fieldset class="mk-motion-settings" id="mk-glass-settings"><legend class="label">Surface material</legend><label class="mk-motion-row"><span><strong>Liquid Glass</strong><small>Apply refractive glass to the current palette.</small></span><input id="mk-glass-enabled" type="checkbox" role="switch" '+(mkGlassMode(settings.theme,settings.glassEnabled)?"checked":"")+(builtIn?" disabled":"")+'></label><div class="mk-glass-preview-stage"><div class="mk-glass-preview card rounded-2xl p-4"><strong>Liquid lens</strong><p class="text-xs text-muted">Clear centre · refracting bevel</p></div></div><p id="mk-glass-status" class="text-xs text-muted"></p>'+[["strength","Refraction",28,0,48,""],["depth","Bezel depth",16,4,32,"px"],["blur","Frost",3,0,14,"px"],["tint","Tint",38,20,80,"%"]].map(([key,label,def,min,max,suffix])=>{const value=mkGlassNumber(settings["glass"+key[0].toUpperCase()+key.slice(1)],def,min,max);return '<div><label class="label" for="mk-glass-'+key+'">'+label+' <span class="float-right" id="mk-glass-'+key+'-value">'+value+suffix+'</span></label><input id="mk-glass-'+key+'" type="range" min="'+min+'" max="'+max+'" value="'+value+'" class="w-full"></div>'}).join("")+'</fieldset>';
+ return '<fieldset class="mk-motion-settings" id="mk-glass-settings"><legend class="label">Surface material</legend><label class="mk-motion-row"><span><strong>Liquid Glass</strong><small>Apply refractive glass to the current palette.</small></span><input id="mk-glass-enabled" type="checkbox" role="switch" '+(mkGlassMode(settings.theme,settings.glassEnabled)?"checked":"")+(builtIn?" disabled":"")+'></label><div class="mk-glass-preview-stage"><div class="mk-glass-preview card rounded-2xl p-4"><strong>Material preview</strong><div class="mk-glass-preview-controls" aria-hidden="true"><span class="btn">Button</span><span class="btn btn-primary">Active</span><span class="field">Input field</span></div></div></div><p id="mk-glass-status" class="text-xs text-muted"></p>'+[["strength","Refraction",mkGlassDefaults.glassStrength,0,48,""],["depth","Bezel depth",mkGlassDefaults.glassDepth,4,32,"px"],["blur","Frost",mkGlassDefaults.glassBlur,0,14,"px"],["tint","Tint",mkGlassDefaults.glassTint,20,80,"%"]].map(([key,label,def,min,max,suffix])=>{const value=mkGlassNumber(settings["glass"+key[0].toUpperCase()+key.slice(1)],def,min,max);return '<div><label class="label" for="mk-glass-'+key+'">'+label+' <span class="float-right" id="mk-glass-'+key+'-value">'+value+suffix+'</span></label><input id="mk-glass-'+key+'" type="range" min="'+min+'" max="'+max+'" value="'+value+'" class="w-full"></div>'}).join("")+'<div class="mk-glass-reset-row"><span class="text-xs text-muted">Restore material tuning only.</span><button type="button" id="mk-glass-reset" class="btn">Reset tuning</button></div></fieldset>';
 }
 function mkBindGlass(){
  const field=$("#mk-glass-enabled");if(!field)return;
  const sync=()=>{field.checked=mkGlassMode(settings.theme,settings.glassEnabled);field.disabled=mkGlassMode(settings.theme,false);$("#mk-glass-status").textContent=mkGlassSupportsLens()?"Optical refraction available on this engine.":"Frosted-glass fallback on this engine.";for(const key of ["strength","depth","blur","tint"])$("#mk-glass-"+key).disabled=!field.checked||(["strength","depth"].includes(key)&&!mkGlassSupportsLens())};
  field.onchange=()=>{settings.glassEnabled=field.checked;saveSettings();sync()};
  for(const [key,suffix] of [["strength",""],["depth","px"],["blur","px"],["tint","%"]])$("#mk-glass-"+key).oninput=e=>{settings["glass"+key[0].toUpperCase()+key.slice(1)]=Number(e.target.value);$("#mk-glass-"+key+"-value").textContent=e.target.value+suffix;saveSettings()};
+ $("#mk-glass-reset").onclick=()=>{mkResetGlassTuning(settings);for(const [key,suffix] of [["strength",""],["depth","px"],["blur","px"],["tint","%"]]){const input=$("#mk-glass-"+key);input.value=settings["glass"+key[0].toUpperCase()+key.slice(1)];$("#mk-glass-"+key+"-value").textContent=input.value+suffix;input.dispatchEvent(new Event("input",{bubbles:true}))}saveSettings();sync()};
  sync();
 }
 if(typeof document!=="undefined"&&typeof window!=="undefined"&&typeof MutationObserver==="function"){

@@ -1,0 +1,30 @@
+# Experimental UI material and component primitives
+
+MangaKa is the first integration and a real-world testbed. These files are not yet
+a separately versioned UI framework. Keep reader/storage/connector behavior out of
+this layer so the visual system can be extracted later.
+
+- `liquid-glass.css`: semantic palette tokens, material lighting, optical rim,
+  translucency and accessibility fallbacks. Opt in with `data-glass="on"`.
+- `glass-material.js`: local rounded-rectangle displacement maps, capability
+  detection, bounded map cache, per-element filter lifecycle and tuning controls.
+  The geometry and defaults are independent of manga metadata; the current
+  settings adapter uses MangaKa's `settings`, `saveSettings` and `$` functions.
+- `collection-layout.css`: responsive six-column collection geometry, compact
+  action slots, contained art and portrait list layout.
+- `motion.css`, `motion-settings.js`: shared motion policy and reduced/off modes.
+- `reading-controls.css`, `reading-controls.js`: scroll depth and range controls.
+
+The host provides semantic RGB triplets (`--canvas`, `--surface`, `--raised`,
+`--stroke`, `--ink`, `--muted`, `--accent`, `--accent-ink`) and component
+classes. Preview and application controls share these classes and the same
+material tokens. Filters only refract pixels behind their own surface; nested
+backdrop roots and flat backgrounds limit what optics can reveal. Chromium uses
+SVG backdrop displacement; other engines retain a CSS translucent/specular
+fallback. The effect is original web material, not Apple's native compositor.
+
+Before extracting a standalone package: decouple the settings adapter, define
+a stable component contract, test keyboard and touch interactions, verify
+contrast, measure compositing cost, and validate across WebView2, WebKitGTK,
+WKWebView, Chromium and mobile engines. Do not promise identical optical
+rendering or native compositor performance on every platform.

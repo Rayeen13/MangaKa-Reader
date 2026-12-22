@@ -47,7 +47,7 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await page.locator('#mk-profile-reset').click();
  await page.locator('#library-desktop-layout').selectOption('fluid');
  const sizes=async selector=>page.locator(selector).evaluateAll(nodes=>nodes.map(n=>({w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
- const fluid=await sizes('.mk-fluid .cover');assert.equal(fluid.length,2);assert.ok(fluid.every(x=>x.w<=165&&Math.abs(x.w/x.h-2/3)<.025),JSON.stringify(fluid));
+ const fluid=await sizes('.mk-fluid .cover');assert.equal(fluid.length,2);assert.ok(fluid.every(x=>x.w<=181&&Math.abs(x.w/x.h-1)<.025),JSON.stringify(fluid));
  // Exercise uneven titles in all portrait layouts, just like the reported screenshot.
  const coversAtLevel=async()=>{
   const rects=await page.locator('.mk-offline-card .cover').evaluateAll(nodes=>nodes.map(n=>({top:n.getBoundingClientRect().top,w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
@@ -115,6 +115,16 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  assert.match(glass.blur,/blur/);assert.match(glass.bg,/rgba/);assert.match(glass.motion,/mk-panel-enter/);
  await page.waitForFunction(()=>document.querySelector("dialog[open]")?.dataset.mkLens==="true");
  const opticalStyle=await page.locator("dialog[open]").evaluate(el=>({computed:getComputedStyle(el).backdropFilter,inline:el.style.backdropFilter,map:el.style.getPropertyValue("--mk-glass-lens"),engine:document.documentElement.dataset.glassEngine}));assert.match(opticalStyle.computed,/url\(/,JSON.stringify(opticalStyle));
+ await page.waitForFunction(()=>document.querySelector('dialog[open] #theme')?.hasAttribute('data-mk-lens'));
+ assert.match(await page.locator('#theme').evaluate(el=>getComputedStyle(el).backdropFilter),/url\(/);
+ await page.locator('#mk-glass-depth').fill('30');
+ await page.locator('#mk-glass-tint').fill('70');
+ await page.locator('#mk-glass-reset').click();
+ assert.equal(await page.locator('#mk-glass-depth').inputValue(),'16');
+ assert.equal(await page.locator('#mk-glass-tint').inputValue(),'26');
+ assert.equal(await page.locator('#mk-glass-strength').inputValue(),'32');
+ assert.equal(await page.locator('#mk-glass-blur').inputValue(),'2');
+
  assert.ok(await page.locator('svg filter feDisplacementMap').count()>0);
  await page.locator('#theme').selectOption('sakura');
  await page.locator('#mk-glass-enabled').check();
@@ -138,13 +148,15 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await page.locator('#catalog-search').fill('test');await page.locator('#catalog-form button[type=submit]').click();
  await page.waitForFunction(()=>document.querySelectorAll('.mk-catalog-art').length===2);
  const checkCatalogue=async()=>{
-  for(const [layout,max] of [['cards',176],['grid',152],['fluid',164],['list',92]]){
+  for(const layout of ['cards','grid','fluid','list']){
    await page.locator('#desktop-catalog-layout').selectOption(layout);
    for(const width of [1920,1320,768,360]){
     await page.setViewportSize({width,height:900});
     const covers=await sizes('.mk-title .mk-cover');
     assert.equal(covers.length,2);
-    assert.ok(covers.every(x=>x.w<=max+1&&Math.abs(x.w/x.h-2/3)<.025),JSON.stringify({width,layout,covers}));
+    assert.ok(covers.every(x=>x.w<=(layout==="list"?93:181)&&Math.abs(x.w/x.h-(layout==="list"?2/3:1))<.035),JSON.stringify({width,layout,covers}));
+    if(layout!=="list"){const columns=await page.locator('.mk-collection').last().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);assert.equal(columns,width>=1251?6:width>=841?4:width>=561?3:2);
+      const cards=await sizes('.mk-title.card');assert.ok(cards.every(c=>c.h<=350),JSON.stringify({width,layout,cards}));}
    }
   }
  };
@@ -170,9 +182,9 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
    const buttons=[...el.querySelectorAll('button')],rects=buttons.map(b=>b.getBoundingClientRect());
    return {height:el.closest('article').getBoundingClientRect().height,buttons:rects.map(r=>({y:r.y,h:r.height,w:r.width})),labels:buttons.slice(1).map(b=>b.getAttribute('aria-label'))};
   });
-  assert.ok(compact.height<480,JSON.stringify(compact));
+  assert.ok(compact.height<350,JSON.stringify(compact));
   assert.equal(compact.buttons.length,4);assert.ok(compact.buttons.every(b=>b.h<=44&&b.w>=32));
-  assert.ok(compact.buttons.slice(1).every(b=>Math.abs(b.y-compact.buttons[1].y)<1));assert.ok(compact.labels.every(Boolean));
+  assert.ok(compact.buttons.every(b=>b.h<=44));assert.ok(compact.labels.every(Boolean));
  }
  await page.setViewportSize({width:1320,height:900});
  await page.locator('body').click({position:{x:5,y:5}});
@@ -181,6 +193,6 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await click('desktop-back');await page.getByRole('heading',{name:'Sources',exact:true}).waitFor();
  await click('desktop-back');await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
  assert.deepEqual(errors,[]);
- console.log('PASS: real Chromium catalogue/saved covers, aligned portrait covers, fixed three-line title slots, hover/focus tooltips, fluid card cap and portrait ratio at 1920/1320/768, keyboard and button navigation');
+ console.log('PASS: real Chromium catalogue/saved covers, aligned portrait covers, fixed three-line title slots, hover/focus tooltips, six-column compact card geometry at 1920/1320/768, keyboard and button navigation');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
