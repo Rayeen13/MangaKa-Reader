@@ -3,7 +3,7 @@ window.addEventListener("load", async()=>{
  const delay=ms=>new Promise(r=>setTimeout(r,ms));
  async function until(test,label,ms=30000){
   const start=Date.now();while(Date.now()-start<ms){if(await test())return;await delay(100)}
-  throw Error("Timeout: "+label+"; toast="+document.querySelector("#toast")?.textContent+"; site="+(await window.MangaKaDesktop?.currentURL?.()));
+  throw Error("Timeout: "+label+"; toast="+document.querySelector("#toast")?.textContent+"; headings="+[...document.querySelectorAll("h1")].map(e=>e.textContent.trim()).join("|")+"; dialogOpen="+Boolean(document.querySelector("dialog[open]"))+"; site="+(await window.MangaKaDesktop?.currentURL?.()));
  }
  const q=s=>document.querySelector(s),visible=e=>e&&e.getClientRects().length>0;
  const button=a=>[...document.querySelectorAll('[data-action="'+a+'"]')].find(visible);
@@ -108,7 +108,15 @@ window.addEventListener("load", async()=>{
   click("next-page");await until(()=>q("#page-seek")?.value==="2","page navigation");await decodedPage("second native page");
   click("bookmark-page");click("reader-settings");await until(()=>q("#menu-mode"),"reader menu");select("#menu-mode","webtoon");
   await until(()=>q("#reader-mode")?.value==="webtoon","reader mode");
-  if(q("dialog[open]"))click("close-dialog");
+  // The document click handler awaits onlineAction before closing a dialog.
+  // A synthetic click on the reader behind the modal in the same JS turn
+  // can therefore be interpreted as closing the dialog, not popping history.
+  // Match real interaction: dismiss the modal, wait for it to close, then Back.
+  if(q("dialog[open]")){
+   click("close-dialog");
+   await until(()=>!q("dialog[open]"),"reader settings fully dismissed");
+  }
+  check(q("#reader-mode")?.value==="webtoon","Reader must remain open after dismissing settings");
   click("desktop-back");await until(()=>heading("MangaKa QA Fixture"),"back to series");click("bookmarks");await until(()=>heading("Bookmarks"),"bookmarks");
   select("#bookmark-layout","list");await until(()=>button("bookmark-open"),"Page bookmark missing");
   results.push("Native CLI fixture, chapter selection, CBZ disk cache, reader, bookmarks, layout");
