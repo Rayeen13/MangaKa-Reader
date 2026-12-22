@@ -40,6 +40,14 @@ jobs:
           node ../desktop/tests/desktop-layout-smoke.cjs
           node ../desktop/tests/guest-card-smoke.cjs
   windows-native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            target: x86_64-pc-windows-msvc
+          - arch: x86
+            target: i686-pc-windows-msvc
     runs-on: windows-latest
     timeout-minutes: 35
     steps:
@@ -47,38 +55,47 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install Windows Rust target
+        run: rustup target add ${{ matrix.target }}
       - name: Compile and run Rust unit tests
-        run: cargo test --release --manifest-path desktop/src-tauri/Cargo.toml
+        run: cargo test --release --manifest-path desktop/src-tauri/Cargo.toml --target ${{ matrix.target }}
       - name: Build Tauri Windows executable
-        run: cargo build --release --manifest-path desktop/src-tauri/Cargo.toml
+        run: cargo build --release --manifest-path desktop/src-tauri/Cargo.toml --target ${{ matrix.target }}
+      - name: Verify production PE architecture and launch native reader
+        shell: pwsh
+        run: |
+          $exe = "desktop/src-tauri/target/${{ matrix.target }}/release/mangaka-reader.exe"
+          node desktop/tests/verify-windows-pe.cjs $exe ${{ matrix.arch }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./desktop/tests/windows-production-launch.ps1 $exe
       - name: Stage production portable Windows package before QA build
         shell: pwsh
         run: |
           $version = (Get-Content desktop/src-tauri/tauri.conf.json | ConvertFrom-Json).version
           New-Item -ItemType Directory -Force release-dist/package/desktop | Out-Null
-          Copy-Item desktop/src-tauri/target/release/mangaka-reader.exe release-dist/package/MangaKa-Reader.exe
+          Copy-Item desktop/src-tauri/target/${{ matrix.target }}/release/mangaka-reader.exe release-dist/package/MangaKa-Reader.exe
           Copy-Item desktop/browser-extensions release-dist/package/desktop/browser-extensions -Recurse
           Copy-Item LICENSE,THIRD_PARTY_NOTICES.md,JSZip-LICENSE.txt,PDFjs-LICENSE.txt,libarchive-LICENSE.txt,Tailwind-LICENSE.txt release-dist/package/
           Copy-Item desktop/UBLOCK-NOTICE.md release-dist/package/desktop/UBLOCK-NOTICE.md
           Copy-Item web/PORTABLE-README.txt release-dist/package/README.txt
-          $zip = "release-dist/MangaKa-Reader-$version-windows-x64-portable.zip"
+          $zip = "release-dist/MangaKa-Reader-$version-windows-${{ matrix.arch }}-portable.zip"
           Compress-Archive -Path release-dist/package/* -DestinationPath $zip
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $(Split-Path $zip -Leaf)" | Set-Content -Encoding ascii "$zip.sha256"
           Remove-Item release-dist/package -Recurse
       - name: Build isolated QA-only native executable
-        run: cargo build --release --features qa --manifest-path desktop/src-tauri/Cargo.toml
+        run: cargo build --release --features qa --manifest-path desktop/src-tauri/Cargo.toml --target ${{ matrix.target }}
       - name: Install test dependencies
         working-directory: source-project
         run: |
           npm ci
           npm install --no-save --package-lock=false playwright
       - name: Launch actual Windows app and exercise native IPC
-        run: node desktop/tests/native-smoke-test.cjs
+        run: node desktop/tests/native-smoke-test.cjs desktop/src-tauri/target/${{ matrix.target }}/release/mangaka-reader.exe
       - name: Upload verified portable package
         uses: actions/upload-artifact@v4
         with:
-          name: windows-x64-portable
+          name: windows-${{ matrix.arch }}-portable
           path: release-dist/*
           if-no-files-found: error
   linux-native:

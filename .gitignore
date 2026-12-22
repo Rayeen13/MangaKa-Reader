@@ -27,3 +27,4 @@ Thumbs.db
 # Hosted offline site output and CI release packages
 /.pages-dist/
 /release-dist/
+/release-builds/

@@ -1,4 +1,4 @@
-MangaKa Reader — portable Windows x64 beta
+MangaKa Reader — portable Windows portable beta (x86 or x64)
 
 1. Extract the whole ZIP to a writable location of your choice.
 2. Open MangaKa-Reader.exe. Windows WebView2 Runtime is required.
