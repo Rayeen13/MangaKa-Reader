@@ -113,7 +113,7 @@
     }),
     tauri.event.listen('mangaka:guest-action', async event => {
       const {label: sender,intent,target,cover} = event.payload||{};
-      if (!desired || parked || sender!==label || confirming || !['read','save','download','open-tab','open-tab-script'].includes(intent)) return;
+      if (!desired || parked || sender!==label || confirming || !['read','save','download','open-tab','open-tab-script','app-back'].includes(intent)) return;
       confirming=true;
       const current=generation;
       try {
@@ -122,6 +122,7 @@
         const url=new URL(target||page);
         if(!['http:','https:'].includes(url.protocol))return;
         const sameOrigin=url.origin===new URL(page).origin;
+        if(intent==="app-back"){for(const cb of actionListeners)await cb({url:url.href,intent,sameOrigin});return;}
         if(!sameOrigin&&!intent.startsWith('open-tab'))return;
         // Hide the native child before showing a local HTML dialog.
         // A webview JS confirm can leave the main window unresponsive.
@@ -210,6 +211,7 @@
     },
     navigate(url) {return enqueue(async()=>{if(desired && label) await invoke('guest_navigate',{url:String(url)});});},
     back() {return enqueue(async()=>{if(desired && label) await invoke('guest_back');});},
+    tool(action) {return enqueue(async()=>{if(desired&&label)await invoke("guest_tool",{action:String(action)});});},
     reload() {return enqueue(async()=>{if(desired && label) await invoke('guest_reload');});},
     async currentURL() { try { return await invoke("guest_url"); } catch { return null; } },
     onURL(cb) { if(typeof cb==='function')urlListeners.add(cb); },

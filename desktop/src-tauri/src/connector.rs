@@ -219,7 +219,18 @@ impl Connector {
                 .redirect(reqwest::redirect::Policy::none()).no_proxy()
                 .resolve_to_addrs(host, &addrs)
                 .user_agent("MangaKaReader/2.1").build().map_err(net_error)?;
-            let mut response = client.get(target).header("Accept", "image/*").send().map_err(net_error)?;
+            let mut request = client.get(target.clone()).header("Accept", "image/*");
+            let manga_cover = target.host_str()==Some("uploads.mangadex.org") && target.path().starts_with("/covers/");
+            if manga_cover { request = request.header("Referer", "https://mangadex.org/"); }
+            let mut response = request.send().map_err(net_error)?;
+            // The provider sometimes lacks a generated thumbnail. Only retry
+            // the same public origin on a missing resource, not a denial.
+            if manga_cover && response.status()==reqwest::StatusCode::NOT_FOUND {
+                if let Some(path)=target.path().strip_suffix(".256.jpg") {
+                    let mut original=target.clone();original.set_path(path);
+                    response=client.get(original).header("Accept","image/*").header("Referer","https://mangadex.org/").send().map_err(net_error)?;
+                }
+            }
             if !response.status().is_success() { return Err("No cover.".into()); }
             let mut bytes = Vec::new();
             const LIMIT: usize = 2 * 1024 * 1024;
@@ -233,6 +244,12 @@ impl Connector {
 
     pub fn catalog(&self, provider: &str, query: &str, offset: i64) -> Result<Value> {
         if provider != "mangadex" { return Err("This source has no catalogue adapter yet.".into()); }
+        #[cfg(all(windows, feature = "qa"))]
+        if let Some(origin)=crate::qa_site::origin() {
+            let url=origin.join("qa-fixture/title/mangaka-qa").map_err(|e|e.to_string())?;
+            let cover=origin.join("qa-fixture/cover.png").map_err(|e|e.to_string())?;
+            return Ok(json!({"total":1,"offset":0,"limit":24,"items":[{"title":"MangaKa QA Fixture","url":url.to_string(),"cover":cover.to_string(),"description":"Original fixture","languages":["en","ja"],"year":2026,"status":"ongoing"}]}));
+        }
         if query.chars().count() > 150 { return Err("Search query is too long.".into()); }
         if !(0..=9950).contains(&offset) { return Err("Refine your search to see more results.".into()); }
         let mut endpoint = Url::parse("https://api.mangadex.org/manga").map_err(|_| "Invalid provider URL.".to_owned())?;

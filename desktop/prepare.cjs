@@ -33,9 +33,9 @@ replaceOne('Place the manga-downloader CLI next to the launcher or add it to PAT
 // Keep the shared confirmation + deletion behavior unchanged. Desktop source
 // controls now read the actual current guest URL (including SPA navigation).
 replaceOne('case"embedded-save":loadOnlineSeries(embeddedURL,"","save");return true;',
-  'case"embedded-save":loadOnlineSeries(await window.MangaKaDesktop.currentURL()||embeddedURL,"","save");return true;');
+  'case"embedded-save":window.MangaKaDesktop.tool("save");return true;');
 replaceOne('case"embedded-download":loadOnlineSeries(embeddedURL,"","download");return true;',
-  'case"embedded-download":loadOnlineSeries(await window.MangaKaDesktop.currentURL()||embeddedURL,"","download");return true;');
+  'case"embedded-download":window.MangaKaDesktop.tool("download");return true;');
 require("./desktop-patches.cjs")(html,replaceOne,readText);
 replaceOne("</head>",'<link rel="stylesheet" href="./desktop-ui.css">\n</head>');
 fs.mkdirSync(dist,{recursive:true});

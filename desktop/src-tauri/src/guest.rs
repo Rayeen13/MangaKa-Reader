@@ -49,13 +49,14 @@ pub async fn guest_open(webview: Webview, app: AppHandle, state: State<'_,GuestS
     let builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(blank))
         .data_directory(guest_dir)
         .initialization_script_for_all_frames(include_str!("guest-dialogs.js"))
+        .initialization_script(include_str!("guest-tools.js"))
         .initialization_script(include_str!("guest-addon.js"))
         .on_navigation(move |url| {
             // The reserved HTTPS host is never actually loaded. Its only effect
             // is a message asking the local app to confirm an action.
             if url.scheme()=="https" && url.host_str()==Some("mangaka.invalid") {
                 let action=url.path().trim_start_matches("/__action/");
-                if ["read","save","download","open-tab","open-tab-script"].contains(&action) {
+                if ["read","save","download","open-tab","open-tab-script","app-back"].contains(&action) {
                     let target=url.query_pairs().find(|(k,_)|k=="target").and_then(|(_,v)|public_web_url(&v).ok()).map(|u|u.to_string());
                     let cover=url.query_pairs().find(|(k,_)|k=="cover").filter(|(_,v)|v.len()<=1800).and_then(|(_,v)|public_web_url(&v).ok()).map(|u|u.to_string());
                     let _=nav_app.emit_to(EventTarget::webview("main"),"mangaka:guest-action",json!({"label":callback_label,"intent":action,"target":target,"cover":cover}));
@@ -155,4 +156,19 @@ pub async fn guest_visibility(webview: Webview, app:AppHandle,state:State<'_,Gue
         if visible{guest.show().map_err(err)?}else{guest.hide().map_err(err)?}
     }
     Ok(())
+}
+
+#[tauri::command]
+pub async fn guest_tool(webview:Webview, app:AppHandle,state:State<'_,GuestState>,action:String)->Result<()>{
+    trusted(&webview)?;
+    let script=match action.as_str(){
+        "forward"=>"history.forward()",
+        "save"=>"window.__mangakaGuestTool?.('save')",
+        "download"=>"window.__mangakaGuestTool?.('download')",
+        "pick"=>"window.__mangakaGuestTool?.('pick')",
+        "undo"=>"window.__mangakaGuestTool?.('undo')",
+        "reset"=>"window.__mangakaGuestTool?.('reset')",
+        _=>return Err("Unknown browser tool.".into())
+    };
+    require_guest(&app,&state)?.eval(script).map_err(err)
 }

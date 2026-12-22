@@ -43,7 +43,14 @@ window.addEventListener("load", async()=>{
    approve.click();
    await until(()=>!q("dialog[open] #guest-approve"),"confirmation closed");
   }
-  click("mode-online");click("online-link");
+  click("mode-online");click("online-catalog");
+  q("#catalog-search").value="QA";q("#catalog-form button[type=submit]").click();
+  await until(()=>q(".mk-catalog-art")?.naturalWidth>0,"real catalogue cover decoded");
+  const coverRect=q("[data-mk-cover-url]").getBoundingClientRect();
+  check(Math.abs(coverRect.width/coverRect.height-2/3)<.025,"catalogue cover aspect ratio");
+  click("desktop-back");await until(()=>heading("Sources"),"application stack back from catalogue");
+  results.push("Native catalogue cover, fixed portrait ratio and application stack");
+  click("online-link");
   q("#online-url").value=shelf("save");click("browse-link");
   await confirmGuest("Add to library");
   await until(()=>heading("MangaKa QA Fixture"),"website Add to Library chapter list",90000);
@@ -102,7 +109,7 @@ window.addEventListener("load", async()=>{
   click("bookmark-page");click("reader-settings");await until(()=>q("#menu-mode"),"reader menu");select("#menu-mode","webtoon");
   await until(()=>q("#reader-mode")?.value==="webtoon","reader mode");
   if(q("dialog[open]"))click("close-dialog");
-  click("back-series");await until(()=>heading("MangaKa QA Fixture"),"back to series");click("bookmarks");await until(()=>heading("Bookmarks"),"bookmarks");
+  click("desktop-back");await until(()=>heading("MangaKa QA Fixture"),"back to series");click("bookmarks");await until(()=>heading("Bookmarks"),"bookmarks");
   select("#bookmark-layout","list");await until(()=>button("bookmark-open"),"Page bookmark missing");
   results.push("Native CLI fixture, chapter selection, CBZ disk cache, reader, bookmarks, layout");
   click("library");await until(()=>heading("Library"),"library navigation");click("import");await until(()=>q("#import-form"),"import dialog");

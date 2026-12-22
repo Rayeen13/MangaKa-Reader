@@ -11,7 +11,7 @@ const textInputs = [
   'index.html', 'manifest.webmanifest', 'sw.js',
   'desktop/prepare.cjs', 'desktop/desktop-patches.cjs',
   'desktop/desktop-ui.js', 'desktop/import-order.js', 'desktop/chapter-selection.js',
-  'desktop/desktop-ui.css', 'desktop/host-bridge.js',
+  'desktop/desktop-ui.css', 'desktop/host-bridge.js', 'desktop/navigation.js', 'desktop/cover-loader.js',
 ];
 const iconNames = fs.readdirSync(path.join(root, 'icons'));
 const outputs = [

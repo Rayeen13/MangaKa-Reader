@@ -37,6 +37,7 @@ jobs:
           node tests/browser-test.cjs
           node tests/folder-test.cjs
           node tests/formats-test.cjs
+          node ../desktop/tests/desktop-layout-smoke.cjs
   windows-native:
     runs-on: windows-latest
     timeout-minutes: 35

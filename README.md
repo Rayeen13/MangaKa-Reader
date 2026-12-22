@@ -1,11 +1,11 @@
-# MangaKa Reader 2.1.0-beta.7
+# MangaKa Reader 2.2.0-beta.1
 
 ![Beta](https://img.shields.io/badge/status-beta-orange)
 ![License](https://img.shields.io/badge/original_code-MIT-blue)
 
 **A single, local-first manga reader with Offline and Online workspaces.**
 
-> **Desktop: 2.1.0-beta.7 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
+> **Desktop: 2.2.0-beta.1 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
 > Android runtime validation is ongoing.
 
 ## Screenshots
@@ -37,6 +37,14 @@ run `Update-MangaKa-Desktop.bat`. This fast-forwards the local branch from
 removes the private manga library. If the update reports a conflict, resolve
 it before rebuilding. On its first use, run `git pull --ff-only origin main`
 to download this launcher.
+
+## What's new in 2.2.0-beta.1
+
+- Native queued thumbnails in catalogue, saved cards and downloaded series.
+- Bounded portrait card sizes, including fluid layout, and shared control tokens.
+- App-wide screen history: Back, Backspace and Alt+Left; site history is separate.
+- Embedded browser adds forward, duplicate tab and per-site cosmetic hide/undo/reset tools.
+- uBlock Origin Lite is still the bundled network blocker; MangaKa's own picker is not the original uBlock extension popup.
 
 ## What's new in 2.1.0-beta.7
 

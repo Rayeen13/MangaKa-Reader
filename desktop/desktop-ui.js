@@ -4,9 +4,9 @@ function desktopLayoutClass(layout){return "mk-collection mk-"+(["cards","list",
 function desktopLanguageBadges(langs){const unique=[...new Set(langs||[])];return '<span class="mk-language-row">'+unique.slice(0,6).map(l=>'<span class="mk-language" title="'+esc(langLabel(l))+'">'+esc(langLabel(l))+'</span>').join("")+(unique.length>6?'<span class="mk-language" title="'+esc(unique.slice(6).map(langLabel).join(", "))+'">+'+(unique.length-6)+'</span>':"")+'</span>'}
 function desktopLayoutPicker(id,value){return '<select class="field w-auto" id="'+id+'" aria-label="Collection layout">'+desktopLayoutOptions(value)+'</select>'}
 function desktopCatalogCard(x){
- const cover=typeof x.cover==="string"&&x.cover.startsWith("https://uploads.mangadex.org/covers/")?'<img src="'+esc(x.cover)+'" alt="" loading="lazy" decoding="async">':"";
+ const coverUrl=desktopCoverUrl(x.cover);
  const badge='<span class="source-badge"><span class="source-initial">M</span><span>MangaDex</span></span>';
- return '<article class="mk-title card"><button class="mk-cover cover" data-action="catalog-open" data-url="'+esc(x.url)+'" aria-label="Open '+esc(x.title)+'">'+coverPlaceholder()+cover+badge+'</button><div class="mk-title-data"><h2 class="font-semibold leading-snug">'+esc(x.title)+'</h2><p class="mt-1 text-xs text-muted">'+esc([x.year,x.status].filter(Boolean).join(" · "))+'</p>'+desktopLanguageBadges(x.languages)+'<p class="mk-description mt-2 line-clamp-3 text-xs text-muted">'+esc(x.description)+'</p><div class="mk-actions">'+btn("book","Chapters","catalog-open","btn btn-primary",'data-url="'+esc(x.url)+'"')+btn("plus",isSaved(x.url)?"Saved":"Save","catalog-save","btn",'data-url="'+esc(x.url)+'" data-title="'+esc(x.title)+'"')+btn("globe","","browse-link","icon-btn",'aria-label="Browse source" title="Browse source" data-url="'+esc(x.url)+'"')+'</div></div></article>';
+ return '<article class="mk-title card"><button class="mk-cover cover" data-mk-cover-url="'+esc(coverUrl||"")+'" data-action="catalog-open" data-url="'+esc(x.url)+'" aria-label="Open '+esc(x.title)+'">'+coverPlaceholder()+badge+'</button><div class="mk-title-data"><h2 class="font-semibold leading-snug">'+esc(x.title)+'</h2><p class="mt-1 text-xs text-muted">'+esc([x.year,x.status].filter(Boolean).join(" · "))+'</p>'+desktopLanguageBadges(x.languages)+'<p class="mk-description mt-2 line-clamp-3 text-xs text-muted">'+esc(x.description)+'</p><div class="mk-actions">'+btn("book","Chapters","catalog-open","btn btn-primary",'data-url="'+esc(x.url)+'"')+btn("plus",isSaved(x.url)?"Saved":"Save","catalog-save","btn",'data-url="'+esc(x.url)+'" data-title="'+esc(x.title)+'"')+btn("globe","","browse-link","icon-btn",'aria-label="Browse source" title="Browse source" data-url="'+esc(x.url)+'"')+'</div></div></article>';
 }
 function desktopCatalogResults(d){
  const lang=settings.catalogLanguage||"all", layout=settings.catalogLayout||"cards", languages=[...new Set(d.items.flatMap(x=>x.languages||[]))].sort((a,b)=>sortByName(langLabel(a),langLabel(b))), rows=d.items.filter(x=>lang==="all"||(x.languages||[]).includes(lang));
@@ -42,6 +42,7 @@ function bindDesktopReaderMenu(){
 // Local application dialog, never a website/localhost browser-native alert.
 function desktopConfirmGuestAction({url,intent,sameOrigin,cover}){
  if(!embedOpen)return Promise.resolve();
+ if(intent==="app-back"){desktopBack();return Promise.resolve()}
  if(intent==="open-tab"&&sameOrigin){desktopOpenTab(url);return Promise.resolve()}
  const verb={read:"Read in MangaKa",save:"Add to library",download:"Choose chapters","open-tab":"Open new tab","open-tab-script":"Open new tab"}[intent]||"Continue";
  return new Promise(resolve=>{
@@ -79,10 +80,10 @@ function desktopTabTitle(url){
  try{let u=new URL(url),part=u.pathname.split("/").filter(Boolean).at(-1);return part&&part.length<45&&!/^[0-9a-f-]{30,}$/i.test(part)?decodeURIComponent(part).replace(/-/g," "):u.hostname}catch{return "Website"}
 }
 function desktopTabMarkup(){
- return '<div class="mk-webtabs" id="desktop-tabs">'+desktopTabs.map(t=>'<div class="mk-webtab '+(t.id===desktopActiveTab?"is-active":"")+'"><button class="mk-webtab-title" data-action="webtab-switch" data-tab="'+esc(t.id)+'" title="'+esc(t.url)+'">'+esc(desktopTabTitle(t.url))+'</button><button class="mk-webtab-close" data-action="webtab-close" data-tab="'+esc(t.id)+'" aria-label="Close tab">×</button></div>').join("")+'</div>';
+ return '<div class="mk-webtabs" id="desktop-tabs">'+desktopTabs.map(t=>'<div class="mk-webtab '+(t.id===desktopActiveTab?"is-active":"")+'"><button class="mk-webtab-title" data-action="webtab-switch" data-tab="'+esc(t.id)+'" title="'+esc(t.url)+'">'+esc(desktopTabTitle(t.url))+'</button><button class="mk-webtab-close" data-action="webtab-close" data-tab="'+esc(t.id)+'" aria-label="Close tab">×</button></div>').join("")+btn("plus","","webtab-new","icon-btn",'aria-label="Duplicate current tab" title="Duplicate current tab"')+'</div>';
 }
 function desktopTabsRefresh(){const el=$("#desktop-tabs");if(el)el.outerHTML=desktopTabMarkup()}
-function desktopTabNavigated(url){const tab=desktopTabs.find(t=>t.id===desktopActiveTab);if(tab){tab.url=url;desktopTabsRefresh()}}
+function desktopTabNavigated(url){if(embedOpen)desktopNavigation.update({url});const tab=desktopTabs.find(t=>t.id===desktopActiveTab);if(tab){tab.url=url;desktopTabsRefresh()}}
 function desktopOpenTab(url){
  if(desktopTabs.length>=12){say("Close a browser tab first (12 tabs maximum).");return}
  const tab={id:uid(),url};desktopTabs.push(tab);desktopActiveTab=tab.id;browseSite(url);
@@ -100,8 +101,9 @@ function desktopCloseTab(id){
 
 // Saved covers are small raster thumbnails, persisted with the source reference.
 function desktopCoverUrl(value){return typeof value==="string"&&value.length<=1800?safeWebUrl(value):null}
+function desktopCoverThumbnail(url){return desktopThumbnailCache(url)}
 function desktopCoverData(value){return typeof value==="string"&&value.length<=65536&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value)?value:""}
-async function desktopCoverThumbnail(url){
+async function desktopFetchCoverThumbnail(url){
  if(!url)return "";
  try{
   const {cover}=await api("cover",{url});
@@ -122,7 +124,7 @@ async function desktopSaveSeriesReference(item){
  const index=savedSources.findIndex(s=>s.url===item.url);
  const entry={...savedSources[index],url:item.url,title:item.title||previous?.title||sourceDomain(item.url),source:item.grabber||previous?.source||sourceDomain(item.url),savedAt:Date.now(),coverUrl,coverData};
  if(index<0)savedSources.unshift(entry);else savedSources[index]=entry;
- saveOnline();say("Saved to your online library. Download chapters for offline reading.");
+ saveOnline();if(coverData&&typeof seriesList!=="undefined"){const local=seriesList.find(s=>s.sourceUrl===item.url);if(local&&local.sourceCover!==coverData){local.sourceCover=coverData;await writes([["series",local]]).catch(()=>{})}}say("Saved to your online library. Download chapters for offline reading.");
 }
 function desktopSavedView(){
  return onlineIntro("Saved series","Saved links — download chapters to make them available offline.")+(savedSources.length?'<div class="'+desktopLayoutClass("cards")+'">'+savedSources.map(s=>{

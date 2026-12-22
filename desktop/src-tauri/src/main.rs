@@ -103,7 +103,7 @@ fn main() {
             connector_status, connector_list, connector_download, connector_catalog, connector_favicon, connector_cover,
             import_picker::import_pick, import_picker::import_read,
             guest::guest_open, guest::guest_close, guest::guest_bounds, guest::guest_navigate,
-            guest::guest_back, guest::guest_reload, guest::guest_url, guest::guest_visibility,
+            guest::guest_back, guest::guest_reload, guest::guest_url, guest::guest_visibility, guest::guest_tool,
             library::library_status, library::library_all, library::library_metadata, library::library_write_page, library::library_read_page, library::library_delete_chapter, library::library_delete_series, library::library_state_get, library::library_state_put, library::library_reveal,
         ])
         .run(tauri::generate_context!())

@@ -1,0 +1,48 @@
+// Real Chromium desktop frontend, mock native transport; Windows CI separately tests real IPC.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
+let playwright;try{playwright=require('playwright')}catch{playwright=require('../../source-project/node_modules/playwright')}
+const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Folder Example/Arabic/Chapter 1/001.png')).toString('base64');
+(async()=>{
+ const browser=await playwright.chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+ try{
+ const page=await browser.newPage({viewport:{width:1920,height:1080}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(({image})=>{
+  const state=new Map(),titles=[{id:'a',title:'First comic',type:'manga'},{id:'b',title:'Second comic',type:'manga'}];
+  window.__TAURI__={event:{listen:async()=>()=>{}},core:{invoke:async(name,args)=>{
+   switch(name){
+    case 'library_status':return {root:'QA/mangas'};
+    case 'library_all':return args.store==='series'?titles:[];
+    case 'library_state_get':return state.get(args.key)||null;
+    case 'library_state_put':state.set(args.key,args.value);return null;
+    case 'connector_status':return {version:'2.0',ready:true};
+    case 'connector_catalog':return {total:2,offset:0,limit:24,items:titles.map(t=>({...t,url:'https://example.org/title/'+t.id,cover:'https://example.org/art/'+t.id+'.png',languages:['en'],description:'Original fixture',status:'ongoing'}))};
+    case 'connector_cover':return {cover:'data:image/png;base64,'+image};
+    default:return null;
+   }
+  }}};
+ },{image});
+ await page.goto(pathToFileURL(path.resolve(__dirname,'../frontend/index.html')).href);
+ const click=action=>page.locator('[data-action="'+action+'"]:visible').first().click();
+ await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
+ await page.locator('#library-desktop-layout').selectOption('fluid');
+ const sizes=async selector=>page.locator(selector).evaluateAll(nodes=>nodes.map(n=>({w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
+ const fluid=await sizes('.mk-fluid .cover');assert.equal(fluid.length,2);assert.ok(fluid.every(x=>x.w<=201&&Math.abs(x.w/x.h-2/3)<.025),JSON.stringify(fluid));
+ await click('mode-online');await click('online-catalog');
+ await page.locator('#catalog-search').fill('test');await page.locator('#catalog-form button[type=submit]').click();
+ await page.waitForFunction(()=>document.querySelectorAll('.mk-catalog-art').length===2);
+ for(const width of [1920,1320,768]){
+  await page.setViewportSize({width,height:900});
+  const covers=await sizes('.mk-title .mk-cover');
+  assert.ok(covers.every(x=>x.w<=221&&Math.abs(x.w/x.h-2/3)<.025),JSON.stringify(covers));
+ }
+ await page.setViewportSize({width:1320,height:900});
+ await click('catalog-save');await click('online-saved');await page.waitForFunction(()=>document.querySelector('.mk-saved-cover')?.naturalWidth>0);
+ await page.locator('body').click({position:{x:5,y:5}});
+ await page.keyboard.press('Backspace');await page.getByRole('heading',{name:'Find titles',exact:true}).waitFor();
+ await click('desktop-back');await page.getByRole('heading',{name:'Sources',exact:true}).waitFor();
+ await click('desktop-back');await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
+ assert.deepEqual(errors,[]);
+ console.log('PASS: real Chromium catalogue/saved covers, fluid card cap and portrait ratio at 1920/1320/768, keyboard and button navigation');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

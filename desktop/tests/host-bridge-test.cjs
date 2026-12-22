@@ -50,6 +50,8 @@ vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../host-bridge.js'),'
  assert.equal(payload,null);
  await events.get('mangaka:guest-action')({payload:{label:'site-test',intent:'open-tab',target:'https://mangadex.org/chapter/unique'}});
  assert.equal(payload.intent,'open-tab');
+ await desktop.tool('pick');assert.equal(calls.at(-1).name,'guest_tool');assert.equal(calls.at(-1).args.action,'pick');
+ await events.get('mangaka:guest-action')({payload:{label:'site-test',intent:'app-back'}});assert.equal(payload.intent,'app-back');
  // Parking must retain the same guest, including when a card confirmation
  // is what opened the chapter list. Resizing must not show a parked guest.
  desktop.onAction(async action=>{if(action.intent==='download')await desktop.pauseSite()});

@@ -40,10 +40,12 @@ async fn cdp(view:&Webview,method:&str,params:Value)->Result<Value,String>{
 async fn click_card(view:&Webview,save:bool)->Result<(),String>{
     // The real addon keeps a closed shadow root. Click its visible row via
     // trusted browser mouse input rather than bypassing event.isTrusted.
-    let expression=r#"(async()=>{for(let i=0;i<100;i++){const row=document.querySelector('mangaka-actions');if(row&&document.querySelector('#qa-shelf')){row.scrollIntoView({block:'center'});const r=row.getBoundingClientRect();if(r.width>100&&r.height>15&&r.bottom<=innerHeight)return {x:r.left+r.width*FRACTION,y:r.top+r.height/2,target:row.dataset.mangakaTarget};}await new Promise(r=>setTimeout(r,100))}return null})()"#
-        .replace("FRACTION",if save{"0.25"}else{"0.75"});
+    let expression=r#"(async()=>{for(let i=0;i<100;i++){if(window.__mangakaQaClicked&&location.search===EXPECTED)return {skip:true};const row=document.querySelector('mangaka-actions');if(row&&document.querySelector('#qa-shelf')&&location.search===EXPECTED&&!window.__mangakaQaClicked){row.scrollIntoView({block:'center'});const r=row.getBoundingClientRect();if(r.width>100&&r.height>15&&r.bottom<=innerHeight){window.__mangakaQaClicked=true;return {x:r.left+r.width*FRACTION,y:r.top+r.height/2,target:row.dataset.mangakaTarget};}}await new Promise(r=>setTimeout(r,100))}return null})()"#
+        .replace("FRACTION",if save{"0.25"}else{"0.75"})
+        .replace("EXPECTED",if save{"\"?click=save\""}else{"\"?click=download\""});
     let result=cdp(view,"Runtime.evaluate",json!({"expression":expression,"awaitPromise":true,"returnByValue":true})).await?;
     let value=&result["result"]["value"];
+    if value["skip"]==true{return Ok(())}
     let x=value["x"].as_f64().ok_or("Injected card button not found")?;
     let y=value["y"].as_f64().ok_or("Injected card button not found")?;
     let target=Url::parse(value["target"].as_str().ok_or("No card target")?).map_err(|e|e.to_string())?;

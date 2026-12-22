@@ -9,7 +9,7 @@ fn prepare_frontend() {
         "index.html", "manifest.webmanifest", "sw.js", "icons",
         "desktop/prepare.cjs", "desktop/desktop-patches.cjs",
         "desktop/import-order.js", "desktop/desktop-ui.js", "desktop/chapter-selection.js",
-        "desktop/desktop-ui.css", "desktop/host-bridge.js",
+        "desktop/desktop-ui.css", "desktop/host-bridge.js", "desktop/navigation.js", "desktop/cover-loader.js",
     ] {
         println!("cargo:rerun-if-changed={}", root.join(file).display());
     }
@@ -30,7 +30,7 @@ fn main() {
             "connector_status", "connector_list", "connector_download",
             "connector_catalog", "connector_favicon", "connector_cover", "guest_open",
             "guest_close", "guest_bounds", "guest_navigate", "guest_back",
-            "guest_reload", "guest_url", "guest_visibility",
+            "guest_reload", "guest_url", "guest_visibility", "guest_tool",
             "library_status", "library_all", "library_metadata", "library_write_page", "library_read_page", "library_delete_chapter", "library_delete_series", "library_state_get", "library_state_put", "library_reveal",
         ]),
     );

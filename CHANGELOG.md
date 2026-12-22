@@ -2,6 +2,14 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.2.0-beta.1 (2026-12-22) — desktop navigation and reusable UI
+
+- Load catalogue artwork through the bounded native thumbnail connector; reuse saved thumbnails and fallback when the source cannot serve an image.
+- Introduce deduplicated screen history, keyboard back, separate browser history and bounded 2:3 cards across layouts.
+- Add shared sizing tokens and browser forward, duplicate tab and per-site cosmetic hide/undo/reset tools alongside bundled uBlock Origin Lite.
+- Add catalogue artwork, navigation and layout regression coverage; improve QA fixture click targeting.
+- Browser/PWA assets remain unchanged.
+
 ## 2.1.0-beta.7 (2026-12-21) — desktop library covers
 
 - Preserve source artwork from catalogue and embedded website cards.

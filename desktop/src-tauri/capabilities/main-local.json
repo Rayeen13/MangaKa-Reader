@@ -34,6 +34,7 @@
     "allow-library-reveal",
     "allow-import-pick",
     "allow-import-read",
-    "allow-guest-visibility"
+    "allow-guest-visibility",
+    "allow-guest-tool"
   ]
 }

@@ -35,3 +35,38 @@
 .mk-chapter-checkbox:disabled{opacity:.45;cursor:not-allowed}
 .mk-chapter-checkbox:focus-visible{outline:2px solid rgb(var(--accent));outline-offset:3px}
 @media(max-width:540px){.mk-chapter-selection [data-action="desktop-download-selected"]{margin-left:0;width:100%}}
+
+/* MangaKa primitives — logical CSS pixels, independent of display resolution.
+   Override these tokens in a theme, not individual screen components. */
+:root{--mk-control-height:40px;--mk-control-radius:8px;--mk-control-font:13px;--mk-gap:12px;--mk-cover-ratio:2/3;--mk-card-width:220px;--mk-grid-width:176px;--mk-fluid-width:200px}
+.btn,.icon-btn,.field{min-height:var(--mk-control-height);font-size:var(--mk-control-font);border-radius:var(--mk-control-radius)}
+.icon-btn{min-width:var(--mk-control-height);width:var(--mk-control-height);flex-shrink:0}
+.mk-collection{gap:var(--mk-gap);justify-content:start;align-items:stretch}
+.mk-collection.mk-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--mk-card-width)),var(--mk-card-width)))}
+.mk-collection.mk-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--mk-grid-width)),var(--mk-grid-width)))}
+.mk-collection.mk-fluid{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--mk-fluid-width)),var(--mk-fluid-width)))}
+.mk-collection:not(.mk-list)>*{min-width:0;max-width:100%}
+.mk-collection .mk-cover,.mk-collection .cover{aspect-ratio:var(--mk-cover-ratio);height:auto;flex-shrink:0}
+.mk-collection .mk-cover .cover{height:100%}
+.mk-collection .mk-cover>img,.mk-collection .cover>img{object-fit:cover;object-position:center}
+.mk-title-data h2,.mk-title-data>button:first-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.7em;line-height:1.35;overflow-wrap:anywhere}
+.mk-title-data .mk-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.8em}
+.mk-grid .mk-title-data .mk-description{display:none}
+.mk-language-row{max-height:49px;overflow:hidden;align-content:start}
+.mk-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.mk-actions .btn{min-height:var(--mk-control-height);font-size:var(--mk-control-font);padding:7px 9px;justify-content:center}
+.mk-actions .btn:first-child{grid-column:1/-1}
+.mk-list .mk-actions{display:flex;flex-wrap:wrap}
+.mk-list .mk-cover{width:92px;flex:0 0 92px}
+.mk-webtab-title,.mk-webtab-close{min-height:32px}
+.mk-protection-label{font-size:11px;white-space:nowrap;color:rgb(var(--muted))}
+.embedded-toolbar{gap:6px;flex-wrap:wrap}
+.embedded-toolbar #embedded-url{min-width:180px}
+@media(max-width:650px){
+ .mk-collection.mk-cards,.mk-collection.mk-grid,.mk-collection.mk-fluid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),min(100%,176px)))}
+ .mk-title-data{padding:10px}
+}
+
+.mk-cover-unavailable:after{content:"Cover unavailable";position:absolute;top:58%;left:0;right:0;text-align:center;font-size:11px;color:rgb(var(--muted));pointer-events:none}
+
+.mk-mobile-back .btn{margin-right:8px}

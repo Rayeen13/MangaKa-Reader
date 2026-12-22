@@ -1,0 +1,11 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
+const text=fs.readFileSync(path.join(__dirname,'../navigation.js'),'utf8');
+const make=new Function(text.slice(0,text.indexOf('const desktopNavigation='))+'return createNavigationStack')();
+const n=make(5);
+n.enter({key:'library'});n.enter({key:'online'},42);n.enter({key:'catalog'},21);
+n.enter({key:'catalog',query:'foo'},100);n.enter({key:'browser',url:'https://example.org'},200);
+n.update({url:'https://example.org/title'});n.enter({key:'series'},0);n.enter({key:'reader',id:1},90);n.enter({key:'reader',id:2});
+assert.equal(n.pop().key,'series');assert.equal(n.pop().url,'https://example.org/title');
+const c=n.pop();assert.equal(c.key,'catalog');assert.equal(c.query,'foo');assert.equal(c.scroll,200);
+assert.equal(n.pop().key,'online');assert.equal(n.pop().key,'library');assert.equal(n.pop(),null);
+console.log('PASS: ordered screen stack, rerenders deduplicated, browser URL and scroll restored, reader switches do not pollute history');
