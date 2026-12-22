@@ -10,7 +10,7 @@ A lightweight, local-first manga, manhwa and comic reader. Import your own archi
 
 [Try the hosted PWA](https://rayeen13.github.io/MangaKa-Reader/) · [Desktop downloads](https://github.com/Rayeen13/MangaKa-Reader/releases) · [User guide](docs/USER-GUIDE.md) · [Changelog](CHANGELOG.md)
 
-> Hosted URL becomes live after the repository owner enables GitHub Pages with the GitHub Actions source and a successful deployment. Portable beta assets are published after QA passes; Windows assets are supplied by the maintainer.
+> Hosted URL becomes live after the repository owner enables GitHub Pages with the GitHub Actions source and a successful deployment. Portable beta assets for Windows and Linux are published only after Riyan approves the exact version and all required QA jobs pass.
 
 ## What it does
 
@@ -31,8 +31,8 @@ The hosted reader includes **Try sample library**, a one-click optional collecti
 | Edition | Start here | Requirements |
 |---|---|---|
 | Hosted offline PWA | [Open the reader](https://rayeen13.github.io/MangaKa-Reader/) after deployment | Modern browser; no installation or account |
-| Windows portable beta | [Releases](https://github.com/Rayeen13/MangaKa-Reader/releases) when maintainer assets are uploaded | Windows x86/x64, WebView2 Runtime |
-| Linux portable beta | [Releases](https://github.com/Rayeen13/MangaKa-Reader/releases) after Linux QA | Linux x86_64, GTK 3 and WebKitGTK 4.1 (Ubuntu 24.04 build) |
+| Windows portable beta | [Releases](https://github.com/Rayeen13/MangaKa-Reader/releases) after approval and QA | Windows x86/x64, WebView2 Runtime |
+| Linux portable beta | [Releases](https://github.com/Rayeen13/MangaKa-Reader/releases) after approval and QA | Linux x86_64, GTK 3 and WebKitGTK 4.1 (Ubuntu 24.04 build) |
 | Local/offline browser | Download source ZIP and open `index.html` | Modern browser |
 | Developer desktop build | Clone and run `Start-MangaKa-Desktop.bat` | Rust/MSVC, Windows SDK, WebView2, Node.js |
 

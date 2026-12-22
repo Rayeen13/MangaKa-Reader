@@ -20,12 +20,18 @@ From the repository root on Windows, run `./Build-MangaKa-Release.bat`. It insta
 
 ## Portable beta releases
 
-On main, the QA workflow stages the **production** Windows executable for each architecture before building the isolated QA feature executable. It packages the production executable, required browser extensions and licenses into a ZIP and generates a SHA-256 file. The Windows archives are QA artifacts. A release job publishes a prerelease for the version in `desktop/src-tauri/tauri.conf.json`. It does not overwrite an existing release. Use a new beta version for changes.
+On every main push, QA builds and tests the Windows x86/x64 and Linux x86_64 portable packages automatically. It stages production Windows executables before compiling the isolated QA variant, checks native launches, and includes licenses, extensions where supported, and SHA-256 checksums. Ordinary pushes, pull requests, and manual QA runs **never publish** a desktop release.
 
-The Linux job builds and unit-tests on Ubuntu 24.04, checks that the real GTK window launches, and packages a portable x86_64 tar.gz with SHA-256. The release job waits for all three jobs and publishes the Linux archive. Windows x86 and x64 CI ZIPs remains available as a QA artifact; Riyan supplies the Windows x86/x64 release files. Upload the signed/unsigned packages with clearly stated architecture and matching checksums using the existing release:
+## Approval gate
+
+Riyan reviews the app and explicitly approves a specific beta version before publishing. The release operator (ChatGPT or a maintainer) then creates a version-specific release branch from the approved source commit. The branch triggers fresh QA and publishes all three verified native packages together only if every required job passes. The branch must match the beta version in the Tauri configuration exactly.
+
+For a maintainer-operated fallback, after approval only:
 
 ```bash
-gh release upload v2.5.0-beta.4 <windows-x86-package> <windows-x64-package> <checksum-files>
+git push origin <approved-commit>:refs/heads/release/v<approved-beta-version>
 ```
+
+Existing releases are never replaced by the workflow. A new beta version is required for changed binaries. GitHub Pages continues to deploy its separate, hosted offline PWA from main. Additional platforms must pass their own native build and launch tests before being added to the release set.
 
 Do not upload private libraries or credentials. For portable Windows packages include the original browser-extension directory and notices. The optional upstream downloader is not redistributed. Linux has no full WebView2 extension parity and the startup test is not a complete Linux UI test.
