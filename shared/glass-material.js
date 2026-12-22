@@ -70,7 +70,7 @@ function mkBindGlass(){
  for(const [key,suffix] of [["strength",""],["blur","px"],["tint","%"]])$("#mk-glass-"+key).oninput=e=>{settings["glass"+key[0].toUpperCase()+key.slice(1)]=Number(e.target.value);$("#mk-glass-"+key+"-value").textContent=e.target.value+suffix;saveSettings()};
  sync();
 }
-if(typeof document!=="undefined"&&typeof window!=="undefined"){
+if(typeof document!=="undefined"&&typeof window!=="undefined"&&typeof MutationObserver==="function"){
  const observer=new MutationObserver(mkGlassSchedule);for(const el of [document.querySelector("#app"),document.querySelector("#dialog")])if(el)observer.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:["open"]});
  window.addEventListener("resize",mkGlassSchedule,{passive:true});window.addEventListener("scroll",mkGlassSchedule,{passive:true});matchMedia("(prefers-reduced-transparency: reduce)").addEventListener?.("change",mkGlassSchedule);
 }
