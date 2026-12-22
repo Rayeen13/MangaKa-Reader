@@ -7,12 +7,6 @@ function desktopSaveButton(url,detail=false,title=""){
  const saved=isSaved(url);
  return btn(saved?"check":"plus",saved?(detail?"Saved to library":"Saved"):(detail?"Add to library":"Save"),detail?"online-save":"catalog-save","btn"+(saved?" mk-state-active":""),'data-url="'+esc(url)+'" data-title="'+esc(title)+'" data-saved="'+saved+'"'+(saved?' aria-label="Saved to library"':""));
 }
-function desktopRefreshPageBookmark(){
- if(!reader)return;
- const button=document.querySelector('[data-action="bookmark-page"]');if(!button)return;
- const active=bookmarks.pages.some(p=>p.id===reader.chapter.id&&p.edition===reader.edition&&p.page===reader.page);
- button.setAttribute("aria-pressed",String(active));button.setAttribute("title",active?"Remove page bookmark":"Bookmark current page");
-}
 function desktopCatalogCard(x){
  const coverUrl=desktopCoverUrl(x.cover);
  const badge='<span class="source-badge"><span class="source-initial">M</span><span>MangaDex</span></span>';

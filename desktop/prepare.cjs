@@ -38,6 +38,7 @@ replaceOne('case"embedded-download":loadOnlineSeries(embeddedURL,"","download");
   'case"embedded-download":window.MangaKaDesktop.tool("download");return true;');
 require("./desktop-patches.cjs")(html,replaceOne,readText);
 replaceOne("</head>",'<link rel="stylesheet" href="./desktop-ui.css">\n</head>');
+replaceOne("</body>",'<script>'+readText(path.join(root,"shared/reading-controls.js"))+'</script>\n</body>');
 fs.mkdirSync(dist,{recursive:true});
 // Avoid touching unchanged assets, otherwise Cargo may unnecessarily rebuild.
 function writeIfDifferent(target, bytes) {
@@ -46,7 +47,7 @@ function writeIfDifferent(target, bytes) {
 }
 writeIfDifferent(path.join(dist,'index.html'),html);
 writeIfDifferent(path.join(dist,'host-bridge.js'),readText(path.join(__dirname,'host-bridge.js')));
-writeIfDifferent(path.join(dist,'desktop-ui.css'),readText(path.join(__dirname,'desktop-ui.css'))+'\n'+readText(path.join(__dirname,'theme-variants.css'))+'\n'+readText(path.join(__dirname,'profile.css'))+'\n'+readText(path.join(__dirname,'theme-art.css')));
+writeIfDifferent(path.join(dist,'desktop-ui.css'),readText(path.join(__dirname,'desktop-ui.css'))+'\n'+readText(path.join(__dirname,'theme-variants.css'))+'\n'+readText(path.join(__dirname,'profile.css'))+'\n'+readText(path.join(__dirname,'theme-art.css'))+'\n'+readText(path.join(root,'shared/reading-controls.css')));
 fs.mkdirSync(path.join(dist,'theme-art'),{recursive:true});
 for(const name of fs.readdirSync(path.join(__dirname,'theme-art')))writeIfDifferent(path.join(dist,'theme-art',name),readText(path.join(__dirname,'theme-art',name)));
 for (const file of ['manifest.webmanifest','sw.js']) writeIfDifferent(path.join(dist,file),readText(path.join(root,file)));

@@ -17,10 +17,15 @@ rep("'+storageBanner()+'<div class=\"mb-8", "'+storageBanner()+'<div class=\"mk-
 rep('function enterOnline(tab="sources"){','function enterOnline(tab="sources"){say("Online sources require the desktop or local connector.");return;');
 rep('(!readerOnly?\'<div><label class="label" for="theme">Theme</label><select id="theme" class="field">\'+Object.entries(THEMES).map(([k,v])=>option(k,v,settings.theme)).join("")+\'</select></div>\':"")','(\'<div><label class="label" for="theme">Theme</label><select id="theme" class="field">\'+Object.entries(THEMES).map(([k,v])=>option(k,v,settings.theme)).join("")+\'</select></div>\'+desktopArtPicker("mk-web-art",settings.theme,settings.themeArt))');
 rep('if($("#theme"))$("#theme").onchange=e=>{settings.theme=e.target.value;saveSettings()};','const bindArt=()=>desktopBindArt("mk-web-art",settings.theme,mode=>{settings.themeArt=mode;saveSettings()});bindArt();if($("#theme"))$("#theme").onchange=e=>{settings.theme=e.target.value;saveSettings();bindArt()};');
+rep('function readerBookmark(){',read("shared/bookmark-state.js")+"\nfunction readerBookmark(){");
+rep('case"bookmark-page":readerBookmark();return true;','case"bookmark-page":readerBookmark();refreshPageBookmark();return true;');
+rep('reader.page=p;\n $("#page-label")','reader.page=p;refreshPageBookmark();\n $("#page-label")');
+rep('btn("heart",bookmarks.series.includes(s.id)?"Bookmarked":"Bookmark","bookmark-series","btn")','btn("heart",bookmarks.series.includes(s.id)?"Bookmarked":"Bookmark","bookmark-series","btn",\'aria-pressed="\'+bookmarks.series.includes(s.id)+\'"\')');
 rep('</head>','<link rel="stylesheet" href="./theme-art.css">\n</head>');
+rep("</body>","<script>"+read("shared/reading-controls.js")+"</script>\n</body>");
 fs.mkdirSync(out,{recursive:true});
 fs.writeFileSync(path.join(out,"index.html"),html);
-const css=["desktop/theme-variants.css","desktop/theme-art.css","web/hosted.css"].map(read).join("\n");fs.writeFileSync(path.join(out,"theme-art.css"),css);
+const css=["desktop/theme-variants.css","desktop/theme-art.css","web/hosted.css","shared/reading-controls.css"].map(read).join("\n");fs.writeFileSync(path.join(out,"theme-art.css"),css);
 fs.cpSync(path.join(root,"desktop/theme-art"),path.join(out,"theme-art"),{recursive:true});
 fs.cpSync(path.join(root,"icons"),path.join(out,"icons"),{recursive:true});
 for(const f of ["manifest.webmanifest","LICENSE","JSZip-LICENSE.txt","PDFjs-LICENSE.txt","libarchive-LICENSE.txt","Tailwind-LICENSE.txt","THIRD_PARTY_NOTICES.md"])fs.copyFileSync(path.join(root,f),path.join(out,f));

@@ -21,7 +21,7 @@ On main, the QA workflow stages the **production** Windows x64 executable before
 The Linux job builds and unit-tests on Ubuntu 24.04, checks that the real GTK window launches, and packages a portable x86_64 tar.gz with SHA-256. The release job waits for all three jobs and publishes the Linux archive. Windows x64 CI ZIP remains available as a QA artifact; Riyan supplies the Windows x86/x64 release files. Upload the signed/unsigned packages with clearly stated architecture and matching checksums using the existing release:
 
 ```bash
-gh release upload v2.5.0-beta.3 <windows-x86-package> <windows-x64-package> <checksum-files>
+gh release upload v2.5.0-beta.4 <windows-x86-package> <windows-x64-package> <checksum-files>
 ```
 
 Do not upload private libraries or credentials. For portable Windows packages include the original browser-extension directory and notices. The optional upstream downloader is not redistributed. Linux has no full WebView2 extension parity and the startup test is not a complete Linux UI test.

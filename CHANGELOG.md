@@ -2,6 +2,13 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.5.0-beta.4 (2026-12-22) — scroll and slider polish
+
+- Replace visible window and modal scrollbars with a slim theme-aware horizontal depth indicator, without disabling native scrolling. Reader retains its existing chapter progress bar.
+- Restyle range controls with rounded tracks, colored progress, circular handles and keyboard focus. Preserve system controls in forced-colors mode.
+- Share page bookmark state across desktop and PWA; filled heart and accessible pressed state follow the current page and series.
+- Wait for actual decoded images in hosted screenshot tests to avoid racing asynchronous page loading.
+
 ## 2.5.0-beta.3 (2026-12-22) — public demo and distribution
 
 - Generate an allowlisted hosted offline PWA, reusing 22 theme palettes and original artwork. Optional local sample library; no connector or remote content.

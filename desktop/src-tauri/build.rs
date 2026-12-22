@@ -7,7 +7,7 @@ fn prepare_frontend() {
     // Cargo must regenerate the ignored frontend when any source input changes.
     for file in [
         "index.html", "manifest.webmanifest", "sw.js", "icons",
-        "web/file-size.js", "desktop/prepare.cjs", "desktop/desktop-patches.cjs",
+        "web/file-size.js", "shared/reading-controls.css", "shared/reading-controls.js", "shared/bookmark-state.js", "desktop/prepare.cjs", "desktop/desktop-patches.cjs",
         "desktop/import-order.js", "desktop/desktop-ui.js", "desktop/chapter-selection.js",
         "desktop/desktop-ui.css", "desktop/theme-variants.css", "desktop/profile.css", "desktop/theme-art.css", "desktop/theme-art.js", "desktop/theme-art", "desktop/onboarding.js", "desktop/host-bridge.js", "desktop/navigation.js", "desktop/cover-loader.js", "desktop/tooltips.js",
     ] {

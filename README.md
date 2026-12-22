@@ -6,7 +6,7 @@
 
 A lightweight, local-first manga, manhwa and comic reader. Import your own archives, read offline, and organize editions without an account or advertising.
 
-**Desktop 2.5.0-beta.3 · Hosted offline PWA (beta) · Legacy local browser 2.1.0-beta.1**
+**Desktop 2.5.0-beta.4 · Hosted offline PWA (beta) · Legacy local browser 2.1.0-beta.1**
 
 [Try the hosted PWA](https://rayeen13.github.io/MangaKa-Reader/) · [Desktop downloads](https://github.com/Rayeen13/MangaKa-Reader/releases) · [User guide](docs/USER-GUIDE.md) · [Changelog](CHANGELOG.md)
 
