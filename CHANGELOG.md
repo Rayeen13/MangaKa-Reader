@@ -2,6 +2,11 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.2 (2026-12-23) — refractive glass and compact cards
+
+- Add an optional Liquid Glass surface material for every theme with local, size-aware SVG displacement, adjustable refraction/frost/tint, and a compatible frosted fallback.
+- Compact saved series actions into accessible icon buttons on a single row; prevent vertical button labels. Tone down liquid artwork so it does not dominate the collection.
+
 ## 2.6.0-beta.1 (2026-12-22) — Liquid Glass
 
 - Add Liquid Glass Dark and Light with translucent, backdrop-blurred surfaces, reflective rims, original liquid-ribbon artwork and plain/header/illustrated choices. Shared by desktop and hosted offline PWA.

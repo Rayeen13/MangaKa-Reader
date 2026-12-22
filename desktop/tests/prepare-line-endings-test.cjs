@@ -11,7 +11,7 @@ const textInputs = [
   'index.html', 'manifest.webmanifest', 'sw.js',
   'web/file-size.js', 'shared/reading-controls.css', 'shared/reading-controls.js', 'shared/bookmark-state.js', 'desktop/prepare.cjs', 'desktop/desktop-patches.cjs',
   'desktop/desktop-ui.js', 'desktop/import-order.js', 'desktop/chapter-selection.js',
-  'desktop/desktop-ui.css', 'desktop/theme-variants.css', 'desktop/profile.css', 'desktop/theme-art.css', 'shared/liquid-glass.css', 'shared/motion.css', 'shared/motion-settings.js', 'desktop/theme-art.js', 'desktop/onboarding.js', 'desktop/host-bridge.js', 'desktop/navigation.js', 'desktop/cover-loader.js', 'desktop/tooltips.js',
+  'desktop/desktop-ui.css', 'desktop/theme-variants.css', 'desktop/profile.css', 'desktop/theme-art.css', 'shared/liquid-glass.css', 'shared/glass-material.js', 'shared/motion.css', 'shared/motion-settings.js', 'desktop/theme-art.js', 'desktop/onboarding.js', 'desktop/host-bridge.js', 'desktop/navigation.js', 'desktop/cover-loader.js', 'desktop/tooltips.js',
 ];
 const artNames = fs.readdirSync(path.join(root, 'desktop/theme-art'));
 textInputs.push(...artNames.map(name=>'desktop/theme-art/'+name));

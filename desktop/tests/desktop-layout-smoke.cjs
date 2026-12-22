@@ -113,6 +113,16 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  assert.match(await background('#app'),/liquid-glass\.svg/);
  const glass=await page.locator('dialog[open]').evaluate(el=>({blur:getComputedStyle(el).backdropFilter,bg:getComputedStyle(el).backgroundColor,motion:getComputedStyle(el).animationName}));
  assert.match(glass.blur,/blur/);assert.match(glass.bg,/rgba/);assert.match(glass.motion,/mk-panel-enter/);
+ await page.waitForFunction(()=>document.querySelector("dialog[open]")?.dataset.mkLens==="true");
+ assert.match(await page.locator('dialog[open]').evaluate(el=>getComputedStyle(el).backdropFilter),/url\(/);
+ assert.ok(await page.locator('svg filter feDisplacementMap').count()>0);
+ await page.locator('#theme').selectOption('sakura');
+ await page.locator('#mk-glass-enabled').check();
+ assert.equal(await page.locator('html').getAttribute('data-glass'),'on');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'sakura');
+ await page.locator('#mk-glass-enabled').uncheck();
+ assert.equal(await page.locator('html').getAttribute('data-glass'),'off');
+ await page.locator('#theme').selectOption('liquid-glass');
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('dialog[open]').evaluate(el=>getComputedStyle(el).animationName),'none');
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.locator('#mk-motion-reduce').check();
@@ -154,6 +164,17 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await click('desktop-back');
  await page.getByRole('heading',{name:'Popular titles',exact:true}).waitFor();
  await click('online-saved');await page.waitForFunction(()=>document.querySelector('.mk-saved-cover')?.naturalWidth>0);
+ for(const width of [1920,1320,768,360]){
+  await page.setViewportSize({width,height:900});
+  const compact=await page.locator('.mk-saved-actions').first().evaluate(el=>{
+   const buttons=[...el.querySelectorAll('button')],rects=buttons.map(b=>b.getBoundingClientRect());
+   return {height:el.closest('article').getBoundingClientRect().height,buttons:rects.map(r=>({y:r.y,h:r.height,w:r.width})),labels:buttons.slice(1).map(b=>b.getAttribute('aria-label'))};
+  });
+  assert.ok(compact.height<480,JSON.stringify(compact));
+  assert.equal(compact.buttons.length,4);assert.ok(compact.buttons.every(b=>b.h<=44&&b.w>=32));
+  assert.ok(compact.buttons.slice(1).every(b=>Math.abs(b.y-compact.buttons[1].y)<1));assert.ok(compact.labels.every(Boolean));
+ }
+ await page.setViewportSize({width:1320,height:900});
  await page.locator('body').click({position:{x:5,y:5}});
  await page.keyboard.press('Backspace');await page.getByRole('heading',{name:'Popular titles',exact:true}).waitFor();
  await click('desktop-back');await page.getByRole('heading',{name:'Find titles',exact:true}).waitFor();

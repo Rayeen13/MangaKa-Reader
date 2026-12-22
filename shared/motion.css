@@ -12,7 +12,7 @@
     :is(.activity-card,.source-card):hover{transform:translateY(-2px)}
   }
   /* A single slow specular sweep, only on the workspace bar; never on reading pages. */
-  :root:is([data-theme=liquid-glass],[data-theme=liquid-glass-light]) .workspace-header:after{
+  :root[data-glass=on] .workspace-header:after{
     content:"";position:absolute;inset:0;pointer-events:none;
     background:linear-gradient(115deg,transparent 30%,rgb(255 255 255/.12) 48%,transparent 66%);
     background-size:240% 100%;background-position:100% 0;

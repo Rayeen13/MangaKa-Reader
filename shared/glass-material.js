@@ -1,0 +1,76 @@
+// Local optical material. Rounded-rectangle lens maps are generated in CSS-pixel
+// coordinates, with a neutral centre and a smooth, refracting edge. No network.
+function mkGlassMode(theme,enabled){return theme==="liquid-glass"||theme==="liquid-glass-light"||enabled===true}
+function mkGlassNumber(value,fallback,min,max){return typeof value==="number"&&Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback}
+function mkGlassVector(x,y,w,h,r,bezel){
+ // Signed distance to the rounded rectangle and its outward normal.
+ const qx=Math.abs(x-w/2)-(w/2-r),qy=Math.abs(y-h/2)-(h/2-r);
+ const ox=Math.max(qx,0),oy=Math.max(qy,0),len=Math.hypot(ox,oy);
+ const d=len+Math.min(Math.max(qx,qy),0)-r;
+ if(d<=-bezel)return [0,0];
+ let nx=0,ny=0;
+ if(len>0){nx=ox/len*Math.sign(x-w/2);ny=oy/len*Math.sign(y-h/2)}
+ else if(qx>qy)nx=Math.sign(x-w/2);else ny=Math.sign(y-h/2);
+ const t=Math.max(0,Math.min(1,1+d/bezel)),curve=t*t*(3-2*t);
+ return [nx*curve,ny*curve];
+}
+function mkGlassMap(w,h,r){
+ const c=document.createElement("canvas");c.width=Math.max(2,Math.min(256,Math.ceil(w/2)));c.height=Math.max(2,Math.min(192,Math.ceil(h/2)));
+ const ctx=c.getContext("2d"),img=ctx.createImageData(c.width,c.height),bezel=Math.max(3,Math.min(18,h*.27,w*.27));
+ for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+  const [dx,dy]=mkGlassVector((x+.5)*w/c.width,(y+.5)*h/c.height,w,h,r,bezel),i=(y*c.width+x)*4;
+  img.data[i]=Math.round(128+dx*115);img.data[i+1]=Math.round(128+dy*115);img.data[i+2]=128;img.data[i+3]=255;
+ }
+ ctx.putImageData(img,0,0);return c.toDataURL("image/png");
+}
+const mkGlassNodes=new Map();let mkGlassSvg=null,mkGlassId=0,mkGlassRAF=0,mkGlassResize=null;
+const mkGlassTargets=".workspace-header,.workspace-rail,.reader-chrome,.reader-bottom,.dialog[open],.card,.activity-card,.source-card,.online-status,.mk-hosted-notice,.embedded-toolbar,.workspace-switch,.mk-glass-preview";
+function mkGlassSupportsLens(){
+ // WebKit/Gecko can parse filter URLs without rendering the backdrop lens.
+ return /(?:Chrome|Chromium|Edg)\//.test(navigator.userAgent)&&!/Android|CriOS|EdgiOS/.test(navigator.userAgent)&&CSS.supports("backdrop-filter",'url("#mk-glass-probe")');
+}
+function mkGlassSchedule(){if(!mkGlassRAF)mkGlassRAF=requestAnimationFrame(()=>{mkGlassRAF=0;mkGlassRefresh()})}
+function mkGlassRefresh(){
+ const root=document.documentElement,enabled=root.dataset.glass==="on"&&root.dataset.glassEngine==="lens"&&!matchMedia("(prefers-reduced-transparency: reduce)").matches;
+ const items=enabled?[...document.querySelectorAll(mkGlassTargets)].filter(el=>{const b=el.getBoundingClientRect();return b.width>8&&b.height>8&&b.bottom>=-100&&b.top<=innerHeight+100&&b.right>0&&b.left<innerWidth}).slice(0,48):[];
+ const keep=new Set(items);
+ for(const [el,record] of mkGlassNodes)if(!keep.has(el)){record.filter.remove();el.style.removeProperty("--mk-glass-lens");el.removeAttribute("data-mk-lens");mkGlassResize?.unobserve(el);mkGlassNodes.delete(el)}
+ if(!items.length)return;
+ const ns="http://www.w3.org/2000/svg",svgEl=name=>document.createElementNS(ns,name);
+ if(!mkGlassSvg){mkGlassSvg=svgEl("svg");mkGlassSvg.setAttribute("width","0");mkGlassSvg.setAttribute("height","0");mkGlassSvg.setAttribute("aria-hidden","true");mkGlassSvg.style.cssText="position:fixed;pointer-events:none;overflow:hidden";document.body.append(mkGlassSvg)}
+ if(!mkGlassResize&&typeof ResizeObserver==="function")mkGlassResize=new ResizeObserver(mkGlassSchedule);
+ for(const el of items){
+  const w=el.offsetWidth||Math.round(el.getBoundingClientRect().width),h=el.offsetHeight||Math.round(el.getBoundingClientRect().height);
+  const radius=Math.min(w/2,h/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0),key=[w,h,radius].join(":");
+  let record=mkGlassNodes.get(el);
+  if(!record){
+   const filter=svgEl("filter"),image=svgEl("feImage"),map=svgEl("feDisplacementMap"),id="mk-lens-"+ ++mkGlassId;
+   for(const [k,v] of Object.entries({id,x:"0",y:"0",width:"100%",height:"100%","color-interpolation-filters":"sRGB"}))filter.setAttribute(k,v);
+   for(const [k,v] of Object.entries({x:"0",y:"0",preserveAspectRatio:"none",result:"lensMap"}))image.setAttribute(k,v);
+   for(const [k,v] of Object.entries({in:"SourceGraphic",in2:"lensMap",xChannelSelector:"R",yChannelSelector:"G"}))map.setAttribute(k,v);
+   filter.append(image,map);mkGlassSvg.append(filter);record={filter,image,map,key:""};mkGlassNodes.set(el,record);
+   el.style.setProperty("--mk-glass-lens",'url("#'+id+'")');el.dataset.mkLens="true";mkGlassResize?.observe(el);
+  }
+  record.map.setAttribute("scale",String(mkGlassNumber(settings.glassStrength,28,0,48)));
+  if(record.key!==key){record.image.setAttribute("width",String(w));record.image.setAttribute("height",String(h));record.image.setAttribute("href",mkGlassMap(w,h,radius));record.key=key}
+ }
+}
+function mkApplyGlass(){
+ const root=document.documentElement;root.dataset.glass=mkGlassMode(settings.theme,settings.glassEnabled)?"on":"off";root.dataset.glassEngine=mkGlassSupportsLens()?"lens":"frost";
+ root.style.setProperty("--mk-glass-tint",String(mkGlassNumber(settings.glassTint,38,20,80)/100));root.style.setProperty("--mk-glass-blur",mkGlassNumber(settings.glassBlur,3,0,14)+"px");mkGlassSchedule();
+}
+function mkGlassPicker(){
+ const builtIn=mkGlassMode(settings.theme,false);
+ return '<fieldset class="mk-motion-settings" id="mk-glass-settings"><legend class="label">Surface material</legend><label class="mk-motion-row"><span><strong>Liquid Glass</strong><small>Apply refractive glass to the current palette.</small></span><input id="mk-glass-enabled" type="checkbox" role="switch" '+(mkGlassMode(settings.theme,settings.glassEnabled)?"checked":"")+(builtIn?" disabled":"")+'></label><div class="mk-glass-preview card rounded-2xl p-4"><strong>Liquid lens</strong><p class="text-xs text-muted">Clear centre · refracting bevel</p></div><p id="mk-glass-status" class="text-xs text-muted"></p>'+[["strength","Refraction",28,0,48,""],["blur","Frost",3,0,14,"px"],["tint","Tint",38,20,80,"%"]].map(([key,label,def,min,max,suffix])=>{const value=mkGlassNumber(settings["glass"+key[0].toUpperCase()+key.slice(1)],def,min,max);return '<div><label class="label" for="mk-glass-'+key+'">'+label+' <span class="float-right" id="mk-glass-'+key+'-value">'+value+suffix+'</span></label><input id="mk-glass-'+key+'" type="range" min="'+min+'" max="'+max+'" value="'+value+'" class="w-full"></div>'}).join("")+'</fieldset>';
+}
+function mkBindGlass(){
+ const field=$("#mk-glass-enabled");if(!field)return;
+ const sync=()=>{field.checked=mkGlassMode(settings.theme,settings.glassEnabled);field.disabled=mkGlassMode(settings.theme,false);$("#mk-glass-status").textContent=mkGlassSupportsLens()?"Optical refraction available on this engine.":"Frosted-glass fallback on this engine.";for(const key of ["strength","blur","tint"])$("#mk-glass-"+key).disabled=!field.checked||(key==="strength"&&!mkGlassSupportsLens())};
+ field.onchange=()=>{settings.glassEnabled=field.checked;saveSettings();sync()};
+ for(const [key,suffix] of [["strength",""],["blur","px"],["tint","%"]])$("#mk-glass-"+key).oninput=e=>{settings["glass"+key[0].toUpperCase()+key.slice(1)]=Number(e.target.value);$("#mk-glass-"+key+"-value").textContent=e.target.value+suffix;saveSettings()};
+ sync();
+}
+if(typeof document!=="undefined"&&typeof window!=="undefined"){
+ const observer=new MutationObserver(mkGlassSchedule);for(const el of [document.querySelector("#app"),document.querySelector("#dialog")])if(el)observer.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:["open"]});
+ window.addEventListener("resize",mkGlassSchedule,{passive:true});window.addEventListener("scroll",mkGlassSchedule,{passive:true});matchMedia("(prefers-reduced-transparency: reduce)").addEventListener?.("change",mkGlassSchedule);
+}

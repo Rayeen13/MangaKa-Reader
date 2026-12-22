@@ -57,10 +57,42 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   assert.equal(await page.locator("dialog[open]").evaluate(el=>getComputedStyle(el).animationName),"none");
   await page.locator("#mk-motion-off").uncheck();
   await page.locator("#mk-motion-reduce").check();
+  await page.waitForFunction(()=>document.querySelector("dialog[open]")?.dataset.mkLens==="true");
+  assert.match(await page.locator("dialog[open]").evaluate(el=>getComputedStyle(el).backdropFilter),/url\(/);
+  await page.locator("#theme").selectOption("sakura");
+  await page.locator("#mk-glass-enabled").check();
+  assert.equal(await page.locator("html").getAttribute("data-glass"),"on");
+  await page.locator("#mk-glass-enabled").uncheck();
+  assert.equal(await page.locator("html").getAttribute("data-glass"),"off");
+  await page.locator("#theme").selectOption("liquid-glass");
   assert.match(await page.locator("dialog[open]").evaluate(el=>getComputedStyle(el).backdropFilter),/blur/);
   assert.match(await page.locator("#app").evaluate(el=>getComputedStyle(el).backgroundImage),/liquid-glass\.svg/);
   await page.locator('[data-action="close-dialog"]').first().click();
   await page.screenshot({path:path.join(shots,"library-liquid-glass-dark.png"),animations:"disabled"});
+  // Verify actual compositing, not just a computed CSS string. A sharp striped
+  // backdrop must render differently with a refractive lens than without it.
+  await page.evaluate(()=>{
+   const fixture=document.createElement("div");fixture.id="mk-optics-fixture";
+   fixture.style.cssText="position:fixed;left:40px;top:80px;width:240px;height:140px;z-index:9999;background:repeating-linear-gradient(90deg,#112233 0px 7px,#ffe9c5 7px 14px);";
+   const lens=document.createElement("div");lens.className="mk-glass-preview";lens.style.cssText="position:absolute;inset:10px;border-radius:22px;background:transparent!important;border:0;box-shadow:none!important;--mk-glass-blur:0px";fixture.append(lens);document.querySelector("#app").append(fixture);
+  });
+  const lens=page.locator("#mk-optics-fixture .mk-glass-preview");
+  await page.waitForFunction(()=>document.querySelector("#mk-optics-fixture .mk-glass-preview")?.dataset.mkLens==="true");
+  const refracted=await lens.screenshot({animations:"disabled"});
+  await lens.evaluate(el=>el.style.setProperty("backdrop-filter","saturate(145%)","important"));
+  const flat=await lens.screenshot({animations:"disabled"});
+  const changes=await page.evaluate(async ([a,b])=>{
+   async function pixels(src){const i=new Image();i.src="data:image/png;base64,"+src;await i.decode();const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const g=c.getContext("2d");g.drawImage(i,0,0);return g.getImageData(0,0,c.width,c.height)}
+   const x=await pixels(a),y=await pixels(b);let edge=0,center=0;
+   for(let row=24;row<x.height-24;row++)for(let col=2;col<x.width-2;col++){
+    const i=(row*x.width+col)*4;const delta=Math.abs(x.data[i]-y.data[i])+Math.abs(x.data[i+1]-y.data[i+1])+Math.abs(x.data[i+2]-y.data[i+2]);
+    if(delta>40){if(col<18||col>x.width-18)edge++;else if(col>40&&col<x.width-40)center++;}
+   }return {edge,center};
+  },[refracted.toString("base64"),flat.toString("base64")]);
+  assert.ok(changes.edge>30,JSON.stringify(changes));
+  assert.ok(changes.center<changes.edge,JSON.stringify(changes));
+  await page.evaluate(()=>document.querySelector("#mk-optics-fixture").remove());
+
   await page.keyboard.press("u");await page.waitForFunction(()=>document.documentElement.dataset.theme==="liquid-glass-light");
   await page.screenshot({path:path.join(shots,"library-liquid-glass-light.png"),animations:"disabled"});
   await page.setViewportSize({width:390,height:844});

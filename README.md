@@ -6,7 +6,7 @@
 
 A lightweight, local-first manga, manhwa and comic reader. Import your own archives, read offline, and organize editions without an account or advertising.
 
-**Desktop 2.6.0-beta.1 · Hosted offline PWA (beta) · Legacy local browser 2.1.0-beta.1**
+**Desktop 2.6.0-beta.2 · Hosted offline PWA (beta) · Legacy local browser 2.1.0-beta.1**
 
 [Try the hosted PWA](https://rayeen13.github.io/MangaKa-Reader/) · [Desktop downloads](https://github.com/Rayeen13/MangaKa-Reader/releases) · [User guide](docs/USER-GUIDE.md) · [Changelog](CHANGELOG.md)
 
@@ -17,7 +17,7 @@ A lightweight, local-first manga, manhwa and comic reader. Import your own archi
 - Import CBZ, CBR, CB7, CBT, ZIP, RAR, 7z, TAR, image-based EPUB, PDF and image folders.
 - Read in single, double, vertical or Webtoon mode; toggle RTL/LTR and resume where you left off.
 - Manage language editions, chapter ordering and bookmarks locally.
-- Personalize: 24 paired light/dark appearances and 12 original artwork families, including Liquid Glass, with plain, header art or illustrated decoration.
+- Personalize: 24 paired light/dark appearances and 12 original artwork families, including Liquid Glass; optional refractive material for any palette, with plain, header art or illustrated decoration.
 - Desktop: offline disk library, flexible card layouts, optional local profile, keyboard navigation, authorized compatible online source access and downloads.
 
 ## Screenshots
@@ -94,3 +94,9 @@ Third-party components retain their own licenses; see
 [Third-party notices](THIRD_PARTY_NOTICES.md) for links and detailed attribution.
 No manga content or separately installed downloader executable is included.
 See [Contributing](CONTRIBUTING.md) and the [Changelog](CHANGELOG.md).
+
+### Liquid Glass material
+
+An optional material layer for every palette, independently of theme artwork. The original implementation uses a rounded-rectangle displacement map for Chromium refraction, with configurable tint, frost and refraction. Browsers without SVG backdrop refraction use a frosted fallback; reduced-transparency preferences disable the material effects. Comic pixels and native guest sites are excluded.
+
+Technique references: [Hire Digital's generator](https://hiredigital.com/tools/liquid-glass-css-generator), [Aether CSS](https://aethercss.lovable.app/), and [Liquid Glass Design's CSS/SVG explanation](https://liquidglassdesign.com/blog/liquid-glass-css-svg). No third-party generator code or images are bundled.
