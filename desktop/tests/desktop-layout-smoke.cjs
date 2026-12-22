@@ -114,7 +114,7 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  const glass=await page.locator('dialog[open]').evaluate(el=>({blur:getComputedStyle(el).backdropFilter,bg:getComputedStyle(el).backgroundColor,motion:getComputedStyle(el).animationName}));
  assert.match(glass.blur,/blur/);assert.match(glass.bg,/rgba/);assert.match(glass.motion,/mk-panel-enter/);
  await page.waitForFunction(()=>document.querySelector("dialog[open]")?.dataset.mkLens==="true");
- assert.match(await page.locator('dialog[open]').evaluate(el=>getComputedStyle(el).backdropFilter),/url\(/);
+ const opticalStyle=await page.locator("dialog[open]").evaluate(el=>({computed:getComputedStyle(el).backdropFilter,inline:el.style.backdropFilter,map:el.style.getPropertyValue("--mk-glass-lens"),engine:document.documentElement.dataset.glassEngine}));assert.match(opticalStyle.computed,/url\(/,JSON.stringify(opticalStyle));
  assert.ok(await page.locator('svg filter feDisplacementMap').count()>0);
  await page.locator('#theme').selectOption('sakura');
  await page.locator('#mk-glass-enabled').check();

@@ -34,7 +34,7 @@ function mkGlassRefresh(){
  const root=document.documentElement,enabled=root.dataset.glass==="on"&&root.dataset.glassEngine==="lens"&&!matchMedia("(prefers-reduced-transparency: reduce)").matches;
  const items=enabled?[...document.querySelectorAll(mkGlassTargets)].filter(el=>{const b=el.getBoundingClientRect();return b.width>8&&b.height>8&&b.bottom>=-100&&b.top<=innerHeight+100&&b.right>0&&b.left<innerWidth}).slice(0,48):[];
  const keep=new Set(items);
- for(const [el,record] of mkGlassNodes)if(!keep.has(el)){record.filter.remove();el.style.removeProperty("--mk-glass-lens");el.removeAttribute("data-mk-lens");mkGlassResize?.unobserve(el);mkGlassNodes.delete(el)}
+ for(const [el,record] of mkGlassNodes)if(!keep.has(el)){record.filter.remove();el.style.removeProperty("--mk-glass-lens");el.style.removeProperty("backdrop-filter");el.removeAttribute("data-mk-lens");mkGlassResize?.unobserve(el);mkGlassNodes.delete(el)}
  if(!items.length)return;
  const ns="http://www.w3.org/2000/svg",svgEl=name=>document.createElementNS(ns,name);
  if(!mkGlassSvg){mkGlassSvg=svgEl("svg");mkGlassSvg.setAttribute("width","0");mkGlassSvg.setAttribute("height","0");mkGlassSvg.setAttribute("aria-hidden","true");mkGlassSvg.style.cssText="position:fixed;pointer-events:none;overflow:hidden";document.body.append(mkGlassSvg)}
@@ -49,7 +49,7 @@ function mkGlassRefresh(){
    for(const [k,v] of Object.entries({x:"0",y:"0",preserveAspectRatio:"none",result:"lensMap"}))image.setAttribute(k,v);
    for(const [k,v] of Object.entries({in:"SourceGraphic",in2:"lensMap",xChannelSelector:"R",yChannelSelector:"G"}))map.setAttribute(k,v);
    filter.append(image,map);mkGlassSvg.append(filter);record={filter,image,map,key:""};mkGlassNodes.set(el,record);
-   el.style.setProperty("--mk-glass-lens",'url("#'+id+'")');el.dataset.mkLens="true";mkGlassResize?.observe(el);
+   el.style.setProperty("--mk-glass-lens",'url("#'+id+'")');el.style.setProperty("backdrop-filter",'blur(var(--mk-glass-blur,3px)) url("#'+id+'") saturate(145%)');el.dataset.mkLens="true";mkGlassResize?.observe(el);
   }
   record.map.setAttribute("scale",String(mkGlassNumber(settings.glassStrength,28,0,48)));
   if(record.key!==key){record.image.setAttribute("width",String(w));record.image.setAttribute("height",String(h));record.image.setAttribute("href",mkGlassMap(w,h,radius));record.key=key}
