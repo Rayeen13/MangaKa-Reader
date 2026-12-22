@@ -94,14 +94,27 @@ window.addEventListener("load", async()=>{
   [...document.querySelectorAll("button")].find(e=>visible(e)&&e.textContent.includes("Start reading")).click();
   // The reader creates placeholder <img> elements before native IPC returns.
   // Wait for an actual decoded page, not just DOM insertion.
-  async function decodedPage(label){
-   await until(()=>{
+  async function decodedPage(label,{edition,chapterId,rgb}={}){
+   await until(async()=>{
+    // Actions are async and replace the entire reader DOM. Never decode a
+    // stale image from the previous chapter/edition or dereference it twice.
+    if(edition&&q('.reader-chrome [data-action="reader-edition"][aria-pressed="true"]')?.dataset.edition!==edition)return false;
+    if(chapterId&&q("#reader-chapter")?.value!==chapterId)return false;
     const error=q("#page-surface .page-error");
     if(error)throw Error(label+": "+error.textContent);
     const img=q("#page-surface img[src]");
-    return img?.complete&&img.naturalWidth>0;
+    if(!img?.complete||!img.naturalWidth)return false;
+    const src=img.src;
+    try{await img.decode()}catch(e){if(!img.isConnected||img.src!==src)return false;throw e}
+    if(!img.isConnected||img.src!==src||q("#page-surface img[src]")!==img)return false;
+    if(rgb){
+     const probe=document.createElement("canvas");probe.width=probe.height=1;
+     const ctx=probe.getContext("2d");ctx.drawImage(img,0,0,1,1);
+     const pixel=ctx.getImageData(0,0,1,1).data;
+     check(rgb.every((v,i)=>Math.abs(v-pixel[i])<=1),label+": wrong edition image "+Array.from(pixel));
+    }
+    return true;
    },label);
-   await q("#page-surface img[src]").decode();
   }
   await decodedPage("first native page");
   results.push("Native download, disk persistence and first image decoding");
@@ -133,22 +146,38 @@ window.addEventListener("load", async()=>{
   const list=[...document.querySelectorAll("button[data-read] .font-medium")].map(e=>e.textContent.trim());
   check(list.join(",")==="Chapter 2,Chapter 10","Chapter order: "+list.join(","));
   click("import-series");await until(()=>q("#import-form"),"add colored edition");
-  const colored=new DataTransfer();colored.items.add(new File([bytes],"QA Local Import [Color] - Chapter 2.cbz"));
+  // A distinct, deterministic colored image verifies the reader loads the
+  // selected edition's actual bytes, not merely the correct label.
+  ctx.fillStyle="#d45d37";ctx.fillRect(0,0,200,300);
+  const colorPng=Uint8Array.from(atob(canvas.toDataURL("image/png").split(",")[1]),c=>c.charCodeAt(0));
+  const colorZip=new JSZip();colorZip.file("001.png",colorPng);colorZip.file("002.png",colorPng);
+  const colorBytes=await colorZip.generateAsync({type:"uint8array"});
+  const colored=new DataTransfer();colored.items.add(new File([colorBytes],"QA Local Import [Color] - Chapter 2.cbz"));
   q("#files").files=colored.files;q("#files").dispatchEvent(new Event("change",{bubbles:true}));q("#import-submit").click();
   await until(async()=>!q("dialog[open]")&&(await library.all("chapters")).some(c=>c.key==="n:2"&&c.editions.color===2&&c.editions.original===2),"merged editions",90000);
   check((await library.status()).chapters===4,"Edition import must not duplicate chapters");
-  q('.mk-edition-tag[data-edition="color"]').click();await decodedPage("colored page");
-  check(q('.reader-chrome [data-action="reader-edition"][data-edition="color"]').getAttribute("aria-pressed")==="true","Color selected");
-  q('.reader-chrome [data-action="reader-edition"][data-edition="original"]').click();await decodedPage("original page preserved");
-  q('.reader-chrome [data-action="reader-direction"][data-dir="ltr"]').click();
-  check(q('.reader-chrome [data-action="reader-direction"][data-dir="ltr"]').getAttribute("aria-pressed")==="true","LTR pill");
+  const merged=(await library.all("chapters")).find(c=>c.key==="n:2"&&c.editions.color===2&&c.editions.original===2);
+  const chapterId=merged.id;
+  q('.mk-edition-tag[data-edition="color"]').click();await decodedPage("colored page",{edition:"color",chapterId,rgb:[212,93,55]});
+  q('.reader-chrome [data-action="reader-edition"][data-edition="original"]').click();await decodedPage("original page preserved",{edition:"original",chapterId,rgb:[105,141,119]});
+  const direction=dir=>q('.reader-chrome [data-action="reader-direction"][data-dir="'+dir+'"]');
+  const chosen=dir=>direction(dir)?.getAttribute("aria-pressed")==="true";
+  direction("rtl").click();await until(()=>chosen("rtl"),"RTL pill");
+  direction("ltr").click();await until(()=>chosen("ltr"),"LTR pill");
   check(button("fullscreen").innerHTML!==button("immersive").innerHTML,"Distinct fullscreen and hide controls icons");
-  click("immersive");check(visible(q('.restore-ui [data-dir="rtl"]')),"Direction available in immersive mode");
-  q('.restore-ui [data-action="immersive"]').click();
+  click("immersive");await until(()=>visible(q('.restore-ui [data-dir="rtl"]')),"Direction available in immersive mode");
+  q('.restore-ui [data-action="immersive"]').click();await until(()=>visible(direction("ltr")),"Reader controls restored");
   click("reader-settings");await until(()=>q("#auto-next-chapter"),"auto advance setting");
-  q("#auto-next-chapter").click();select("#menu-mode","single");click("close-dialog");await until(()=>!q("dialog[open]"),"reader settings closed");
+  check(!q("#auto-next-chapter").checked,"Auto advance must default to off");
+  select("#menu-mode","single");await until(()=>q("#reader-mode")?.value==="single","single page mode");
+  click("close-dialog");await until(()=>!q("dialog[open]"),"reader settings closed");
   click("next-page");await until(()=>q("#page-seek")?.value==="2","last page");
+  check(button("next-page").disabled,"Next page disabled at chapter end when auto advance is off");
+  click("reader-settings");await until(()=>q("#auto-next-chapter"),"auto advance setting available");
+  q("#auto-next-chapter").click();await until(()=>q("#auto-next-chapter")?.checked,"auto advance enabled");
+  click("close-dialog");await until(()=>!q("dialog[open]")&&!button("next-page")?.disabled,"next page enabled with auto advance");
   click("next-page");await until(()=>q("#reader-chapter")?.selectedOptions[0]?.textContent==="Chapter 10","auto advance next chapter");
+  await decodedPage("next chapter decoded",{edition:"original",rgb:[105,141,119]});
   click("desktop-back");await until(()=>heading("QA Local Import"),"back after auto advance");
   results.push("Native colored CBZ merge, original preservation, reader edition and direction pills, immersive controls and auto next chapter");
   click("edit-series");await until(()=>q("#edit-title"),"edit series dialog");q("#edit-title").value="QA Renamed";q("#series-edit button[type=submit]").click();
