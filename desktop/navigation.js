@@ -55,7 +55,9 @@ function desktopBack(){
 }
 // Only explicitly paired themes are toggled; never replace a custom
 // palette with an unrelated color scheme.
-const desktopThemePairs={dark:"light",light:"dark"};
+const desktopThemePairs=Object.fromEntries([
+ ["dark","light"],["onyx","onyx-light"],["midnight","midnight-light"],["jade","jade-light"],["burgundy","burgundy-light"],["lavender","lavender-light"],["mocha","mocha-light"],["ocean","ocean-light"],["sepia","sepia-dark"],["sakura","sakura-dark"],["nord","nord-dark"]
+].flatMap(([a,b])=>[[a,b],[b,a]]));
 function desktopToggleTheme(){
  const next=desktopThemePairs[settings.theme];
  if(!next){const opposite=getComputedStyle(document.documentElement).colorScheme==="light"?"dark":"light";say("Current theme doesn’t have a "+opposite+" variation.");return false}

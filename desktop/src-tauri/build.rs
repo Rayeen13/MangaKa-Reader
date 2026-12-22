@@ -9,7 +9,7 @@ fn prepare_frontend() {
         "index.html", "manifest.webmanifest", "sw.js", "icons",
         "desktop/prepare.cjs", "desktop/desktop-patches.cjs",
         "desktop/import-order.js", "desktop/desktop-ui.js", "desktop/chapter-selection.js",
-        "desktop/desktop-ui.css", "desktop/host-bridge.js", "desktop/navigation.js", "desktop/cover-loader.js", "desktop/tooltips.js",
+        "desktop/desktop-ui.css", "desktop/theme-variants.css", "desktop/profile.css", "desktop/onboarding.js", "desktop/host-bridge.js", "desktop/navigation.js", "desktop/cover-loader.js", "desktop/tooltips.js",
     ] {
         println!("cargo:rerun-if-changed={}", root.join(file).display());
     }

@@ -2,6 +2,13 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.5.0-beta.1 (2026-12-22) — local onboarding and paired themes
+
+- Add optional welcome tour, local profile, original avatars and on-device custom profile photos.
+- Keep Graphite Dark default; add paired light/dark palettes and keyboard switching.
+- Explain local-only app data and third-party online requests in onboarding and documentation.
+- Extend native startup and Chromium regression coverage, including profile photo import and shortcut printing.
+
 ## 2.4.0-beta.3 (2026-12-22) — reader shortcuts and custom-source cards
 
 - Escape closes the reader using application navigation; add mode-aware WASD, T/B, J/L Space/Shift+Space and paired-theme U; add a printable keyboard reference to the reader Menu.

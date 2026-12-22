@@ -1,0 +1,12 @@
+/* Companion palettes for the desktop edition.
+   Original theme IDs and colors are retained; these add the opposite mode. */
+:root[data-theme=onyx-light]{color-scheme:light;--canvas:244 243 248;--surface:255 255 255;--raised:232 230 239;--stroke:207 203 221;--ink:32 29 41;--muted:92 87 108;--accent:91 72 174;--accent-ink:255 255 255}
+:root[data-theme=midnight-light]{color-scheme:light;--canvas:237 243 253;--surface:250 252 255;--raised:222 234 249;--stroke:194 210 230;--ink:25 42 65;--muted:70 93 123;--accent:35 88 161;--accent-ink:255 255 255}
+:root[data-theme=jade-light]{color-scheme:light;--canvas:234 246 238;--surface:250 255 250;--raised:219 237 226;--stroke:188 214 196;--ink:23 54 37;--muted:66 99 77;--accent:23 113 68;--accent-ink:255 255 255}
+:root[data-theme=burgundy-light]{color-scheme:light;--canvas:249 239 241;--surface:255 252 252;--raised:241 224 229;--stroke:222 192 203;--ink:64 28 44;--muted:116 74 91;--accent:145 39 75;--accent-ink:255 255 255}
+:root[data-theme=lavender-light]{color-scheme:light;--canvas:246 240 252;--surface:254 252 255;--raised:233 222 246;--stroke:208 194 226;--ink:45 31 65;--muted:95 76 119;--accent:104 66 165;--accent-ink:255 255 255}
+:root[data-theme=mocha-light]{color-scheme:light;--canvas:250 241 231;--surface:255 251 245;--raised:239 222 202;--stroke:218 197 174;--ink:55 36 26;--muted:110 82 63;--accent:133 76 32;--accent-ink:255 255 255}
+:root[data-theme=ocean-light]{color-scheme:light;--canvas:233 247 249;--surface:250 255 255;--raised:218 239 242;--stroke:189 215 221;--ink:21 52 66;--muted:62 95 108;--accent:22 104 118;--accent-ink:255 255 255}
+:root[data-theme=sepia-dark]{color-scheme:dark;--canvas:32 27 21;--surface:43 36 29;--raised:57 47 37;--stroke:82 68 52;--ink:247 235 211;--muted:189 167 134;--accent:223 179 115;--accent-ink:42 30 17}
+:root[data-theme=sakura-dark]{color-scheme:dark;--canvas:30 20 28;--surface:44 28 39;--raised:59 38 52;--stroke:85 57 74;--ink:251 235 244;--muted:204 166 190;--accent:244 158 202;--accent-ink:54 23 42}
+:root[data-theme=nord-dark]{color-scheme:dark;--canvas:18 26 37;--surface:28 38 51;--raised:38 51 67;--stroke:59 77 96;--ink:235 243 251;--muted:163 184 205;--accent:124 182 232;--accent-ink:17 34 54}

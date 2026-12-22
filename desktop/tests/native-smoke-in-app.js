@@ -24,6 +24,11 @@ window.addEventListener("load", async()=>{
   if(!/mangaka-native-qa-[^\\/]+[\\/]mangas$/i.test(status.root)||status.chapters||status.series)return;
   allowed=true;
   await until(()=>heading("Library"),"native startup");
+  await until(()=>q("dialog[open] #mk-onboarding"),"first launch welcome");
+  check(document.documentElement.dataset.theme==="dark","Graphite Dark must be default");
+  check(q("#mk-onboarding").textContent.includes("does not collect"),"Privacy notice missing");
+  q("#mk-tour-skip").click();
+  await until(async()=>!(q("dialog[open]"))&&(await library.stateGet("preferences"))?.desktopOnboarded===true,"persisted welcome dismissal");
   check(!button("install"),"Install button visible in desktop");
   results.push("Native window, real IPC, isolated disk library");
   const origin=window.__mangakaQaOrigin,series=origin+"/qa-fixture/title/mangaka-qa";

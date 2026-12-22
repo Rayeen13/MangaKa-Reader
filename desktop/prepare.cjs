@@ -46,7 +46,7 @@ function writeIfDifferent(target, bytes) {
 }
 writeIfDifferent(path.join(dist,'index.html'),html);
 writeIfDifferent(path.join(dist,'host-bridge.js'),readText(path.join(__dirname,'host-bridge.js')));
-writeIfDifferent(path.join(dist,'desktop-ui.css'),readText(path.join(__dirname,'desktop-ui.css')));
+writeIfDifferent(path.join(dist,'desktop-ui.css'),readText(path.join(__dirname,'desktop-ui.css'))+'\n'+readText(path.join(__dirname,'theme-variants.css'))+'\n'+readText(path.join(__dirname,'profile.css')));
 for (const file of ['manifest.webmanifest','sw.js']) writeIfDifferent(path.join(dist,file),readText(path.join(root,file)));
 fs.mkdirSync(path.join(dist,'icons'),{recursive:true});
 for(const name of fs.readdirSync(path.join(root,'icons')))writeIfDifferent(path.join(dist,'icons',name),fs.readFileSync(path.join(root,'icons',name)));

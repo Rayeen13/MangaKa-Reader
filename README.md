@@ -1,11 +1,11 @@
-# MangaKa Reader 2.4.0-beta.3
+# MangaKa Reader 2.5.0-beta.1
 
 ![Beta](https://img.shields.io/badge/status-beta-orange)
 ![License](https://img.shields.io/badge/original_code-MIT-blue)
 
 **A single, local-first manga reader with Offline and Online workspaces.**
 
-> **Desktop: 2.4.0-beta.3 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
+> **Desktop: 2.5.0-beta.1 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
 > Android runtime validation is ongoing.
 
 ## Screenshots
@@ -37,6 +37,14 @@ run `Update-MangaKa-Desktop.bat`. This fast-forwards the local branch from
 removes the private manga library. If the update reports a conflict, resolve
 it before rebuilding. On its first use, run `git pull --ff-only origin main`
 to download this launcher.
+
+## What's new in 2.5.0-beta.1
+
+- Graphite Dark stays the default. All eleven theme families have paired light and dark appearances (22 choices); press U to switch within a pair.
+- Optional first-launch tour, theme and page-fit setup, and a local profile with original illustrated avatars or a photo chosen from your device. Settings can replay the tour; existing collections are not interrupted.
+- Profile photos are cropped and resized on-device; no upload or account is required. Reset profile removes the saved name and avatar.
+- **Privacy:** MangaKa does not collect personal information, analytics or telemetry. Your library, reading history, bookmarks, preferences and profile remain on your device. Online websites, search providers and the external downloader may make requests under their own policies. Offline use requires no network.
+- The onboarding and profile use platform-neutral web controls; Windows is the current native validation target. Linux/macOS and Tauri Android releases still require platform-specific integration and testing. Browser/PWA build remains unchanged in this release.
 
 ## What's new in 2.4.0-beta.3
 

@@ -26,6 +26,22 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await page.goto(pathToFileURL(path.resolve(__dirname,'../frontend/index.html')).href);
  const click=action=>page.locator('[data-action="'+action+'"]:visible').first().click();
  await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
+ assert.equal(await page.locator('dialog[open] #mk-onboarding').count(),0,'Existing library must not be interrupted');
+ await click('settings');await click('welcome-tour');
+ assert.match(await page.locator('#mk-onboarding').innerText(),/does not collect personal information/);
+ await page.locator('#mk-tour-next').click();await page.locator('#mk-tour-theme').selectOption('jade-light');
+ await page.locator('#mk-tour-next').click();await page.locator('#mk-profile-name').fill('Not saved');
+ await page.locator('#mk-tour-skip').click();
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ await click('local-profile');await page.locator('#mk-profile-name').fill('QA Reader');
+ await page.locator('[data-avatar="mint"]').click();
+ await page.locator('#mk-avatar-file').setInputFiles({name:'avatar.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
+ await page.locator('#mk-avatar-status').filter({hasText:'Photo ready'}).waitFor();
+ await page.locator('#mk-profile-save').click();
+ await page.locator('.mk-profile-button strong').filter({hasText:'QA Reader'}).waitFor();
+ assert.match(await page.locator('.mk-profile-button img').getAttribute('src'),/^data:image\/jpeg;base64,/);
+ await click('local-profile');assert.equal(await page.locator('#mk-profile-name').inputValue(),'QA Reader');
+ await page.locator('#mk-profile-reset').click();
  await page.locator('#library-desktop-layout').selectOption('fluid');
  const sizes=async selector=>page.locator(selector).evaluateAll(nodes=>nodes.map(n=>({w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
  const fluid=await sizes('.mk-fluid .cover');assert.equal(fluid.length,2);assert.ok(fluid.every(x=>x.w<=165&&Math.abs(x.w/x.h-2/3)<.025),JSON.stringify(fluid));
@@ -50,7 +66,8 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await longName.locator('..').focus();await page.locator('#mk-card-tooltip').waitFor();await page.keyboard.press('Escape');await page.locator('#mk-card-tooltip').waitFor({state:'detached'});
 
  // A print-only keyboard reference, with no art or library in the PDF.
- await page.evaluate(()=>{window.print=()=>window.__shortcutPrinted=true;desktopShowShortcuts()});
+ await page.evaluate(()=>{window.print=()=>window.__shortcutPrinted=true});
+ await click("settings");await click("reader-shortcuts");
  await page.locator('#mk-shortcuts').waitFor();
  await page.locator('[data-action="shortcut-print"]').click();
  await page.waitForFunction(()=>window.__shortcutPrinted===true);
@@ -58,7 +75,17 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  const printLayout=await page.evaluate(()=>({app:getComputedStyle(document.querySelector('#app')).display,sheet:getComputedStyle(document.querySelector('#mk-shortcuts')).display,actions:getComputedStyle(document.querySelector('.mk-shortcut-actions')).display}));
  assert.equal(printLayout.app,'none');assert.notEqual(printLayout.sheet,'none');assert.equal(printLayout.actions,'none');
  const pdf=await page.pdf({format:'A4'});assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
- await page.emulateMedia({media:'screen'});await page.evaluate(()=>closeDialog());
+ await page.emulateMedia({media:'screen'});await click('shortcut-back');await click('close-dialog');
+ // Test paired palettes through the real settings and keyboard event path.
+ for(const [base,other] of [['dark','light'],['onyx','onyx-light'],['midnight','midnight-light'],['jade','jade-light'],['burgundy','burgundy-light'],['lavender','lavender-light'],['mocha','mocha-light'],['ocean','ocean-light'],['sepia','sepia-dark'],['sakura','sakura-dark'],['nord','nord-dark']]){
+  await click('settings');await page.locator('#theme').selectOption(base);
+  const mode=await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme);
+  await click('close-dialog');await page.keyboard.press('u');
+  await page.waitForFunction(other=>document.documentElement.dataset.theme===other,other);
+  assert.notEqual(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),mode);
+  await page.keyboard.press('u');await page.waitForFunction(base=>document.documentElement.dataset.theme===base,base);
+ }
+ await click('settings');await page.locator('#theme').selectOption('dark');await click('close-dialog');
  await click('mode-online');await click('online-catalog');
  await page.locator('#catalog-search').fill('test');await page.locator('#catalog-form button[type=submit]').click();
  await page.waitForFunction(()=>document.querySelectorAll('.mk-catalog-art').length===2);

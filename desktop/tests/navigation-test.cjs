@@ -37,8 +37,10 @@ new Function("assert",`
  ${themeCode}
  assert.equal(desktopToggleTheme(),true);assert.equal(settings.theme,"light");
  assert.equal(desktopToggleTheme(),true);assert.equal(settings.theme,"dark");
- settings.theme="jade";assert.equal(desktopToggleTheme(),false);assert.equal(settings.theme,"jade");
- settings.theme="sakura";scheme="light";assert.equal(desktopToggleTheme(),false);assert.equal(settings.theme,"sakura");
- assert.equal(writes,2);assert.deepEqual(notices,["Current theme doesn’t have a light variation.","Current theme doesn’t have a dark variation."]);
+ for(const [from,to] of Object.entries(desktopThemePairs)){settings.theme=from;assert.equal(desktopToggleTheme(),true);assert.equal(settings.theme,to);assert.equal(desktopThemePairs[to],from);}
+ const expectedWrites=2+Object.keys(desktopThemePairs).length;
+ settings.theme="unpaired-dark";assert.equal(desktopToggleTheme(),false);assert.equal(settings.theme,"unpaired-dark");
+ settings.theme="unpaired-light";scheme="light";assert.equal(desktopToggleTheme(),false);assert.equal(settings.theme,"unpaired-light");
+ assert.equal(writes,expectedWrites);assert.deepEqual(notices,["Current theme doesn’t have a light variation.","Current theme doesn’t have a dark variation."]);
 `)(assert);
 console.log("PASS: only explicitly paired themes toggle");
