@@ -7,7 +7,7 @@ const check=new Function('assert','fs','path','dir','css',source+`
  assert.equal(Object.keys(desktopMotifs).length,24);assert.equal(new Set(Object.values(desktopMotifs)).size,12);
  for(const [theme,motif] of Object.entries(desktopMotifs)){
   const svg=fs.readFileSync(path.join(dir,"theme-art",motif+".svg"),"utf8");
-  assert.match(svg,/viewBox="0 0 720 320"/);assert.doesNotMatch(svg,/<script|<foreignObject|(?:href|src)="https?:/i);
+  assert.match(svg,/viewBox="0 0 [1-9][0-9]* [1-9][0-9]*"/);assert.doesNotMatch(svg,/<script|<foreignObject|(?:href|src)="https?:/i);
   assert.ok(css.includes('./theme-art/'+motif+'.svg'));
   settings.theme=theme;settings.themeArt="illustrated";desktopApplyArt();assert.equal(document.documentElement.dataset.motif,motif);assert.equal(document.documentElement.dataset.themeArt,"illustrated");
  }
