@@ -16,7 +16,7 @@ async function startFixture(png,archive){
   res.setHeader('Cache-Control','no-store');
   if(u.pathname==='/qa-fixture/shelf'){
    res.setHeader('Content-Type','text/html; charset=utf-8');
-   return res.end(`<!doctype html><html><head><meta charset="utf-8"><title>QA comic shelf</title><style>body{background:#f6f2e8;font-family:system-ui;margin:20px}article{width:420px;padding:12px;border:1px solid #888}a{display:block}img{width:80px;height:120px;display:block}</style></head><body id="qa-shelf"><h1>QA comic website</h1><article class="manga-card"><a href="${series}"><img src="/qa-fixture/cover.png" alt="Original QA illustration">MangaKa QA Fixture</a></article></body></html>`);
+   return res.end(`<!doctype html><html><head><meta charset="utf-8"><title>QA comic shelf</title><style>body{background:#f6f2e8;font-family:system-ui;margin:20px}article{width:420px;padding:12px;border:1px solid #888}a{display:block}img{width:80px;height:120px;display:block}</style></head><body id="qa-shelf"><h1>QA comic website</h1><article class="manga-card"><a href="${series}"><img src="/qa-fixture/cover.png" alt="Original QA illustration"></a><div class="manga-card"><a href="${series}"><img src="/qa-fixture/cover.png" alt="Thumbnail" style="width:12px;height:18px">MangaKa QA Fixture</a><p>Chapter 1</p></div></article></body></html>`);
   }
   if(u.pathname==='/qa-fixture/cover.png'){res.setHeader('Content-Type','image/png');return res.end(png)}
   if(u.pathname===series+'/list.json'){res.setHeader('Content-Type','application/json');const fresh=++listReads>=3?{...listing,chapters:[...listing.chapters,{number:"5",language:"ja",group:"QA",groups:["QA"],volume:"2"}]}:listing;return res.end(JSON.stringify(fresh))}

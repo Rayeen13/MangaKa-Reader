@@ -17,6 +17,7 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
     case 'library_state_put':state.set(args.key,args.value);return null;
     case 'connector_status':return {version:'2.0',ready:true};
     case 'connector_catalog':return {total:2,offset:0,limit:24,items:titles.map(t=>({...t,url:'https://example.org/title/'+t.id,cover:'https://example.org/art/'+t.id+'.png',languages:['en'],description:'Original fixture',status:'ongoing'}))};
+    case 'connector_list':return {url:args.url,title:'First comic',grabber:'Fixture',chapters:[{number:"1",language:"en",group:"QA"}],languages:{values:["en"],all:true}};
     case 'connector_cover':return {cover:'data:image/png;base64,'+image};
     default:return null;
    }
@@ -27,7 +28,7 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
  await page.locator('#library-desktop-layout').selectOption('fluid');
  const sizes=async selector=>page.locator(selector).evaluateAll(nodes=>nodes.map(n=>({w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
- const fluid=await sizes('.mk-fluid .cover');assert.equal(fluid.length,2);assert.ok(fluid.every(x=>x.w<=201&&Math.abs(x.w/x.h-2/3)<.025),JSON.stringify(fluid));
+ const fluid=await sizes('.mk-fluid .cover');assert.equal(fluid.length,2);assert.ok(fluid.every(x=>x.w<=165&&Math.abs(x.w/x.h-2/3)<.025),JSON.stringify(fluid));
  // Exercise uneven titles in all portrait layouts, just like the reported screenshot.
  const coversAtLevel=async()=>{
   const rects=await page.locator('.mk-offline-card .cover').evaluateAll(nodes=>nodes.map(n=>({top:n.getBoundingClientRect().top,w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
@@ -51,15 +52,36 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await click('mode-online');await click('online-catalog');
  await page.locator('#catalog-search').fill('test');await page.locator('#catalog-form button[type=submit]').click();
  await page.waitForFunction(()=>document.querySelectorAll('.mk-catalog-art').length===2);
- for(const width of [1920,1320,768]){
-  await page.setViewportSize({width,height:900});
-  const covers=await sizes('.mk-title .mk-cover');
-  assert.ok(covers.every(x=>x.w<=221&&Math.abs(x.w/x.h-2/3)<.025),JSON.stringify(covers));
- }
+ const checkCatalogue=async()=>{
+  for(const [layout,max] of [['cards',176],['grid',152],['fluid',164],['list',92]]){
+   await page.locator('#desktop-catalog-layout').selectOption(layout);
+   for(const width of [1920,1320,768,360]){
+    await page.setViewportSize({width,height:900});
+    const covers=await sizes('.mk-title .mk-cover');
+    assert.equal(covers.length,2);
+    assert.ok(covers.every(x=>x.w<=max+1&&Math.abs(x.w/x.h-2/3)<.025),JSON.stringify({width,layout,covers}));
+   }
+  }
+ };
+ await checkCatalogue();
  await page.setViewportSize({width:1320,height:900});
- await click('catalog-save');await click('online-saved');await page.waitForFunction(()=>document.querySelector('.mk-saved-cover')?.naturalWidth>0);
+ const before=await page.locator('[data-action="catalog-save"]').first().evaluate(el=>getComputedStyle(el).backgroundColor);
+ await click('catalog-save');
+ await page.locator('[data-action="catalog-save"][data-saved="true"].mk-state-active').waitFor();
+ assert.notEqual(await page.locator('[data-action="catalog-save"][data-saved="true"]').evaluate(el=>getComputedStyle(el).backgroundColor),before);
+ await click('online-popular');await page.getByRole('heading',{name:'Popular titles',exact:true}).waitFor();
+ await page.waitForFunction(()=>document.querySelectorAll('.mk-catalog-art').length===2);
+ await checkCatalogue();
+ await page.setViewportSize({width:1320,height:900});
+ await page.locator('#desktop-catalog-layout').selectOption('cards');
+ await click('catalog-open');
+ await page.locator('[data-action="online-save"][data-saved="true"].mk-state-active').waitFor();
+ await click('desktop-back');
+ await page.getByRole('heading',{name:'Popular titles',exact:true}).waitFor();
+ await click('online-saved');await page.waitForFunction(()=>document.querySelector('.mk-saved-cover')?.naturalWidth>0);
  await page.locator('body').click({position:{x:5,y:5}});
- await page.keyboard.press('Backspace');await page.getByRole('heading',{name:'Find titles',exact:true}).waitFor();
+ await page.keyboard.press('Backspace');await page.getByRole('heading',{name:'Popular titles',exact:true}).waitFor();
+ await click('desktop-back');await page.getByRole('heading',{name:'Find titles',exact:true}).waitFor();
  await click('desktop-back');await page.getByRole('heading',{name:'Sources',exact:true}).waitFor();
  await click('desktop-back');await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
  assert.deepEqual(errors,[]);

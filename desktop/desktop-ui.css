@@ -1,9 +1,6 @@
 /* Reusable collection layouts — theme tokens supplied by MangaKa. */
 .mk-collection-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .mk-collection{display:grid;gap:16px;align-items:start}
-.mk-collection.mk-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr))}
-.mk-collection.mk-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px}
-.mk-collection.mk-fluid{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}
 .mk-collection.mk-list{display:flex;flex-direction:column;gap:8px}
 .mk-list>button,.mk-list>article{width:100%}
 .mk-title{overflow:hidden;display:flex;flex-direction:column;min-width:0;height:100%}
@@ -20,7 +17,7 @@
 .mk-grid .mk-description{display:none}
 .mk-title .source-badge{z-index:2}
 .mk-offline-list{border:1px solid rgb(var(--stroke));border-radius:12px;overflow:hidden}
-@media(max-width:650px){.mk-collection.mk-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mk-collection.mk-fluid,.mk-collection.mk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mk-title-data{padding:8px}.mk-description{display:none}}
+@media(max-width:650px){.mk-description{display:none}}
 .mk-webtabs{display:flex;align-items:center;gap:4px;padding:5px 10px;background:rgb(var(--canvas));border-bottom:1px solid rgb(var(--stroke));overflow-x:auto;flex-shrink:0}
 .mk-webtab{display:flex;align-items:center;min-width:90px;max-width:210px;gap:4px;border-radius:6px;background:rgb(var(--surface));border:1px solid rgb(var(--stroke));color:rgb(var(--muted))}
 .mk-webtab.is-active{background:rgb(var(--raised));border-color:rgb(var(--accent));color:rgb(var(--ink))}
@@ -38,7 +35,7 @@
 
 /* MangaKa primitives — logical CSS pixels, independent of display resolution.
    Override these tokens in a theme, not individual screen components. */
-:root{--mk-control-height:40px;--mk-control-radius:8px;--mk-control-font:13px;--mk-gap:12px;--mk-cover-ratio:2/3;--mk-card-width:220px;--mk-grid-width:176px;--mk-fluid-width:200px}
+:root{--mk-control-height:40px;--mk-control-radius:8px;--mk-control-font:13px;--mk-gap:12px;--mk-cover-ratio:2/3;--mk-card-width:176px;--mk-grid-width:152px;--mk-fluid-width:164px}
 .btn,.icon-btn,.field{min-height:var(--mk-control-height);font-size:var(--mk-control-font);border-radius:var(--mk-control-radius)}
 .icon-btn{min-width:var(--mk-control-height);width:var(--mk-control-height);flex-shrink:0}
 .mk-collection{gap:var(--mk-gap);justify-content:start;align-items:stretch}
@@ -68,7 +65,6 @@
 .embedded-toolbar{gap:6px;flex-wrap:wrap}
 .embedded-toolbar #embedded-url{min-width:180px}
 @media(max-width:650px){
- .mk-collection.mk-cards,.mk-collection.mk-grid,.mk-collection.mk-fluid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),min(100%,176px)))}
  .mk-title-data{padding:10px}
 }
 
@@ -101,3 +97,13 @@
 .mk-chapter-position{font-size:.75rem;color:rgb(var(--muted));font-variant-numeric:tabular-nums}
 .mk-new-tag{display:inline-block;margin-inline-start:.5rem;border-radius:9999px;background:#147d62;color:#fff;font-size:.65rem;padding:.1rem .45rem;font-weight:600}
 @media(max-width:600px){.mk-chapter-nav-wrap{flex-basis:100%;justify-content:flex-end}.mk-chapter-nav{border:0;padding-inline-start:0}}
+
+/* Persistent state is distinct from primary action / hover feedback. */
+:root{--mk-active-color:var(--accent);--mk-active-bg:rgb(var(--accent)/.14)}
+.btn.mk-state-active,.icon-btn.mk-state-active,.btn[aria-pressed="true"],.icon-btn[aria-pressed="true"]{color:rgb(var(--mk-active-color));background:var(--mk-active-bg);border-color:rgb(var(--mk-active-color)/.65)}
+.mk-state-active svg,.icon-btn[aria-pressed="true"] svg{stroke:currentColor}
+.mk-actions .btn,.mk-actions .icon-btn{min-width:0}
+.mk-actions .btn span{overflow-wrap:anywhere}
+.mk-title-data{padding:10px}
+.mk-coverage{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-color:rgb(var(--accent)/.35)}
+.mk-coverage .btn{flex-shrink:0}

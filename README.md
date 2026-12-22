@@ -1,11 +1,11 @@
-# MangaKa Reader 2.4.0-beta.1
+# MangaKa Reader 2.4.0-beta.2
 
 ![Beta](https://img.shields.io/badge/status-beta-orange)
 ![License](https://img.shields.io/badge/original_code-MIT-blue)
 
 **A single, local-first manga reader with Offline and Online workspaces.**
 
-> **Desktop: 2.4.0-beta.1 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
+> **Desktop: 2.4.0-beta.2 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
 > Android runtime validation is ongoing.
 
 ## Screenshots
@@ -37,6 +37,13 @@ run `Update-MangaKa-Desktop.bat`. This fast-forwards the local branch from
 removes the private manga library. If the update reports a conflict, resolve
 it before rebuilding. On its first use, run `git pull --ff-only origin main`
 to download this launcher.
+
+## What's new in 2.4.0-beta.2
+
+- Reconcile website actions by actual card, eliminating duplicate controls for nested cover/title links while preserving separate occurrences.
+- Compact shared portrait layouts (176px Cards, 152px Grid, 164px Fluid; 2:3 covers) for Popular titles, Find titles, saved series and offline collections.
+- Persistent theme-accent highlight and checkmark for saved titles, with active bookmark states.
+- Advisory language-aware chapter numbering gap warnings, automatic comparison of up to three matching enabled saved titles and optional website searches. Search results do not guarantee complete releases; nothing is replaced, removed or downloaded automatically.
 
 ## What's new in 2.4.0-beta.1
 

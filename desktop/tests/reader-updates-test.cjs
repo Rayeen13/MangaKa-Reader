@@ -3,7 +3,7 @@ const src=fs.readFileSync(path.join(__dirname,"../desktop-ui.js"),"utf8");
 const code=src.slice(src.indexOf("function desktopReleaseId("));
 const test=new Function("assert",`
  let settings={},savedSources=[],onlineBusy=false,reader=null,workspaceMode="offline",embedOpen=false,onlineListing=null,selectedType="manga",selectedLanguage="all",onlineTab="saved",dialog={open:false};
- const window={MangaKaDesktop:{connector:{}}},saveOnline=()=>{},saveSettings=()=>{},updateReaderStatus=()=>{},say=()=>{};
+ let enabledSources=["other.example.org"];const sourceDomain=s=>new URL(s).hostname,onlineView=()=>{};const window={MangaKaDesktop:{connector:{}}},saveOnline=()=>{},saveSettings=()=>{},updateReaderStatus=()=>{},say=()=>{};
  let requests=0,downloads=[],listing;
  const api=async (name,data)=>{assert.equal(name,"list");requests++;return listing};
  const desktopCacheOnlineChapterRaw=async (r,l,t)=>downloads.push([r.number,t]);
@@ -21,6 +21,20 @@ const test=new Function("assert",`
   listing.chapters.push(row(4));await desktopCheckUpdates(url);
   assert.deepEqual(downloads,[["3","manhua"],["4","manhua"]]);assert.ok(savedSources[0].updates.pending.includes(desktopReleaseId(row(6,"ja"))));
   assert.equal(savedSources[1].updates,undefined);assert.equal(desktopNextPolicy("manga"),"ask");desktopSaveNextPolicy("manhua","always");assert.equal(desktopNextPolicy("manga"),"ask");assert.equal(desktopNextPolicy("manhua"),"always");
+
+  const sparse={chapters:[...Array.from({length:10},(_,i)=>row(i+1,"ar")),row(288),row(500),row(500.5),row(501,"vi"),row(500)]};
+  assert.deepEqual(desktopChapterCoverage(sparse),{language:"en",count:2,highest:500,missing:498,gaps:[[1,287],[289,499]]});
+  assert.equal(desktopChapterCoverage(sparse,"ar").missing,0);
+  assert.equal(desktopChapterCoverage({chapters:[row(1,"ja"),row(2,"ar")]}),null);
+  assert.equal(desktopChapterCoverage({chapters:[row(1),row(2),row(3.1),row(3.2)]}).missing,0);
+
+  workspaceMode="online";onlineTab="series";onlineListing={url,title:"One",chapters:sparse.chapters};
+  savedSources=[{url,title:"One"},{url:"https://other.example.org/title/one",title:"One"},{url:"https://disabled.example.org/title/one",title:"One"}];
+  listing={url:savedSources[1].url,title:"One",chapters:Array.from({length:500},(_,i)=>row(i+1))};
+  const prior=requests,comparison=desktopQueueAlternativeCheck(onlineListing,desktopChapterCoverage(onlineListing));
+  await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(requests,prior+1);assert.equal(comparison.results.length,1);assert.equal(comparison.results[0].count,500);assert.equal(downloads.length,2);
+  assert.equal(savedSources.length,3);assert.equal(comparison.checking,false);
   console.log("PASS: baseline, metadata-only refresh, New badges, read clearing, per-series opt-in language downloads and per-type next chapter policy");
  })()
 `);

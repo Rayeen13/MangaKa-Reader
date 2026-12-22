@@ -38,6 +38,7 @@ jobs:
           node tests/folder-test.cjs
           node tests/formats-test.cjs
           node ../desktop/tests/desktop-layout-smoke.cjs
+          node ../desktop/tests/guest-card-smoke.cjs
   windows-native:
     runs-on: windows-latest
     timeout-minutes: 35

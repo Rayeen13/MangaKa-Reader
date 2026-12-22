@@ -2,6 +2,14 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.4.0-beta.2 (2026-12-22) — compact cards and source actions
+
+- Deduplicate injected website card controls across nested containers and dynamic page updates.
+- Use compact, bounded portrait card sizes in all collection screens, including Popular titles.
+- Highlight saved and bookmarked state with the current theme accent.
+- Warn about significant chapter numbering gaps by language, automatically check matching enabled saved alternatives and optionally search other websites without changing the library.
+- Add browser regression coverage for nested cards, Popular titles and persistent saved states.
+
 ## 2.4.0-beta.1 (2026-12-22) — online reading and subscriptions
 
 - Ask before moving beyond a final page and remember Yes/No per comic type.

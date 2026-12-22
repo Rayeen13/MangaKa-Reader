@@ -3,10 +3,20 @@ function desktopLayoutOptions(value){return [["cards","Cards"],["list","List"],[
 function desktopLayoutClass(layout){return "mk-collection mk-"+(["cards","list","grid","fluid"].includes(layout)?layout:"grid")}
 function desktopLanguageBadges(langs){const unique=[...new Set(langs||[])];return '<span class="mk-language-row">'+unique.slice(0,6).map(l=>'<span class="mk-language" title="'+esc(langLabel(l))+'">'+esc(langLabel(l))+'</span>').join("")+(unique.length>6?'<span class="mk-language" title="'+esc(unique.slice(6).map(langLabel).join(", "))+'">+'+(unique.length-6)+'</span>':"")+'</span>'}
 function desktopLayoutPicker(id,value){return '<select class="field w-auto" id="'+id+'" aria-label="Collection layout">'+desktopLayoutOptions(value)+'</select>'}
+function desktopSaveButton(url,detail=false,title=""){
+ const saved=isSaved(url);
+ return btn(saved?"check":"plus",saved?(detail?"Saved to library":"Saved"):(detail?"Add to library":"Save"),detail?"online-save":"catalog-save","btn"+(saved?" mk-state-active":""),'data-url="'+esc(url)+'" data-title="'+esc(title)+'" data-saved="'+saved+'"'+(saved?' aria-label="Saved to library"':""));
+}
+function desktopRefreshPageBookmark(){
+ if(!reader)return;
+ const button=document.querySelector('[data-action="bookmark-page"]');if(!button)return;
+ const active=bookmarks.pages.some(p=>p.id===reader.chapter.id&&p.edition===reader.edition&&p.page===reader.page);
+ button.setAttribute("aria-pressed",String(active));button.setAttribute("title",active?"Remove page bookmark":"Bookmark current page");
+}
 function desktopCatalogCard(x){
  const coverUrl=desktopCoverUrl(x.cover);
  const badge='<span class="source-badge"><span class="source-initial">M</span><span>MangaDex</span></span>';
- return '<article class="mk-title card"><button class="mk-cover cover" data-mk-cover-url="'+esc(coverUrl||"")+'" data-action="catalog-open" data-url="'+esc(x.url)+'" aria-label="Open '+esc(x.title)+'">'+coverPlaceholder()+badge+'</button><div class="mk-title-data"><h2 class="mk-card-name font-semibold leading-snug">'+esc(x.title)+'</h2><p class="mt-1 text-xs text-muted">'+esc([x.year,x.status].filter(Boolean).join(" · "))+'</p>'+desktopLanguageBadges(x.languages)+'<p class="mk-description mt-2 line-clamp-3 text-xs text-muted">'+esc(x.description)+'</p><div class="mk-actions">'+btn("book","Chapters","catalog-open","btn btn-primary",'data-url="'+esc(x.url)+'"')+btn("plus",isSaved(x.url)?"Saved":"Save","catalog-save","btn",'data-url="'+esc(x.url)+'" data-title="'+esc(x.title)+'"')+btn("globe","","browse-link","icon-btn",'aria-label="Browse source" title="Browse source" data-url="'+esc(x.url)+'"')+'</div></div></article>';
+ return '<article class="mk-title card"><button class="mk-cover cover" data-mk-cover-url="'+esc(coverUrl||"")+'" data-action="catalog-open" data-url="'+esc(x.url)+'" aria-label="Open '+esc(x.title)+'">'+coverPlaceholder()+badge+'</button><div class="mk-title-data"><h2 class="mk-card-name font-semibold leading-snug">'+esc(x.title)+'</h2><p class="mt-1 text-xs text-muted">'+esc([x.year,x.status].filter(Boolean).join(" · "))+'</p>'+desktopLanguageBadges(x.languages)+'<p class="mk-description mt-2 line-clamp-3 text-xs text-muted">'+esc(x.description)+'</p><div class="mk-actions">'+btn("book","Chapters","catalog-open","btn btn-primary",'data-url="'+esc(x.url)+'"')+desktopSaveButton(x.url,false,x.title)+btn("globe","","browse-link","icon-btn",'aria-label="Browse source" title="Browse source" data-url="'+esc(x.url)+'"')+'</div></div></article>';
 }
 function desktopCatalogResults(d){
  const lang=settings.catalogLanguage||"all", layout=settings.catalogLayout||"cards", languages=[...new Set(d.items.flatMap(x=>x.languages||[]))].sort((a,b)=>sortByName(langLabel(a),langLabel(b))), rows=d.items.filter(x=>lang==="all"||(x.languages||[]).includes(lang));
@@ -302,3 +312,61 @@ function desktopChapterPosition(){const peers=chapterPeers(),i=peers.findIndex(c
 function desktopChapterControls(){return '<div class="mk-chapter-nav">'+btn("left","","prev-chapter","icon-btn",'aria-label="Previous chapter" title="Previous chapter"')+'<span class="mk-chapter-position" title="'+esc(reader.chapter.label)+'">'+esc(reader.chapter.label+" · "+desktopChapterPosition())+'</span>'+btn("right","","next-chapter","icon-btn",'aria-label="Next chapter" title="Next chapter"')+'</div>'}
 function desktopNextSetting(){const type=reader?.s.type||"manga";return '<div><label class="label" for="mk-next-policy">Next chapter · '+esc(PRESETS[type]?.label||type)+'</label><select id="mk-next-policy" class="field">'+option("ask","Ask when the last page ends",desktopNextPolicy(type))+option("always","Automatically open next chapter",desktopNextPolicy(type))+option("never","Stay on the last page",desktopNextPolicy(type))+'</select></div>'}
 function desktopSaveNextPolicy(type,policy){settings.nextChapterByType={...(settings.nextChapterByType||{}),[type]:policy};saveSettings();if(reader)updateReaderStatus()}
+
+// Report visible numbering gaps without assuming all numbered chapters exist.
+// A source may intentionally use unusual numbering; this is advisory only.
+function desktopChapterCoverage(listing,language="all"){
+ const rows=desktopAvailableRows(listing);
+ const langs=[...new Set(rows.map(r=>r.language||"und"))];
+ const target=language!=="all"?language:langs.includes("en")?"en":langs.length===1?langs[0]:null;
+ if(!target)return null;
+ const nums=[...new Set(rows.filter(r=>(r.language||"und")===target).map(r=>Number(r.number)).filter(n=>Number.isSafeInteger(n)&&n>=1))].sort((a,b)=>a-b);
+ if(!nums.length)return null;
+ let missing=0;const gaps=[];let prev=0;
+ for(const n of nums){if(n>prev+1){missing+=n-prev-1;gaps.push([prev+1,n-1])}prev=n}
+ return {language:target,count:nums.length,highest:nums.at(-1),missing,gaps};
+}
+const desktopAlternativeChecks=new Map();
+const desktopTitleKey=s=>String(s||"").normalize("NFKC").trim().toLowerCase();
+function desktopCoverageKey(listing,coverage){return JSON.stringify([listing.url,coverage.language,coverage.highest,coverage.count])}
+function desktopMatchingAlternatives(listing){return savedSources.filter(s=>s.url!==listing.url&&desktopTitleKey(s.title)===desktopTitleKey(listing.title)&&sourceDomain(s.url)!==sourceDomain(listing.url))}
+function desktopQueueAlternativeCheck(listing,coverage){
+ const key=desktopCoverageKey(listing,coverage);
+ const cached=desktopAlternativeChecks.get(key);if(cached&&Date.now()-cached.at<600000)return cached;
+ const state={at:Date.now(),checking:false,results:[]};
+ desktopAlternativeChecks.set(key,state);
+ if(desktopAlternativeChecks.size>50)desktopAlternativeChecks.delete(desktopAlternativeChecks.keys().next().value);
+ const matches=desktopMatchingAlternatives(listing).filter(s=>enabledSources.includes(sourceDomain(s.url))).slice(0,3);
+ if(!matches.length)return state;
+ state.checking=true;
+ setTimeout(async()=>{
+  try{
+   if(onlineBusy||workspaceMode!=="online"||onlineTab!=="series"||onlineListing?.url!==listing.url){desktopAlternativeChecks.delete(key);return}
+   for(const item of matches){
+    if(workspaceMode!=="online"||onlineTab!=="series"||onlineListing?.url!==listing.url||onlineBusy)break;
+    try{
+     const other=await api("list",{url:item.url,language:coverage.language});
+     if(desktopTitleKey(other.title)!==desktopTitleKey(listing.title))continue;
+     const found=desktopChapterCoverage(other,coverage.language);
+     if(found&&found.count>coverage.count&&found.missing<coverage.missing&&found.highest>=coverage.highest)state.results.push({url:item.url,...found});
+    }catch{}
+   }
+  }finally{state.checking=false;if(workspaceMode==="online"&&onlineTab==="series"&&onlineListing?.url===listing.url&&!onlineBusy&&!dialog.open)onlineView()}
+ },0);
+ return state;
+}
+function desktopCoverageWarning(listing){
+ const c=desktopChapterCoverage(listing,selectedLanguage==="all"?(settings.catalogLanguage||"all"):selectedLanguage);
+ if(!c||c.missing<3)return "";
+ const check=desktopQueueAlternativeCheck(listing,c);
+ const sample=c.gaps.slice(0,3).map(([a,b])=>a===b?String(a):a+"–"+b).join(", ");
+ return '<section class="mk-coverage card mb-4 p-4" role="status"><div class="min-w-0 flex-1"><strong>Possible missing chapters · '+esc(langLabel(c.language))+'</strong><p class="mt-1 text-xs text-muted">'+c.count+' numbered chapters listed through Chapter '+c.highest+'. Gaps: '+esc(sample)+(c.gaps.length>3?"…":"")+'. The source may use unusual numbering or offer additional releases in its language-specific listing.</p>'+(check.checking?'<p class="mt-1 text-xs text-muted">Checking matching saved sources…</p>':"")+check.results.map(r=>'<div class="mt-2 flex flex-wrap items-center gap-2"><span class="text-sm">'+esc(sourceDomain(r.url))+' · '+r.count+' numbered chapters, '+r.missing+' gaps through Chapter '+r.highest+'</span>'+btn("book","Compare chapters","coverage-open","btn",'data-url="'+esc(r.url)+'"')+'</div>').join("")+'</div>'+btn("search","Find alternatives","coverage-alternatives","btn")+'</section>';
+}
+function desktopAlternativeDialog(){
+ const listing=onlineListing;if(!listing)return;
+ const c=desktopChapterCoverage(listing,selectedLanguage==="all"?(settings.catalogLanguage||"all"):selectedLanguage);
+ const origin=sourceDomain(listing.url), title=listing.title;
+ const saved=desktopMatchingAlternatives(listing);
+ const sources=allSources().filter(s=>enabledSources.includes(s.domain)&&sourceDomain(s.url)!==origin).slice(0,30);
+ showDialog(dialogTitle("Find alternative editions",title)+'<div class="space-y-4 p-5"><p class="text-sm text-muted">Search for another edition, then inspect its chapter list and availability before adding it. Your existing series and downloaded files stay unchanged.</p>'+(saved.length?'<div><h3 class="mb-2 font-semibold">Matching saved titles</h3>'+saved.map(s=>'<div class="flex items-center justify-between gap-2 py-2"><span>'+esc(sourceDomain(s.url))+'</span>'+btn("book","Compare chapters","coverage-open","btn",'data-url="'+esc(s.url)+'"')+'</div>').join("")+'</div>':"")+'<div><h3 class="mb-2 font-semibold">Search websites</h3><div class="flex flex-wrap gap-2">'+btn("globe","Official or authorized editions","coverage-search","btn btn-primary",'data-title="'+esc(title)+'" data-language="'+esc(c?.language||"")+'"')+sources.map(s=>btn("globe",s.domain,"coverage-search","btn",'data-title="'+esc(title)+'" data-language="'+esc(c?.language||"")+'" data-domain="'+esc(sourceDomain(s.url))+'"')).join("")+'</div><p class="mt-2 text-xs text-muted">Web search results are not verified chapter lists. No source is removed or downloaded automatically.</p></div></div>');
+}

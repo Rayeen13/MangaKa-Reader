@@ -37,11 +37,18 @@
       u.hash=''; return u.href;
     }catch{return null}
   }
+  // MangaDex cover/title anchors may differ by optional slug or query.
+  function seriesKey(url){
+    if(!url)return null;
+    const u=new URL(url);
+    const md=/(?:^|\.)mangadex\.org$/i.test(u.hostname)&&u.pathname.match(/^\/title\/([0-9a-f-]{36})(?:\/|$)/i);
+    return md?u.origin+'/title/'+md[1].toLowerCase():url;
+  }
   function cardFor(a){
     const direct=a.closest('article,li,[data-manga-id],[data-series-id],[data-title-id],.manga-card,.manga-item,.manga-card-small,.manga-card-large,.comic-card,.series-card,.page-item-detail,.bsx,.bs');
     if(direct&&direct!==document.body&&direct.querySelector('img,[style*="background-image"]')) {
       // A whole list/grid isn't a single title card.
-      const urls=new Set([...direct.querySelectorAll('a[href]')].map(x=>seriesURL(x.href)).filter(Boolean));
+      const urls=new Set([...direct.querySelectorAll('a[href]')].map(x=>seriesKey(seriesURL(x.href))).filter(Boolean));
       if(urls.size<=1)return direct;
     }
     // On many scanlation sites the cover and the title are sibling anchors.
@@ -51,7 +58,7 @@
       if(!p.querySelector('img,[style*="background-image"]'))continue;
       const links=[...p.querySelectorAll('a[href]')];
       if(links.length>8)break;
-      const urls=new Set(links.map(x=>seriesURL(x.href)).filter(Boolean));
+      const urls=new Set(links.map(x=>seriesKey(seriesURL(x.href))).filter(Boolean));
       if(urls.size===1&&p.tagName!=='A'&&p.tagName!=='BUTTON')return p;
     }
     return a.querySelector('img,[style*="background-image"]')?a:null;
@@ -72,7 +79,7 @@
   function actionRow(url,card) {
     const host=document.createElement('mangaka-actions');
     host.dataset.mangakaTarget=url;
-    Object.assign(host.style,{display:'block',position:'relative',maxWidth:'100%',padding:'4px 0',margin:'0',zIndex:'5',clear:'both'});
+    Object.assign(host.style,{display:'block',position:'relative',maxWidth:'100%',padding:'4px 0',margin:'0',zIndex:'5',clear:'both',gridColumn:'1 / -1',minWidth:'0'});
     const shadow=host.attachShadow({mode:'closed'}), box=document.createElement('div');
     Object.assign(box.style,{display:'flex',flexWrap:'wrap',gap:'4px',fontFamily:'system-ui',fontSize:'12px',boxSizing:'border-box',width:'100%'});
     for(const [name,action] of [['Add to library','save'],['Download ▾','download']]){
@@ -87,30 +94,53 @@
     }
     shadow.append(box);return host;
   }
-  let queued=false;
+  // Keep ownership by card element, not by href alone: the same title may
+  // legitimately appear in two separate lists or in two chapter-update rows.
+  const owned=new Map();
   function inject(){
     queued=false;
     if(!document.body)return;
-    const existing=[...document.querySelectorAll('mangaka-actions')];
-    // Remove stale rows when SPA/list virtualization reuses a card.
-    for(const row of existing){
-      const holder=row.parentElement;
-      if(!holder)continue;
-      const links=[...holder.querySelectorAll('a[href]')].map(a=>seriesURL(a.href));
-      if(!links.includes(row.dataset.mangakaTarget))row.remove();
-    }
-    if(document.querySelectorAll("mangaka-actions").length>=200)return;
     const links=[...document.querySelectorAll('a[href*="/title/"],a[href*="/manga/"],a[href*="/manhwa/"],a[href*="/manhua/"],a[href*="/comic/"],a[href*="/comics/"],a[href*="/series/"],a[href*="/webtoon/"],a[href*="/book/"]')].slice(0,1500);
-    let added=0;
+    const candidates=new Map();
+    // Discover all candidates first, before writing anything into the page.
     for(const a of links){
       const url=seriesURL(a.href);if(!url)continue;
       const card=cardFor(a);if(!card)continue;
       const holder=card.tagName==='A'?card.parentElement:card;
-      if(!holder||holder.querySelector('mangaka-actions'))continue;
-      const row=actionRow(url,card);
-      if(card.tagName==='A')card.insertAdjacentElement('afterend',row);
-      else card.append(row);
-      if(++added+existing.length>=200)break;
+      if(!holder||holder===document.body)continue;
+      const key=seriesKey(url);
+      const keys=new Set([...holder.querySelectorAll('a[href]')].map(x=>seriesKey(seriesURL(x.href))).filter(Boolean));
+      if(keys.size!==1||!keys.has(key))continue;
+      if(!candidates.has(holder))candidates.set(holder,{url,key,card:holder});
+    }
+    const desired=new Map();
+    for(const [holder,item] of candidates){
+      let nested=false;
+      for(let p=holder.parentElement;p&&p!==document.body;p=p.parentElement){
+        if(candidates.get(p)?.key===item.key){nested=true;break}
+      }
+      if(!nested&&desired.size<200)desired.set(holder,item);
+    }
+    // Remove stale or duplicate controls after SPA navigation or card reuse.
+    // Existing valid rows stay mounted, preserving focus and avoiding observer loops.
+    for(const [holder,entry] of owned){
+      if(!desired.has(holder)||desired.get(holder).key!==entry.key||!holder.contains(entry.row)){
+        entry.row.remove();owned.delete(holder);
+      }
+    }
+    const validRows=new Set([...owned.values()].map(entry=>entry.row));
+    for(const row of document.querySelectorAll("mangaka-actions"))if(!validRows.has(row))row.remove();
+    for(const [holder,item] of desired){
+      const entry=owned.get(holder);
+      if(entry){entry.row.dataset.mangakaTarget=item.url;continue}
+      const row=actionRow(item.url,holder);
+      // In a horizontal cover/details layout, put the controls in the text
+      // column instead of adding another item beside the cover.
+      const style=getComputedStyle(holder);
+      const horizontal=style.display.includes('grid')||(style.display.includes('flex')&&style.flexDirection.startsWith('row'));
+      const content=horizontal&&[...holder.children].find(el=>!['A','BUTTON','IMG'].includes(el.tagName)&&!el.querySelector('img,[style*="background-image"]')&&[...el.querySelectorAll('a[href]')].some(a=>seriesKey(seriesURL(a.href))===item.key));
+      (content||holder).append(row);
+      owned.set(holder,{key:item.key,row});
     }
   }
   function schedule(){if(!queued){queued=true;setTimeout(inject,150)}}
