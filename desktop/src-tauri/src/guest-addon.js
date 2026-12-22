@@ -45,6 +45,11 @@
     return md?u.origin+'/title/'+md[1].toLowerCase():url;
   }
   function cardFor(a){
+    const slide=a.closest('.owl-item');
+    if(slide&&slide.querySelector('img,[style*="background-image"]')){
+      const keys=new Set([...slide.querySelectorAll('a[href]')].map(x=>seriesKey(seriesURL(x.href))).filter(Boolean));
+      if(keys.size===1)return slide;
+    }
     const direct=a.closest('article,li,[data-manga-id],[data-series-id],[data-title-id],.manga-card,.manga-item,.manga-card-small,.manga-card-large,.comic-card,.series-card,.page-item-detail,.bsx,.bs');
     if(direct&&direct!==document.body&&direct.querySelector('img,[style*="background-image"]')) {
       // A whole list/grid isn't a single title card.
@@ -76,15 +81,21 @@
     }
     return '';
   }
-  function actionRow(url,card) {
+  function actionRow(url,card,overlay=false) {
     const host=document.createElement('mangaka-actions');
     host.dataset.mangakaTarget=url;
     Object.assign(host.style,{display:'block',position:'relative',maxWidth:'100%',padding:'4px 0',margin:'0',zIndex:'5',clear:'both',gridColumn:'1 / -1',minWidth:'0'});
+    if(overlay){
+      // A carousel slide is a positioned element. Do not alter its height
+      // or the site's scroll geometry; keep controls above its caption.
+      Object.assign(host.style,{position:'absolute',left:'3px',right:'3px',bottom:'32px',padding:'0',zIndex:'10'});
+    }
     const shadow=host.attachShadow({mode:'closed'}), box=document.createElement('div');
     Object.assign(box.style,{display:'flex',flexWrap:'wrap',gap:'4px',fontFamily:'system-ui',fontSize:'12px',boxSizing:'border-box',width:'100%'});
     for(const [name,action] of [['Add to library','save'],['Download ▾','download']]){
-      const button=document.createElement('button');button.type='button';button.textContent=name;
+      const button=document.createElement('button');button.type='button';button.textContent=overlay?(action==='save'?'Save':'Download'):name;button.title=name;button.setAttribute('aria-label',name);
       Object.assign(button.style,{flex:'1 1 auto',border:'1px solid #5c5649',borderRadius:'5px',padding:'5px 7px',fontSize:'11px',fontWeight:'600',cursor:'pointer',color:action==='download'?'#191713':'#f0eee9',background:action==='download'?'#e1c38a':'#292931',whiteSpace:'nowrap'});
+      if(overlay)Object.assign(button.style,{fontSize:'10px',padding:'4px 3px',minWidth:'0'});
       button.addEventListener('click',event=>{
         if(!event.isTrusted)return;
         event.preventDefault();event.stopPropagation();
@@ -96,6 +107,7 @@
   }
   // Keep ownership by card element, not by href alone: the same title may
   // legitimately appear in two separate lists or in two chapter-update rows.
+  let queued=false;
   const owned=new Map();
   function inject(){
     queued=false;
@@ -114,7 +126,8 @@
       if(!candidates.has(holder))candidates.set(holder,{url,key,card:holder});
     }
     const desired=new Map();
-    for(const [holder,item] of candidates){
+    const priority=holder=>holder.matches(".owl-item.active")?0:holder.matches(".owl-item")?2:1;
+    for(const [holder,item] of [...candidates].sort(([a],[b])=>priority(a)-priority(b))){
       let nested=false;
       for(let p=holder.parentElement;p&&p!==document.body;p=p.parentElement){
         if(candidates.get(p)?.key===item.key){nested=true;break}
@@ -133,17 +146,19 @@
     for(const [holder,item] of desired){
       const entry=owned.get(holder);
       if(entry){entry.row.dataset.mangakaTarget=item.url;continue}
-      const row=actionRow(item.url,holder);
+      const slide=holder.matches('.owl-item');
+      if(slide&&getComputedStyle(holder).position==='static')continue;
+      const row=actionRow(item.url,holder,slide);
       // In a horizontal cover/details layout, put the controls in the text
       // column instead of adding another item beside the cover.
       const style=getComputedStyle(holder);
       const horizontal=style.display.includes('grid')||(style.display.includes('flex')&&style.flexDirection.startsWith('row'));
       const content=horizontal&&[...holder.children].find(el=>!['A','BUTTON','IMG'].includes(el.tagName)&&!el.querySelector('img,[style*="background-image"]')&&[...el.querySelectorAll('a[href]')].some(a=>seriesKey(seriesURL(a.href))===item.key));
-      (content||holder).append(row);
+      (slide?holder:content||holder).append(row);
       owned.set(holder,{key:item.key,row});
     }
   }
   function schedule(){if(!queued){queued=true;setTimeout(inject,150)}}
-  const start=()=>{if(!document.body)return;schedule();new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['href']});};
+  const start=()=>{if(!document.body)return;schedule();new MutationObserver(records=>{if(records.some(r=>r.type==="childList"||r.attributeName==="href"||r.target.matches?.(".owl-item")))schedule()}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["href","class"]});};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

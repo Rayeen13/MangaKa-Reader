@@ -107,3 +107,20 @@
 .mk-title-data{padding:10px}
 .mk-coverage{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-color:rgb(var(--accent)/.35)}
 .mk-coverage .btn{flex-shrink:0}
+
+.mk-shortcut-table{width:100%;border-collapse:collapse;font-size:.875rem}
+.mk-shortcut-table th,.mk-shortcut-table td{padding:.65rem .5rem;border-bottom:1px solid rgb(var(--stroke));text-align:left;vertical-align:top}
+.mk-shortcut-table thead th{color:rgb(var(--muted));font-size:.75rem}
+.mk-shortcut-table kbd{font-family:inherit;font-size:.8rem;padding:.15rem .3rem;border:1px solid rgb(var(--stroke));border-radius:.3rem;background:rgb(var(--raised))}
+@media print{
+ body:has(#dialog[open] #mk-shortcuts){background:#fff!important;color:#000!important;overflow:visible!important;height:auto!important}
+ body:has(#dialog[open] #mk-shortcuts)>:not(#dialog){display:none!important}
+ body:has(#dialog[open] #mk-shortcuts) #dialog{position:static!important;inset:auto!important;width:100%!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important;color:#000!important;border:0!important;box-shadow:none!important}
+ body:has(#dialog[open] #mk-shortcuts) #dialog::backdrop{display:none!important;background:transparent!important}
+ #mk-shortcuts{padding:0!important;color:#000!important;background:#fff!important}
+ #mk-shortcuts .text-muted,#mk-shortcuts thead th{color:#444!important}
+ #mk-shortcuts .mk-shortcut-table th,#mk-shortcuts .mk-shortcut-table td{border-color:#ccc!important}
+ #mk-shortcuts kbd{border-color:#aaa!important;background:#fff!important;color:#000!important}
+ #mk-shortcuts .mk-shortcut-actions{display:none!important}
+ #mk-shortcuts tr{break-inside:avoid}
+}

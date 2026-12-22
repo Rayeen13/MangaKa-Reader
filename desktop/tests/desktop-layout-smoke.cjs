@@ -49,6 +49,16 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await page.mouse.move(2,2);await page.locator('#mk-card-tooltip').waitFor({state:'detached'});
  await longName.locator('..').focus();await page.locator('#mk-card-tooltip').waitFor();await page.keyboard.press('Escape');await page.locator('#mk-card-tooltip').waitFor({state:'detached'});
 
+ // A print-only keyboard reference, with no art or library in the PDF.
+ await page.evaluate(()=>{window.print=()=>window.__shortcutPrinted=true;desktopShowShortcuts()});
+ await page.locator('#mk-shortcuts').waitFor();
+ await page.locator('[data-action="shortcut-print"]').click();
+ await page.waitForFunction(()=>window.__shortcutPrinted===true);
+ await page.emulateMedia({media:'print'});
+ const printLayout=await page.evaluate(()=>({app:getComputedStyle(document.querySelector('#app')).display,sheet:getComputedStyle(document.querySelector('#mk-shortcuts')).display,actions:getComputedStyle(document.querySelector('.mk-shortcut-actions')).display}));
+ assert.equal(printLayout.app,'none');assert.notEqual(printLayout.sheet,'none');assert.equal(printLayout.actions,'none');
+ const pdf=await page.pdf({format:'A4'});assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+ await page.emulateMedia({media:'screen'});await page.evaluate(()=>closeDialog());
  await click('mode-online');await click('online-catalog');
  await page.locator('#catalog-search').fill('test');await page.locator('#catalog-form button[type=submit]').click();
  await page.waitForFunction(()=>document.querySelectorAll('.mk-catalog-art').length===2);

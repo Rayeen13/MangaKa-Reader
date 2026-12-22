@@ -40,8 +40,23 @@ function desktopStorageDialog(){
  showDialog(dialogTitle("Storage & offline","Native desktop library")+'<div class="space-y-4 p-5"><div class="card p-4"><div class="text-xs text-muted">Manga stored</div><div class="text-2xl font-semibold">'+humanSize(bytes)+'</div><div class="text-xs text-muted">'+seriesList.length+' series · '+chapterList.length+' chapters</div></div><div class="text-sm"><p>Library folder</p><p class="mt-1 break-all text-muted">'+esc(nativeLibraryPath||"Unavailable")+'</p></div><p class="text-xs text-muted">Pages are stored directly on disk. Back up the whole mangas folder before moving or reinstalling.</p>'+btn("folder","Open mangas folder","native-reveal","btn btn-primary w-full")+'</div>');
 }
 function desktopReaderMenu(r){
- return '<div class="grid grid-cols-2 gap-3"><div><label class="label" for="menu-language">Language</label><select id="menu-language" class="field">'+langOptions(r.chapter.language,r.online?desktopReaderLanguages():getLanguages(r.s.id))+'</select></div><div><label class="label" for="menu-mode">Reading mode</label><select id="menu-mode" class="field">'+option("single","Single page",r.mode)+option("spread","Double page",r.mode)+option("scroll","Vertical",r.mode)+option("webtoon","Webtoon",r.mode)+'</select><p id="menu-mode-hint" class="mt-1 text-xs text-muted">'+esc(desktopModeHint(r.mode))+'</p></div><div><label class="label" for="menu-chapter">Chapter</label><select id="menu-chapter" class="field">'+chapterPeers().map(c=>option(c.id,c.label,r.chapter.id)).join("")+'</select></div><div><label class="label" for="menu-edition">Edition</label><select id="menu-edition" class="field">'+Object.keys(r.chapter.editions).map(e=>option(e,e==="color"?"Color":"Original",r.edition)).join("")+'</select></div><div><label class="label" for="menu-page">Go to page</label><input class="field" id="menu-page" type="number" min="1" max="'+readCount()+'" value="'+(r.page+1)+'"></div></div>';
+ return btn("list","Keyboard shortcuts","reader-shortcuts","btn w-full")+'<div class="grid grid-cols-2 gap-3"><div><label class="label" for="menu-language">Language</label><select id="menu-language" class="field">'+langOptions(r.chapter.language,r.online?desktopReaderLanguages():getLanguages(r.s.id))+'</select></div><div><label class="label" for="menu-mode">Reading mode</label><select id="menu-mode" class="field">'+option("single","Single page",r.mode)+option("spread","Double page",r.mode)+option("scroll","Vertical",r.mode)+option("webtoon","Webtoon",r.mode)+'</select><p id="menu-mode-hint" class="mt-1 text-xs text-muted">'+esc(desktopModeHint(r.mode))+'</p></div><div><label class="label" for="menu-chapter">Chapter</label><select id="menu-chapter" class="field">'+chapterPeers().map(c=>option(c.id,c.label,r.chapter.id)).join("")+'</select></div><div><label class="label" for="menu-edition">Edition</label><select id="menu-edition" class="field">'+Object.keys(r.chapter.editions).map(e=>option(e,e==="color"?"Color":"Original",r.edition)).join("")+'</select></div><div><label class="label" for="menu-page">Go to page</label><input class="field" id="menu-page" type="number" min="1" max="'+readCount()+'" value="'+(r.page+1)+'"></div></div>';
 }
+function desktopShortcutSheet(){
+ const rows=[
+  ["Escape","Close reader (an open dialog closes first)"],
+  ["← / → · A / D","Page backward / forward according to LTR or RTL"],
+  ["↑ / ↓ · W / S","Scroll up / down"],
+  ["Space / Shift + Space","Scroll down / up one screen"],
+  ["Home / T · End / B","First / last page"],
+  ["J / L","Previous / next chapter"],
+  ["F","Toggle fullscreen"],
+  ["U","Toggle light / dark when the current theme has a paired variant"],
+  ["Backspace / Alt + ←","Go back one screen"]
+ ];
+ return '<section id="mk-shortcuts" class="p-5"><h2 class="text-xl font-semibold">MangaKa Reader — Keyboard shortcuts</h2><p class="mt-2 mb-4 text-sm text-muted">Vertical and Webtoon modes accept W and A only from WASD. The original arrow keys remain available in every mode.</p><table class="mk-shortcut-table"><thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead><tbody>'+rows.map(([key,action])=>'<tr><th scope="row"><kbd>'+esc(key)+'</kbd></th><td>'+esc(action)+'</td></tr>').join("")+'</tbody></table><div class="mk-shortcut-actions flex flex-wrap gap-2 mt-5">'+btn("arrow","Back to menu","shortcut-back","btn")+btn("download","Print / Save as PDF","shortcut-print","btn btn-primary")+'</div></section>';
+}
+function desktopShowShortcuts(){showDialog(desktopShortcutSheet())}
 function bindDesktopReaderMenu(){
  $("#menu-language").onchange=e=>{closeDialog();switchLanguage(e.target.value)};
  $("#menu-mode").onchange=e=>{reader.mode=e.target.value;$("#menu-mode-hint").textContent=desktopModeHint(reader.mode);reader.s.mode=reader.mode;desktopReaderSeriesWrite().catch(e=>say(e.message));renderReader()};

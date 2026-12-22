@@ -2,6 +2,13 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.4.0-beta.3 (2026-12-22) — reader shortcuts and custom-source cards
+
+- Escape closes the reader using application navigation; add mode-aware WASD, T/B, J/L Space/Shift+Space and paired-theme U; add a printable keyboard reference to the reader Menu.
+- Initialize the guest card scheduler and add layout-safe overlays for positioned carousel tiles.
+- Document the series-page toolbar fallback and custom downloader compatibility.
+- Extend regression fixtures for carousel clipping, keyboard navigation and native Escape.
+
 ## 2.4.0-beta.2 (2026-12-22) — compact cards and source actions
 
 - Deduplicate injected website card controls across nested containers and dynamic page updates.

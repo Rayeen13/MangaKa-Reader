@@ -8,6 +8,7 @@ window.addEventListener("load", async()=>{
  const q=s=>document.querySelector(s),visible=e=>e&&e.getClientRects().length>0;
  const button=a=>[...document.querySelectorAll('[data-action="'+a+'"]')].find(visible);
  const click=a=>{const b=button(a);if(!b)throw Error("Missing action "+a);b.click()};
+ const key=key=>window.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true,cancelable:true}));
  const check=(condition,label)=>{if(!condition)throw Error(label)};
  const select=(id,value)=>{const el=q(id);check(el,"Missing select "+id);el.value=value;el.dispatchEvent(new Event("change",{bubbles:true}))};
  const heading=t=>[...document.querySelectorAll("h1")].some(e=>e.textContent.trim()===t);
@@ -92,7 +93,7 @@ window.addEventListener("load", async()=>{
   check(newRow.textContent.includes("Chapter 5"),"Wrong chapter marked new");
   newRow.querySelector('[data-action="online-read"]').click();await decodedPage("online-only new chapter");
   check((await library.status()).chapters===2,"Online reading must not persist chapter pages");
-  click("desktop-back");await until(()=>heading("MangaKa QA Fixture")&&!q(".mk-new-tag"),"New badge removed after reading");
+  key("Escape");await until(()=>heading("MangaKa QA Fixture")&&!q(".mk-new-tag"),"New badge removed after reading");
   results.push("Online subscription refresh, New badge, online-only read without disk cache");
   click("mode-offline");
   await until(()=>[...document.querySelectorAll("[data-series]")].some(visible),"offline series card");
@@ -177,6 +178,11 @@ window.addEventListener("load", async()=>{
   q('.restore-ui [data-action="immersive"]').click();await until(()=>visible(direction("ltr")),"Reader controls restored");
   click("reader-settings");await until(()=>q("dialog[open] #mk-next-policy"),"next chapter policy");
   check(q("#mk-next-policy").value==="ask","New comic type must ask by default");
+  click("reader-shortcuts");await until(()=>q("dialog[open] #mk-shortcuts"),"keyboard reference modal");
+  check(q("#mk-shortcuts").textContent.includes("Shift + Space"),"Shortcut reference contains reverse scroll");
+  check(button("shortcut-print"),"Print shortcut reference available");
+  click("shortcut-back");await until(()=>q("dialog[open] #mk-next-policy"),"return to reader menu");
+
   select("#menu-mode","single");await until(()=>q("#reader-mode")?.value==="single","single page mode");
   click("close-dialog");await until(()=>!q("dialog[open]"),"reader settings closed");
   check(button("prev-chapter").disabled&&!button("next-chapter").disabled,"Chapter navigation at first chapter");
@@ -190,7 +196,7 @@ window.addEventListener("load", async()=>{
   check(button("next-chapter").disabled&&!button("prev-chapter").disabled,"Chapter navigation at final chapter");
   await until(async()=>(await library.stateGet("preferences"))?.nextChapterByType?.manga==="always","per-type policy persisted");
   await decodedPage("next chapter decoded",{edition:"original",rgb:[105,141,119]});
-  click("desktop-back");await until(()=>heading("QA Local Import"),"back after auto advance");
+  key("Escape");await until(()=>heading("QA Local Import"),"Escape closes local reader after auto advance");
   results.push("Native colored CBZ merge, original preservation, reader edition and direction pills, immersive controls and auto next chapter");
   click("edit-series");await until(()=>q("#edit-title"),"edit series dialog");q("#edit-title").value="QA Renamed";q("#series-edit button[type=submit]").click();
   await until(()=>heading("QA Renamed"),"rename");

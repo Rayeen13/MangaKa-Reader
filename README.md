@@ -1,11 +1,11 @@
-# MangaKa Reader 2.4.0-beta.2
+# MangaKa Reader 2.4.0-beta.3
 
 ![Beta](https://img.shields.io/badge/status-beta-orange)
 ![License](https://img.shields.io/badge/original_code-MIT-blue)
 
 **A single, local-first manga reader with Offline and Online workspaces.**
 
-> **Desktop: 2.4.0-beta.2 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
+> **Desktop: 2.4.0-beta.3 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
 > Android runtime validation is ongoing.
 
 ## Screenshots
@@ -37,6 +37,12 @@ run `Update-MangaKa-Desktop.bat`. This fast-forwards the local branch from
 removes the private manga library. If the update reports a conflict, resolve
 it before rebuilding. On its first use, run `git pull --ff-only origin main`
 to download this launcher.
+
+## What's new in 2.4.0-beta.3
+
+- Exit the desktop reader with Escape; dialogs retain their normal Escape behavior.
+- Reader shortcuts: W/A/S/D mirror arrows (only W/A in Vertical and Webtoon modes), T/B first/last page, J/L previous/next chapter, Space/Shift+Space scroll down/up, U switches a paired light/dark theme. RTL page direction is respected. Open Menu → Keyboard shortcuts → Print / Save as PDF for a print-only reference.
+- Fix card injection scheduling and use an in-card overlay for positioned Owl Carousel slides without modifying slide dimensions. If a card has no controls, open its series page and use the browser toolbar. Custom sources are not automatically compatible with the downloader.
 
 ## What's new in 2.4.0-beta.2
 

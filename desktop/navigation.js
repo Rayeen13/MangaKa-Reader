@@ -53,8 +53,43 @@ function desktopBack(){
  }finally{desktopNavRestoring=false}
  requestAnimationFrame(()=>window.scrollTo({top:target.scroll||0,behavior:"instant"}));return true;
 }
+// Only explicitly paired themes are toggled; never replace a custom
+// palette with an unrelated color scheme.
+const desktopThemePairs={dark:"light",light:"dark"};
+function desktopToggleTheme(){
+ const next=desktopThemePairs[settings.theme];
+ if(!next){const opposite=getComputedStyle(document.documentElement).colorScheme==="light"?"dark":"light";say("Current theme doesn’t have a "+opposite+" variation.");return false}
+ settings.theme=next;saveSettings();return true;
+}
+// Desktop reader shortcuts share the same logical actions as the existing
+// arrow / Home / End controls. Keep form fields and native dropdowns usable.
+function desktopReaderKey(e){
+ if(!reader||dialog.open||e.ctrlKey||e.metaKey||e.altKey)return false;
+ if(e.key===" "||e.key==="Spacebar"){
+  // Preserve Space activation for keyboard-focused buttons.
+  if(document.activeElement?.matches?.('button:focus-visible,[role="button"]:focus-visible'))return false;
+  window.scrollBy({top:(e.shiftKey?-1:1)*Math.max(40,window.innerHeight*.9),behavior:"auto"});return true;
+ }
+ if(e.shiftKey)return false;
+ const key=e.key.toLowerCase(),long=["scroll","webtoon"].includes(reader.mode);
+ if(key==="escape"){
+  if(e.repeat)return true;
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  desktopBack();return true;
+ }
+ if(key==="j"||key==="l"){const delta=key==="j"?-1:1;if(!e.repeat&&desktopHasChapter(delta))switchChapter(delta);return true}
+ if(key==="t"||key==="b"){goPage(key==="t"?0:readCount()-1);return true}
+ if(!["w","a","s","d"].includes(key))return false;
+ if(long&&(key==="s"||key==="d"))return false;
+ if(key==="a"||key==="d"){stepPage((reader.dir==="rtl"?key==="a":key==="d")?1:-1)}
+ else window.scrollBy({top:key==="w"?-40:40,behavior:"auto"});
+ return true;
+}
 window.addEventListener("keydown",e=>{
- if(e.defaultPrevented||e.isComposing||e.repeat||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
+ if(e.defaultPrevented||e.isComposing||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
+ if(!dialog.open&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==="u"){if(!e.repeat)desktopToggleTheme();e.preventDefault();e.stopImmediatePropagation();return}
+ if(desktopReaderKey(e)){e.preventDefault();e.stopImmediatePropagation();return}
+ if(e.repeat)return;
  if(e.key==="Backspace"||(e.altKey&&e.key==="ArrowLeft")||e.key==="BrowserBack"){
   e.preventDefault();e.stopImmediatePropagation();desktopBack();
  }
