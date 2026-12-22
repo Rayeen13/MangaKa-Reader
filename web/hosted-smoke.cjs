@@ -59,6 +59,9 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.locator("#mk-motion-reduce").check();
   await page.waitForFunction(()=>document.querySelector("dialog[open]")?.dataset.mkLens==="true");
   const opticalStyle=await page.locator("dialog[open]").evaluate(el=>({computed:getComputedStyle(el).backdropFilter,inline:el.style.backdropFilter,map:el.style.getPropertyValue("--mk-glass-lens"),engine:document.documentElement.dataset.glassEngine}));assert.match(opticalStyle.computed,/url\(/,JSON.stringify(opticalStyle));
+  const bevel=page.locator("#mk-glass-depth");await bevel.focus();await bevel.press("ArrowRight");
+  assert.equal(await bevel.inputValue(),"17");
+  assert.equal(await page.locator("#mk-glass-depth-value").innerText(),"17px");
   await page.locator("#theme").selectOption("sakura");
   await page.locator("#mk-glass-enabled").check();
   assert.equal(await page.locator("html").getAttribute("data-glass"),"on");

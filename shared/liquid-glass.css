@@ -60,3 +60,7 @@
  :root[data-glass=on] .btn-primary{background-color:rgb(var(--accent))}
  :root[data-glass=on] #app{background-image:none!important}
 }
+
+/* Visible optical test surface in the settings menu, independent of selected artwork. */
+.mk-glass-preview-stage{padding:16px 22px;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(125deg,transparent 0 22px,rgb(var(--accent)/.35) 22px 24px,transparent 24px 42px),radial-gradient(ellipse at 14% 20%,rgb(var(--accent)/.75),transparent 62%),linear-gradient(135deg,rgb(var(--raised)),rgb(var(--canvas)))}
+.mk-glass-preview-stage .mk-glass-preview{margin:0;min-height:86px;background-image:none;border-radius:22px}

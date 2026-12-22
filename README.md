@@ -97,6 +97,6 @@ See [Contributing](CONTRIBUTING.md) and the [Changelog](CHANGELOG.md).
 
 ### Liquid Glass material
 
-An optional material layer for every palette, independently of theme artwork. The original implementation uses a rounded-rectangle displacement map for Chromium refraction, with configurable tint, frost and refraction. Browsers without SVG backdrop refraction use a frosted fallback; reduced-transparency preferences disable the material effects. Comic pixels and native guest sites are excluded.
+An optional material layer for every palette, independently of theme artwork. The original implementation uses a rounded-rectangle displacement map for Chromium refraction, with configurable tint, frost, refraction and bezel depth. Browsers without SVG backdrop refraction use a frosted fallback; reduced-transparency preferences disable the material effects. Comic pixels and native guest sites are excluded.
 
-Technique references: [Hire Digital's generator](https://hiredigital.com/tools/liquid-glass-css-generator), [Aether CSS](https://aethercss.lovable.app/), and [Liquid Glass Design's CSS/SVG explanation](https://liquidglassdesign.com/blog/liquid-glass-css-svg). No third-party generator code or images are bundled.
+Technique references: [Hire Digital's generator](https://hiredigital.com/tools/liquid-glass-css-generator), [Aether CSS](https://aethercss.lovable.app/), [nikdelvin/liquid-glass](https://github.com/nikdelvin/liquid-glass), and [Liquid Glass Design's CSS/SVG explanation](https://liquidglassdesign.com/blog/liquid-glass-css-svg). No third-party generator code or images are bundled.
