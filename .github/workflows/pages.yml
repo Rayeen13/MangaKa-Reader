@@ -1,0 +1,52 @@
+name: Hosted MangaKa PWA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mangaka-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare an allowlisted public site
+        run: node web/prepare-pages.cjs
+      - name: Install test dependencies
+        working-directory: source-project
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Test hosted reader and capture real screenshots
+        run: |
+          node web/hosted-smoke.cjs
+          cp web/gallery.html .pages-dist/gallery.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hosted-reader-screenshots
+          path: .pages-dist/screenshots/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: .pages-dist/
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
+        id: deployment

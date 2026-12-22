@@ -2,6 +2,14 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.5.0-beta.3 (2026-12-22) — public demo and distribution
+
+- Generate an allowlisted hosted offline PWA, reusing 22 theme palettes and original artwork. Optional local sample library; no connector or remote content.
+- Exercise the hosted subpath, file import summary, populated library, reader modes, offline reload and artwork in Chromium; capture a screenshot gallery during CI.
+- Fix tiny file sizes in hosted and native import summaries; show bytes or explicit unavailable metadata.
+- Stage a QA-tested Windows x64 artifact with extension licenses and SHA-256; build and launch-test a Linux x86_64 portable archive for the prerelease. Maintainer supplies release Windows x86/x64 packages.
+- Replace the long README with focused quick-start and guide links; detailed notes in [release history](docs/RELEASE-HISTORY.md). Pages requires a one-time owner setting.
+
 ## 2.5.0-beta.2 (2026-12-22) — optional theme artwork
 
 - Add eleven original offline SVG ornament families and three independent artwork modes.

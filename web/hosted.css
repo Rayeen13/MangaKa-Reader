@@ -1,0 +1,5 @@
+/* Hosted edition has no local/native connector. */
+.workspace-switch [data-action="mode-online"]{display:none!important}
+.workspace-switch [data-action="mode-offline"]{width:100%}
+.mk-hosted-notice{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:rgb(var(--muted));border:1px solid rgb(var(--stroke));background:rgb(var(--surface));padding:10px 12px;border-radius:10px;margin-bottom:20px}
+.mk-hosted-notice a{color:rgb(var(--accent));text-decoration:underline;margin-left:auto}

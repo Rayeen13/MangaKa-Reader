@@ -1,0 +1,31 @@
+const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
+const root=path.resolve(__dirname,".."),out=path.join(root,".pages-dist");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8").replace(/\r\n/g,"\n");
+let html=read("index.html");
+function rep(before,after){const i=html.indexOf(before);if(i<0||html.indexOf(before,i+before.length)>=0)throw Error("Hosted adapter anchor missing/nonunique: "+before.slice(0,80));html=html.slice(0,i)+after+html.slice(i+before.length)}
+// Keep the original local browser build intact, with an explicitly offline hosted variant.
+const themeLine=read("desktop/desktop-patches.cjs").split("\n").find(l=>l.includes("const THEMES={dark:"));
+const names=themeLine.match(/'const THEMES=\{[^']*\};'/g);rep(names[0].slice(1,-1),names[1].slice(1,-1));
+rep("function libraryView(){",read("desktop/theme-art.js")+"\n"+read("web/sample.js")+"\nfunction libraryView(){");
+rep("document.documentElement.dataset.theme=settings.theme;","document.documentElement.dataset.theme=settings.theme;desktopApplyArt();");
+rep('const humanSize=n=>!Number.isFinite(n)?"Unknown":n<1024*1024?(n/1024).toFixed(0)+" KB":n<1024**3?(n/1024**2).toFixed(1)+" MB":(n/1024**3).toFixed(2)+" GB";',read("web/file-size.js").trim());
+rep('dialogFiles.length?dialogFiles.length+" selected · "+humanSize(dialogFiles.reduce((a,f)=>a+f.size,0)):"No files selected"','fileSelectionSummary(dialogFiles)');
+rep('textContent=dialogFiles.length+" selected · "+humanSize(dialogFiles.reduce((a,f)=>a+f.size,0))','textContent=fileSelectionSummary(dialogFiles)');
+rep('btn("folder","Import folder","folder","btn")','btn("folder","Import folder","folder","btn")+btn("book","Try sample library","sample-library","btn")');
+rep('case"import":importDialog();break;','case"sample-library":await loadSampleLibrary();break;case"import":importDialog();break;');
+rep("'+storageBanner()+'<div class=\"mb-8", "'+storageBanner()+'<div class=\"mk-hosted-notice\">Hosted offline edition · Files stay on this device. <a href=\"https://github.com/Rayeen13/MangaKa-Reader/releases\">Desktop downloads</a></div><div class=\"mb-8");
+rep('function enterOnline(tab="sources"){','function enterOnline(tab="sources"){say("Online sources require the desktop or local connector.");return;');
+rep('(!readerOnly?\'<div><label class="label" for="theme">Theme</label><select id="theme" class="field">\'+Object.entries(THEMES).map(([k,v])=>option(k,v,settings.theme)).join("")+\'</select></div>\':"")','(\'<div><label class="label" for="theme">Theme</label><select id="theme" class="field">\'+Object.entries(THEMES).map(([k,v])=>option(k,v,settings.theme)).join("")+\'</select></div>\'+desktopArtPicker("mk-web-art",settings.theme,settings.themeArt))');
+rep('if($("#theme"))$("#theme").onchange=e=>{settings.theme=e.target.value;saveSettings()};','const bindArt=()=>desktopBindArt("mk-web-art",settings.theme,mode=>{settings.themeArt=mode;saveSettings()});bindArt();if($("#theme"))$("#theme").onchange=e=>{settings.theme=e.target.value;saveSettings();bindArt()};');
+rep('</head>','<link rel="stylesheet" href="./theme-art.css">\n</head>');
+fs.mkdirSync(out,{recursive:true});
+fs.writeFileSync(path.join(out,"index.html"),html);
+const css=["desktop/theme-variants.css","desktop/theme-art.css","web/hosted.css"].map(read).join("\n");fs.writeFileSync(path.join(out,"theme-art.css"),css);
+fs.cpSync(path.join(root,"desktop/theme-art"),path.join(out,"theme-art"),{recursive:true});
+fs.cpSync(path.join(root,"icons"),path.join(out,"icons"),{recursive:true});
+for(const f of ["manifest.webmanifest","LICENSE","JSZip-LICENSE.txt","PDFjs-LICENSE.txt","libarchive-LICENSE.txt","Tailwind-LICENSE.txt","THIRD_PARTY_NOTICES.md"])fs.copyFileSync(path.join(root,f),path.join(out,f));
+const assets=["./","./index.html","./manifest.webmanifest","./theme-art.css",...fs.readdirSync(path.join(out,"icons")).map(f=>"./icons/"+f),...fs.readdirSync(path.join(out,"theme-art")).map(f=>"./theme-art/"+f)];
+const version=crypto.createHash("sha256").update(html+css+JSON.stringify(assets)+assets.filter(a=>a.startsWith("./theme-art/")).map(a=>fs.readFileSync(path.join(out,a))).join("")).digest("hex").slice(0,12);
+fs.writeFileSync(path.join(out,"sw.js"),read("web/sw.js").replace("__VERSION__",version).replace("/*ASSETS*/",JSON.stringify(assets)));
+fs.writeFileSync(path.join(out,".nojekyll"),"");
+console.log("Hosted offline PWA generated:",version);

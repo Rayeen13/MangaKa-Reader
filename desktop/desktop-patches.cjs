@@ -221,4 +221,8 @@ module.exports=function apply(html,replaceOne,readText){
  rep(`Object.entries(THEMES).map(([k,v])=>option(k,v,settings.theme)).join("")+'</select></div>')`,`Object.entries(THEMES).map(([k,v])=>option(k,v,settings.theme)).join("")+'</select></div>'+desktopArtPicker("mk-settings-art",settings.theme,settings.themeArt))`);
  rep('if($("#theme"))$("#theme").onchange=e=>{settings.theme=e.target.value;saveSettings()};','const bindArt=()=>desktopBindArt("mk-settings-art",settings.theme,mode=>{settings.themeArt=mode;saveSettings()});bindArt();if($("#theme"))$("#theme").onchange=e=>{settings.theme=e.target.value;saveSettings();bindArt()};');
 
+ rep('const humanSize=n=>!Number.isFinite(n)?"Unknown":n<1024*1024?(n/1024).toFixed(0)+" KB":n<1024**3?(n/1024**2).toFixed(1)+" MB":(n/1024**3).toFixed(2)+" GB";',readText(path.join(__dirname,'../web/file-size.js')).trim());
+ rep('dialogFiles.length?dialogFiles.length+" selected · "+humanSize(dialogFiles.reduce((a,f)=>a+f.size,0)):"No files selected"','fileSelectionSummary(dialogFiles)');
+ rep('textContent=dialogFiles.length+" selected · "+humanSize(dialogFiles.reduce((a,f)=>a+f.size,0))','textContent=fileSelectionSummary(dialogFiles)');
+
 };
