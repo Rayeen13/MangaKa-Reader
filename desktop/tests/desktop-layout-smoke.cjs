@@ -117,8 +117,8 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  const opticalStyle=await page.locator("dialog[open]").evaluate(el=>({computed:getComputedStyle(el).backdropFilter,inline:el.style.backdropFilter,map:el.style.getPropertyValue("--mk-glass-lens"),engine:document.documentElement.dataset.glassEngine}));assert.match(opticalStyle.computed,/url\(/,JSON.stringify(opticalStyle));
  await page.waitForFunction(()=>document.querySelector('dialog[open] #theme')?.hasAttribute('data-mk-lens'));
  assert.match(await page.locator('#theme').evaluate(el=>getComputedStyle(el).backdropFilter),/url\(/);
- await page.locator('#mk-glass-depth').fill('30');
- await page.locator('#mk-glass-tint').fill('70');
+ await page.locator('#mk-glass-depth').press('End');
+ await page.locator('#mk-glass-tint').press('End');
  await page.locator('#mk-glass-reset').click();
  assert.equal(await page.locator('#mk-glass-depth').inputValue(),'16');
  assert.equal(await page.locator('#mk-glass-tint').inputValue(),'26');

@@ -84,10 +84,10 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.evaluate(()=>{
    const fixture=document.createElement("div");fixture.id="mk-optics-fixture";
    fixture.style.cssText="position:fixed;left:40px;top:80px;width:240px;height:140px;z-index:9999;background:repeating-linear-gradient(90deg,#112233 0px 7px,#ffe9c5 7px 14px);";
-   const lens=document.createElement("div");lens.className="mk-glass-preview";lens.style.cssText="position:absolute;inset:10px;border-radius:22px;background:transparent!important;border:0;box-shadow:none!important;--mk-glass-blur:0px";fixture.append(lens);document.querySelector("#app").append(fixture);
+   const lens=document.createElement("button");lens.className="btn mk-optics-lens";lens.style.cssText="position:absolute;inset:10px;width:220px;height:120px;border-radius:22px;background:transparent!important;border:0;box-shadow:none!important;--mk-glass-blur:0px";fixture.append(lens);document.querySelector("#app").append(fixture);
   });
-  const lens=page.locator("#mk-optics-fixture .mk-glass-preview");
-  await page.waitForFunction(()=>document.querySelector("#mk-optics-fixture .mk-glass-preview")?.dataset.mkLens==="true");
+  const lens=page.locator("#mk-optics-fixture .mk-optics-lens");
+  await page.waitForFunction(()=>document.querySelector("#mk-optics-fixture .mk-optics-lens")?.dataset.mkLens==="true");
   const refracted=await lens.screenshot({animations:"disabled"});
   await lens.evaluate(el=>el.style.setProperty("backdrop-filter","saturate(145%)","important"));
   const flat=await lens.screenshot({animations:"disabled"});
