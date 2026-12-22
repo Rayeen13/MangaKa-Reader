@@ -1,5 +1,5 @@
 // Decoration is independent of the selected light/dark palette.
-const desktopMotifs={dark:"graphite",light:"graphite",sepia:"paper","sepia-dark":"paper",onyx:"onyx","onyx-light":"onyx",midnight:"midnight","midnight-light":"midnight",jade:"jade","jade-light":"jade",burgundy:"burgundy","burgundy-light":"burgundy",lavender:"lavender","lavender-light":"lavender",mocha:"mocha","mocha-light":"mocha",ocean:"ocean","ocean-light":"ocean",sakura:"sakura","sakura-dark":"sakura",nord:"frost","nord-dark":"frost"};
+const desktopMotifs={dark:"graphite",light:"graphite",sepia:"paper","sepia-dark":"paper",onyx:"onyx","onyx-light":"onyx",midnight:"midnight","midnight-light":"midnight",jade:"jade","jade-light":"jade",burgundy:"burgundy","burgundy-light":"burgundy",lavender:"lavender","lavender-light":"lavender",mocha:"mocha","mocha-light":"mocha",ocean:"ocean","ocean-light":"ocean",sakura:"sakura","sakura-dark":"sakura",nord:"frost","nord-dark":"frost","liquid-glass":"liquid-glass","liquid-glass-light":"liquid-glass"};
 const desktopArtModes={plain:["Plain","Only the color palette."],header:["Header art","Decorative title bars and frames."],illustrated:["Illustrated","Header art plus workspace backgrounds."]};
 function desktopArtMode(mode){return Object.hasOwn(desktopArtModes,mode)?mode:"plain"}
 function desktopArtFamily(theme){return desktopMotifs[theme]||"graphite"}

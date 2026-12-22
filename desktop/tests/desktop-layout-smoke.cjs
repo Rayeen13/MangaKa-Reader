@@ -80,7 +80,7 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  const pdf=await page.pdf({format:'A4'});assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
  await page.emulateMedia({media:'screen'});await click('shortcut-back');await click('close-dialog');
  // Test paired palettes through the real settings and keyboard event path.
- for(const [base,other] of [['dark','light'],['onyx','onyx-light'],['midnight','midnight-light'],['jade','jade-light'],['burgundy','burgundy-light'],['lavender','lavender-light'],['mocha','mocha-light'],['ocean','ocean-light'],['sepia','sepia-dark'],['sakura','sakura-dark'],['nord','nord-dark']]){
+ for(const [base,other] of [['dark','light'],['onyx','onyx-light'],['midnight','midnight-light'],['jade','jade-light'],['burgundy','burgundy-light'],['lavender','lavender-light'],['mocha','mocha-light'],['ocean','ocean-light'],['sepia','sepia-dark'],['sakura','sakura-dark'],['nord','nord-dark'],['liquid-glass','liquid-glass-light']]){
   await click('settings');await page.locator('#theme').selectOption(base);
   const mode=await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme);
   await click('close-dialog');await page.keyboard.press('u');
@@ -89,7 +89,7 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
   await page.keyboard.press('u');await page.waitForFunction(base=>document.documentElement.dataset.theme===base,base);
  }
  // Verify local SVGs decode in Chromium and the artwork modes really change the painted surfaces.
- const motifs=['graphite','paper','onyx','midnight','jade','burgundy','lavender','mocha','ocean','sakura','frost'];
+ const motifs=['graphite','paper','onyx','midnight','jade','burgundy','lavender','mocha','ocean','sakura','frost','liquid-glass'];
  const decoded=await page.evaluate(async motifs=>Promise.all(motifs.map(async motif=>{const image=new Image();image.src='./theme-art/'+motif+'.svg';await image.decode();return image.naturalWidth})),motifs);
  assert.ok(decoded.every(w=>w===720));
  await click('settings');await page.locator('#theme').selectOption('sakura');
@@ -108,6 +108,21 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await click('settings');await page.locator('#mk-settings-art input[value=plain]').check();
  assert.doesNotMatch(await background('.workspace-header'),/sakura\.svg/);
  assert.doesNotMatch(await background('#app'),/sakura\.svg/);
+ await page.locator('#theme').selectOption('liquid-glass');
+ await page.locator('#mk-settings-art input[value=illustrated]').check();
+ assert.match(await background('#app'),/liquid-glass\.svg/);
+ const glass=await page.locator('dialog[open]').evaluate(el=>({blur:getComputedStyle(el).backdropFilter,bg:getComputedStyle(el).backgroundColor,motion:getComputedStyle(el).animationName}));
+ assert.match(glass.blur,/blur/);assert.match(glass.bg,/rgba/);assert.match(glass.motion,/mk-panel-enter/);
+ await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('dialog[open]').evaluate(el=>getComputedStyle(el).animationName),'none');
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.locator('#mk-motion-reduce').check();
+ assert.equal(await page.locator('html').getAttribute('data-motion'),'reduced');
+ await page.locator('#mk-motion-off').check();
+ assert.equal(await page.locator('html').getAttribute('data-motion'),'off');
+ assert.equal(await page.locator('#mk-motion-reduce').isDisabled(),true);
+ assert.equal(await page.locator('dialog[open]').evaluate(el=>getComputedStyle(el).animationName),'none');
+ await page.locator('#mk-motion-off').uncheck();
+ assert.equal(await page.locator('html').getAttribute('data-motion'),'normal');
  await page.locator('#theme').selectOption('dark');await click('close-dialog');
  await click('mode-online');await click('online-catalog');
  await page.locator('#catalog-search').fill('test');await page.locator('#catalog-form button[type=submit]').click();

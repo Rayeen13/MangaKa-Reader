@@ -10,6 +10,7 @@
 [data-motif=ocean]{--mk-motif:url("./theme-art/ocean.svg")}
 [data-motif=sakura]{--mk-motif:url("./theme-art/sakura.svg")}
 [data-motif=frost]{--mk-motif:url("./theme-art/frost.svg")}
+[data-motif=liquid-glass]{--mk-motif:url("./theme-art/liquid-glass.svg")}
 /* The gradients protect text/buttons, not overlay the actual interactive content. */
 :root:is([data-theme-art=header],[data-theme-art=illustrated]) :is(.workspace-header,.reader-chrome,.rail-brand){
  background-image:linear-gradient(90deg,rgb(var(--surface)) 10%,rgb(var(--surface)/.74) 55%,rgb(var(--surface)/.55)),var(--mk-motif);

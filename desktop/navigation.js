@@ -56,7 +56,7 @@ function desktopBack(){
 // Only explicitly paired themes are toggled; never replace a custom
 // palette with an unrelated color scheme.
 const desktopThemePairs=Object.fromEntries([
- ["dark","light"],["onyx","onyx-light"],["midnight","midnight-light"],["jade","jade-light"],["burgundy","burgundy-light"],["lavender","lavender-light"],["mocha","mocha-light"],["ocean","ocean-light"],["sepia","sepia-dark"],["sakura","sakura-dark"],["nord","nord-dark"]
+ ["dark","light"],["onyx","onyx-light"],["midnight","midnight-light"],["jade","jade-light"],["burgundy","burgundy-light"],["lavender","lavender-light"],["mocha","mocha-light"],["ocean","ocean-light"],["sepia","sepia-dark"],["sakura","sakura-dark"],["nord","nord-dark"],["liquid-glass","liquid-glass-light"]
 ].flatMap(([a,b])=>[[a,b],[b,a]]));
 function desktopToggleTheme(){
  const next=desktopThemePairs[settings.theme];

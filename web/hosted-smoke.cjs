@@ -49,11 +49,31 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.locator('#mk-web-art input[value="illustrated"]').check();
   await page.locator('[data-action="close-dialog"]').first().click();
   await page.screenshot({path:path.join(shots,"library-sakura.png")});
+  await settings();await page.locator("#theme").selectOption("liquid-glass");
+  await page.locator('#mk-web-art input[value="illustrated"]').check();
+  await page.locator("#mk-motion-reduce").check();
+  assert.equal(await page.locator("html").getAttribute("data-motion"),"reduced");
+  await page.locator("#mk-motion-off").check();
+  assert.equal(await page.locator("dialog[open]").evaluate(el=>getComputedStyle(el).animationName),"none");
+  await page.locator("#mk-motion-off").uncheck();
+  await page.locator("#mk-motion-reduce").check();
+  assert.match(await page.locator("dialog[open]").evaluate(el=>getComputedStyle(el).backdropFilter),/blur/);
+  assert.match(await page.locator("#app").evaluate(el=>getComputedStyle(el).backgroundImage),/liquid-glass\.svg/);
+  await page.locator('[data-action="close-dialog"]').first().click();
+  await page.screenshot({path:path.join(shots,"library-liquid-glass-dark.png"),animations:"disabled"});
+  await page.keyboard.press("u");await page.waitForFunction(()=>document.documentElement.dataset.theme==="liquid-glass-light");
+  await page.screenshot({path:path.join(shots,"library-liquid-glass-light.png"),animations:"disabled"});
+  await page.setViewportSize({width:390,height:844});
+  await page.screenshot({path:path.join(shots,"library-liquid-glass-mobile.png"),animations:"disabled"});
+  await page.setViewportSize({width:1440,height:1000});
+  await page.keyboard.press("u");await page.waitForFunction(()=>document.documentElement.dataset.theme==="liquid-glass");
   await page.getByRole("button",{name:/The Quiet Orbit \(Sample\)/}).click();
   await page.getByRole("button",{name:"Start reading"}).click();
   // The placeholder img is created before its IndexedDB blob arrives.
   const waitForPage=()=>page.waitForFunction(()=>[...document.querySelectorAll("#page-surface img")].some(img=>img.complete&&img.naturalWidth>0&&img.getBoundingClientRect().bottom>0&&img.getBoundingClientRect().top<innerHeight));
   await waitForPage();
+  assert.equal(await page.locator("#page-surface img").first().evaluate(el=>getComputedStyle(el).backdropFilter),"none");
+  assert.equal(await page.locator("#app").evaluate(el=>getComputedStyle(el).backgroundImage),"none");
   await page.locator("#reader-mode").selectOption("single");
   await page.locator('[data-action="next-page"]').click();
   await waitForPage();
@@ -74,6 +94,8 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await context.setOffline(true);await page.reload();await page.getByRole("heading",{name:"Library",exact:true}).waitFor();await page.getByRole("button",{name:/The Quiet Orbit \(Sample\)/}).waitFor();
   assert.equal(await page.locator("html").getAttribute("data-theme-art"),"illustrated");
+  assert.equal(await page.locator("html").getAttribute("data-theme"),"liquid-glass");
+  assert.equal(await page.locator("html").getAttribute("data-motion"),"reduced");
   assert.equal(errors.length,0,errors.join("\n"));assert.deepEqual(external,[]);
   console.log("PASS: hosted subpath, exact tiny file size, four sample titles, theme artwork, scroll depth, keyboard slider and bookmark states, all reader modes, offline reload, no external requests");
  }finally{await browser.close();server.close()}

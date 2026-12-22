@@ -1,0 +1,49 @@
+/* Shared, low-distraction UI motion. Never animate comic pages or layout geometry.
+   No scroll hijacking, persistent JS timers, or motion on reduced-motion systems. */
+:root{--mk-motion-fast:130ms;--mk-motion-enter:220ms;--mk-motion-ease:cubic-bezier(.2,.75,.25,1)}
+@media(prefers-reduced-motion:no-preference){
+  :is(.btn,.icon-btn,.workspace-nav-item,.workspace-switch button,.field,.source-card,.activity-card,.mk-art-choice,.mk-webtab){
+    transition:background-color var(--mk-motion-fast) ease,border-color var(--mk-motion-fast) ease,color var(--mk-motion-fast) ease,box-shadow var(--mk-motion-fast) ease,transform var(--mk-motion-fast) var(--mk-motion-ease);
+  }
+  :is(.btn,.icon-btn,.workspace-switch button,.workspace-nav-item):active:not(:disabled){transform:scale(.97)}
+  dialog.dialog[open]{animation:mk-panel-enter var(--mk-motion-enter) var(--mk-motion-ease) both}
+  dialog.dialog[open]::backdrop{animation:mk-overlay-enter 180ms ease both}
+  @media(hover:hover) and (pointer:fine){
+    :is(.activity-card,.source-card):hover{transform:translateY(-2px)}
+  }
+  /* A single slow specular sweep, only on the workspace bar; never on reading pages. */
+  :root:is([data-theme=liquid-glass],[data-theme=liquid-glass-light]) .workspace-header:after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(115deg,transparent 30%,rgb(255 255 255/.12) 48%,transparent 66%);
+    background-size:240% 100%;background-position:100% 0;
+    animation:mk-glass-glint 1100ms ease-out both;
+  }
+}
+@keyframes mk-panel-enter{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes mk-overlay-enter{from{opacity:0}to{opacity:1}}
+@keyframes mk-glass-glint{from{background-position:100% 0;opacity:0}25%{opacity:1}to{background-position:0 0;opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  :is(.btn,.icon-btn,.workspace-nav-item,.workspace-switch button,.field,.source-card,.activity-card,.mk-art-choice,.mk-webtab,.dialog,.toast-enter){animation:none!important;transition:none!important}
+}
+@media print{.workspace-header:after{display:none!important}.dialog{animation:none!important}}
+.mk-motion-settings{display:grid;gap:8px;min-width:0}
+.mk-motion-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid rgb(var(--stroke));border-radius:10px;background:rgb(var(--surface)/.55)}
+.mk-motion-row strong,.mk-motion-row small{display:block;font-size:13px}
+.mk-motion-row small{font-size:11px;color:rgb(var(--muted));margin-top:3px}
+.mk-motion-row input{appearance:none;width:38px;height:22px;border-radius:999px;background:rgb(var(--raised));border:1px solid rgb(var(--stroke));flex:none;position:relative;cursor:pointer}
+.mk-motion-row input:before{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:rgb(var(--muted))}
+.mk-motion-row input:checked{background:rgb(var(--accent));border-color:rgb(var(--accent))}
+.mk-motion-row input:checked:before{left:19px;background:rgb(var(--accent-ink))}
+.mk-motion-row input:disabled{opacity:.45;cursor:not-allowed}
+:root[data-motion=reduced]{scroll-behavior:auto;--mk-motion-fast:80ms}
+:root[data-motion=reduced] :is(.dialog,.toast-enter,.mk-card-tooltip){animation:none!important}
+:root[data-motion=reduced] .workspace-header:after{animation:none!important;opacity:0}
+:root[data-motion=reduced] :is(.activity-card,.source-card,.btn,.icon-btn,.workspace-switch button,.workspace-nav-item){transform:none!important;transition-property:background-color,border-color,color,box-shadow}
+:root[data-motion=off],:root[data-motion=off] *, :root[data-motion=off] *::before,:root[data-motion=off] *::after{
+ animation:none!important;transition:none!important;scroll-behavior:auto!important
+}
+:root[data-motion=off] .workspace-header:after{display:none}
+:root[data-motion=off] :is(.activity-card,.source-card,.btn,.icon-btn,.workspace-switch button,.workspace-nav-item){transform:none!important}
+@media(prefers-reduced-motion:reduce){
+ :root,:root *,:root *::before,:root *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

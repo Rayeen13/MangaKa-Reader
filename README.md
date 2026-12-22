@@ -6,7 +6,7 @@
 
 A lightweight, local-first manga, manhwa and comic reader. Import your own archives, read offline, and organize editions without an account or advertising.
 
-**Desktop 2.5.0-beta.4 · Hosted offline PWA (beta) · Legacy local browser 2.1.0-beta.1**
+**Desktop 2.6.0-beta.1 · Hosted offline PWA (beta) · Legacy local browser 2.1.0-beta.1**
 
 [Try the hosted PWA](https://rayeen13.github.io/MangaKa-Reader/) · [Desktop downloads](https://github.com/Rayeen13/MangaKa-Reader/releases) · [User guide](docs/USER-GUIDE.md) · [Changelog](CHANGELOG.md)
 
@@ -17,7 +17,7 @@ A lightweight, local-first manga, manhwa and comic reader. Import your own archi
 - Import CBZ, CBR, CB7, CBT, ZIP, RAR, 7z, TAR, image-based EPUB, PDF and image folders.
 - Read in single, double, vertical or Webtoon mode; toggle RTL/LTR and resume where you left off.
 - Manage language editions, chapter ordering and bookmarks locally.
-- Personalize: 22 paired light/dark appearances and 11 original artwork families, with plain, header art or illustrated decoration.
+- Personalize: 24 paired light/dark appearances and 12 original artwork families, including Liquid Glass, with plain, header art or illustrated decoration.
 - Desktop: offline disk library, flexible card layouts, optional local profile, keyboard navigation, authorized compatible online source access and downloads.
 
 ## Screenshots

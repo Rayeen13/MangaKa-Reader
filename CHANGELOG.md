@@ -2,6 +2,13 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.1 (2026-12-22) — Liquid Glass
+
+- Add Liquid Glass Dark and Light with translucent, backdrop-blurred surfaces, reflective rims, original liquid-ribbon artwork and plain/header/illustrated choices. Shared by desktop and hosted offline PWA.
+- Maintain neutral comic pages and readable opaque fallbacks on unsupported browsers; reduce blur on compact screens and respect reduced-transparency preferences.
+- Add short, shared control transitions, dialog entrances and a one-shot glass highlight, with persistent Reduce animations and Disable animations switches plus system reduced-motion support.
+- Light/dark keyboard toggle available in the hosted reader as well as desktop.
+
 ## 2.5.0-beta.4 (2026-12-22) — scroll and slider polish
 
 - Replace visible window and modal scrollbars with a slim theme-aware horizontal depth indicator, without disabling native scrolling. Reader retains its existing chapter progress bar.

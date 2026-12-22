@@ -13,7 +13,7 @@ where node >nul 2>&1 || (
   pause
   exit /b 1
 )
-echo Preparing MangaKa Reader 2.5.0-beta.4 desktop assets...
+echo Preparing MangaKa Reader 2.6.0-beta.1 desktop assets...
 node desktop\prepare.cjs
 if errorlevel 1 goto :failed
 echo Building Tauri 2 desktop app. First build downloads Rust dependencies.
