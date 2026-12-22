@@ -10,7 +10,7 @@ const listing={title:"MangaKa QA Fixture",grabber:"Test fixture",chapters:[
 ],languages:{values:["en","ja"],all:true}};
 const series='/qa-fixture/title/mangaka-qa';
 async function startFixture(png,archive){
- const requests=[];
+ const requests=[];let listReads=0;
  const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://127.0.0.1');requests.push(u.pathname+u.search);
   res.setHeader('Cache-Control','no-store');
@@ -19,8 +19,8 @@ async function startFixture(png,archive){
    return res.end(`<!doctype html><html><head><meta charset="utf-8"><title>QA comic shelf</title><style>body{background:#f6f2e8;font-family:system-ui;margin:20px}article{width:420px;padding:12px;border:1px solid #888}a{display:block}img{width:80px;height:120px;display:block}</style></head><body id="qa-shelf"><h1>QA comic website</h1><article class="manga-card"><a href="${series}"><img src="/qa-fixture/cover.png" alt="Original QA illustration">MangaKa QA Fixture</a></article></body></html>`);
   }
   if(u.pathname==='/qa-fixture/cover.png'){res.setHeader('Content-Type','image/png');return res.end(png)}
-  if(u.pathname===series+'/list.json'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(listing))}
-  if([series+'/chapter/1.cbz',series+'/chapter/2.1.cbz',series+'/chapter/3.cbz'].includes(u.pathname)){
+  if(u.pathname===series+'/list.json'){res.setHeader('Content-Type','application/json');const fresh=++listReads>=3?{...listing,chapters:[...listing.chapters,{number:"5",language:"ja",group:"QA",groups:["QA"],volume:"2"}]}:listing;return res.end(JSON.stringify(fresh))}
+  if([series+'/chapter/1.cbz',series+'/chapter/2.1.cbz',series+'/chapter/3.cbz',series+'/chapter/5.cbz'].includes(u.pathname)){
    res.setHeader('Content-Type','application/zip');return res.end(archive);
   }
   res.writeHead(404);res.end('Not found');
@@ -30,7 +30,7 @@ async function startFixture(png,archive){
   assert.ok(requests.includes('/qa-fixture/shelf?click=save'),'Save website page never requested');
   assert.ok(requests.includes('/qa-fixture/shelf?click=download'),'Download website page never requested');
   assert.ok(requests.filter(p=>p===series+'/list.json').length>=2,'Missing website chapter-list requests');
-  assert.deepEqual(requests.filter(p=>p.endsWith('.cbz')),[series+'/chapter/1.cbz',series+'/chapter/2.1.cbz']);
+  assert.deepEqual(requests.filter(p=>p.endsWith('.cbz')),[series+'/chapter/1.cbz',series+'/chapter/2.1.cbz',series+'/chapter/5.cbz']);
  }};
 }
 module.exports={startFixture};

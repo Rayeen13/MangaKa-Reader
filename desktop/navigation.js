@@ -16,6 +16,7 @@ function createNavigationStack(limit=80){
 const desktopNavigation=createNavigationStack();
 let desktopNavRestoring=false;
 function desktopNavEnter(route){
+ if(route.kind!=="reader"&&typeof desktopTransientPages!=="undefined")desktopTransientPages.clear();
  if(desktopNavRestoring){desktopNavigation.update(route);return}
  if(desktopNavigation.current()?.kind==="reader"&&reader)desktopNavigation.update({id:reader.chapter.id,opts:{mode:reader.mode,dir:reader.dir,edition:reader.edition,page:reader.page}});
  desktopNavigation.enter(route,window.scrollY||0);

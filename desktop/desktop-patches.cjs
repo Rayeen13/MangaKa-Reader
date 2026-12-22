@@ -132,7 +132,7 @@ module.exports=function apply(html,replaceOne,readText){
  rep(html.slice(from,to),' if(tab==="bookmarks"){\n  body=desktopBookmarkBody();\n');
  rep(' populateCovers();\n}\nfunction recentSitesView',' populateCovers();bindDesktopBookmarks();\n}\nfunction recentSitesView');
  // Reader controls and non-destructive edition imports.
- rep("coverFirst:true};","coverFirst:true,autoNextChapter:false};");
+ rep("coverFirst:true};","coverFirst:true,nextChapterByType:{}};");
  rep("const icon=(name,cls=\"k-icon\")","paths.immersive=\"M3 5h18v14H3z M3 9h18 M7 13h10 M7 16h6\";paths.restore=\"M3 5h18v14H3z M3 9h18 M8 13h8\";\nconst icon=(name,cls=\"k-icon\")");
  rep("btn(\"expand\",\"\",\"immersive\",\"icon-btn\",'aria-label=\"Hide controls\" title=\"Hide controls\"')","btn(\"immersive\",\"\",\"immersive\",\"icon-btn\",'aria-label=\"Hide reader controls\" title=\"Hide reader controls\"')");
  rep("btn(\"menu\",\"\",\"immersive\",\"icon-btn\",'aria-label=\"Show reader controls\"')","desktopDirectionPill()+btn(\"restore\",\"\",\"immersive\",\"icon-btn\",'aria-label=\"Show reader controls\" title=\"Show reader controls\"')");
@@ -143,8 +143,8 @@ module.exports=function apply(html,replaceOne,readText){
  rep("if(step>0)goPage(reader.page+spreadLength());","if(step>0){if(reader.page+spreadLength()>=readCount()&&desktopAdvance())return;goPage(reader.page+spreadLength())}");
  rep("b.disabled=p+spreadLength()>=n","b.disabled=p+spreadLength()>=n&&!desktopCanAdvance()");
  rep("const surface=$(\"#page-surface\");\n let start=null;","const surface=$(\"#page-surface\");desktopBindEndGesture(surface);\n let start=null;");
- rep(" $(\"#cover-first\").onchange="," $(\"#auto-next-chapter\").onchange=e=>{settings.autoNextChapter=e.target.checked;saveSettings();if(reader)updateReaderStatus()};\n $(\"#cover-first\").onchange=");
- rep("First page stands alone in double-page mode</label>'+","First page stands alone in double-page mode</label><label class=\"flex items-start gap-3 text-sm\"><input type=\"checkbox\" id=\"auto-next-chapter\" class=\"accent-accent\" '+(settings.autoNextChapter?\"checked\":\"\")+'><span>Auto read next chapter<span class=\"block text-xs text-muted\">Advance after the last page when you move forward or scroll past the end.</span></span></label>'+");
+ rep(" $(\"#cover-first\").onchange="," if($(\"#mk-next-policy\"))$(\"#mk-next-policy\").onchange=e=>desktopSaveNextPolicy(reader?.s.type||\"manga\",e.target.value);\n $(\"#cover-first\").onchange=");
+ rep("First page stands alone in double-page mode</label>'+","First page stands alone in double-page mode</label>'+desktopNextSetting()+");
  rep("openReader(e.target.value,{mode:reader.mode,dir:reader.dir});","openReader(e.target.value,{mode:reader.mode,dir:reader.dir,edition:reader.edition});");
  rep("else if(el.dataset.read){openReader(el.dataset.read)}","else if(el.dataset.read){const c=chapterList.find(c=>c.id===el.dataset.read),ed=el.dataset.edition;const opts=ed?{edition:ed}:{};if(ed&&c?.progressEdition&&c.progressEdition!==ed)opts.page=Math.round((c.progress||0)/Math.max(1,(c.editions[c.progressEdition]||1)-1)*Math.max(0,(c.editions[ed]||1)-1));openReader(el.dataset.read,opts)}");
  rep("icon(\"right\")+'</button><button data-delete-chapter=","icon(\"right\")+'</button>'+desktopChapterEditions(c)+'<button data-delete-chapter=");
@@ -168,4 +168,35 @@ module.exports=function apply(html,replaceOne,readText){
  rep("if(old)await delChapter(old.id);completed++;","if(old){await delChapter(old.id);bookmarks.pages=bookmarks.pages.map(p=>p.id===old.id?{...p,id:c.id,page:Math.min(p.page,(c.editions[p.edition]||1)-1)}:p);persistBookmarks();if(readings[old.id]){readings[c.id]=readings[old.id];delete readings[old.id];safeLS.set(\"mangaka-readings\",JSON.stringify(readings))}}completed++;");
 
  rep("s.updated=Date.now();await writes([[\"series\",s],[\"chapters\",c]]);activeId=null;","c.progress=Math.min(c.progress||0,Math.max(0,(c.editions[c.progressEdition]||Object.values(c.editions)[0]||1)-1));s.updated=Date.now();await writes([[\"series\",s],[\"chapters\",c]]);activeId=null;");
+ rep("function chapterPeers(){return seriesChapters(reader.s.id)","function chapterPeers(){if(reader.online)return desktopReaderPeers();return seriesChapters(reader.s.id)");
+ rep("langs=getLanguages(s.id),peers=chapterPeers();","langs=reader.online?desktopReaderLanguages():getLanguages(s.id),peers=chapterPeers();");
+ rep("function persistProgress(){\n if(!reader)return;","function persistProgress(){\n if(!reader||reader.online?.transient)return;");
+ rep("function flushProgress(){if(!reader)return;","function flushProgress(){if(!reader||reader.online?.transient)return;");
+ rep("async function get(store,id){if(window.MangaKaDesktop?.library)","async function get(store,id){if(store===\"pages\"&&desktopTransientPages.has(id))return desktopTransientPages.get(id);if(window.MangaKaDesktop?.library)");
+ rep("function openReader(id,opts={}){","function openReader(id,opts={}){desktopTransientPages.clear();");
+ rep("function switchChapter(step){let peers=chapterPeers()","function switchChapter(step){if(reader?.online){const peers=chapterPeers(),i=peers.findIndex(x=>x.id===reader.chapter.id)+step;if(peers[i])return desktopOnlineSelect(peers[i].id);return}let peers=chapterPeers()");
+ rep("function switchLanguage(lang){\n if(!reader||lang===reader.chapter.language)return;","function switchLanguage(lang){\n if(!reader||lang===reader.chapter.language)return;if(reader.online)return desktopOnlineLanguage(lang);");
+ rep("$(\"#reader-chapter\").onchange=e=>openReader(e.target.value,{mode:reader.mode,dir:reader.dir,edition:reader.edition});","$(\"#reader-chapter\").onchange=e=>reader.online?desktopOnlineSelect(e.target.value):openReader(e.target.value,{mode:reader.mode,dir:reader.dir,edition:reader.edition});");
+ rep("reader.s.mode=reader.mode;writes([[\"series\",reader.s]]).catch(()=>{});","reader.s.mode=reader.mode;desktopReaderSeriesWrite().catch(()=>{});");
+ rep("reader.s.dir=reader.dir;writes([[\"series\",reader.s]]).catch(()=>{});","reader.s.dir=reader.dir;desktopReaderSeriesWrite().catch(()=>{});");
+ rep("class=\"mx-auto flex max-w-4xl items-center gap-2 px-3 py-2 sm:px-5\"","class=\"mx-auto flex max-w-6xl items-center gap-2 px-3 py-2 sm:px-5 mk-reader-footer\"");
+ rep("btn(\"left\",\"Chapter\",\"prev-chapter\",\"btn btn-quiet\",'title=\"Previous chapter\"')+btn(\"right\",\"Chapter\",\"next-chapter\",\"btn btn-quiet\",'title=\"Next chapter\"')","desktopChapterControls()");
+ rep("class=\"hidden items-center gap-1 sm:flex\"","class=\"mk-chapter-nav-wrap\"");
+ rep("b.disabled=p+spreadLength()>=n&&!desktopCanAdvance());","b.disabled=p+spreadLength()>=n&&!desktopCanAdvance());\n document.querySelectorAll('[data-action=\"prev-chapter\"]').forEach(b=>b.disabled=!desktopHasChapter(-1));document.querySelectorAll('[data-action=\"next-chapter\"]').forEach(b=>b.disabled=!desktopHasChapter(1));");
+ rep("function readerBookmark(){if(!reader)return;","function readerBookmark(){if(!reader)return;if(reader.online?.transient){say(\"Download this chapter to save offline page bookmarks.\");return}");
+ rep("function onlineLocalChapter(row){let lang=","function onlineLocalChapter(row,listing=onlineListing){let lang=");
+ rep("let s=sourceSeries(onlineListing);return s&&chapterList","let s=sourceSeries(listing);return s&&chapterList");
+ rep("return seriesList.find(x=>x.sourceUrl===listing.url)||seriesList.find(x=>x.sourceUrl&&sourceDomain(x.sourceUrl)===host&&x.title.toLowerCase()===listing.title.toLowerCase())","return seriesList.find(x=>x.sourceUrl===listing.url)");
+ rep("async function cacheOnlineChapter(row,listing){\n const existing=onlineLocalChapter(row);","async function desktopCacheOnlineChapterRaw(row,listing,type=selectedType){\n const existing=onlineLocalChapter(row,listing);");
+ rep("title:listing.title,type:selectedType,created:Date.now()","title:listing.title,type,created:Date.now()");
+ rep("case\"online-read\":case\"online-download\":{const row=onlineListing?.chapters.find(c=>c.key===el.dataset.key);if(row){let c=onlineLocalChapter(row);if(c&&a===\"online-read\"){workspaceMode=\"offline\";openReader(c.id)}else downloadRows([row],a===\"online-read\")}return true}","case\"series-updates\":desktopSubscriptionDialog(el.dataset.url||onlineListing?.url);return true;case\"online-read\":case\"online-download\":{const row=onlineListing?.chapters.find(c=>c.key===el.dataset.key);if(row){if(a===\"online-read\")await desktopReadOnline(row,onlineListing);else downloadRows([row])}return true}");
+ rep("downloadRows(available,true)","desktopReadOnline(available[0],onlineListing)");
+ rep("selectedLanguage=\"all\";selectedGroup=\"all\";if(intent===\"save\")","selectedLanguage=\"all\";selectedGroup=\"all\";selectedType=desktopSavedEntry(onlineListing.url)?.type||selectedType;desktopRememberListing(onlineListing);if(intent===\"save\")");
+ rep("btn(\"plus\",isSaved(s.url)?\"Saved to library\":\"Add to library\",\"online-save\",\"btn\")+","btn(\"plus\",isSaved(s.url)?\"Saved to library\":\"Add to library\",\"online-save\",\"btn\")+(isSaved(s.url)?btn(\"settings\",\"Updates\",\"series-updates\",\"btn\",'data-url=\"'+esc(s.url)+'\"'):\"\")+");
+ rep("esc(c.number!==null?\"Chapter \"+c.number:\"Unnumbered\")+(c.title?","esc(c.number!==null?\"Chapter \"+c.number:\"Unnumbered\")+desktopNewBadge(c,s)+(c.title?");
+ rep("selectedType=e.target.value};","selectedType=e.target.value;const saved=desktopSavedEntry(onlineListing?.url);if(saved){saved.type=selectedType;saveOnline()}};");
+ rep("libraryView();if(\"serviceWorker\" in navigator","libraryView();desktopStartUpdates();if(\"serviceWorker\" in navigator");
+ rep("return window.MangaKaDesktop.connector.request(name,data,raw);","return desktopConnectorRequest(name,data,raw);");
+ rep("noteRead(c);reader={s,chapter:c,","if(s.sourceUrl&&c.key.startsWith(\"n:\"))desktopMarkOnlineRead({language:c.language,number:Number(c.key.slice(2))},{url:s.sourceUrl});noteRead(c);reader={s,chapter:c,");
+ rep("btn(\"settings\",\"Series\",\"edit-series\",\"btn\")","btn(\"settings\",\"Series\",\"edit-series\",\"btn\")+(s.sourceUrl&&desktopSavedEntry(s.sourceUrl)?btn(\"refresh\",\"Updates\",\"series-updates\",\"btn\",'data-url=\"'+esc(s.sourceUrl)+'\"'):\"\")");
 };

@@ -37,7 +37,7 @@ const {startFixture}=require('./native-website-fixture.cjs');
   for(const test of result.results||[])console.log('PASS: '+test);
   console.log('Fixture HTTP requests: '+JSON.stringify(site.requests));
   assert.ok(result.ok,result.error||JSON.stringify(result.errors));
-  site.assertDownloads();console.log('PASS: website HTTP requests for chapter list and exactly the two selected CBZ archives');
+  site.assertDownloads();console.log('PASS: website HTTP requests for chapter list and two selected offline archives and one online-only archive');
  }finally{
   proc.kill();site.server.closeAllConnections();await new Promise(r=>site.server.close(r));await delay(500);
   fs.rmSync(temp,{recursive:true,force:true,maxRetries:10,retryDelay:300});

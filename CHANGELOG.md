@@ -2,6 +2,13 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.4.0-beta.1 (2026-12-22) — online reading and subscriptions
+
+- Ask before moving beyond a final page and remember Yes/No per comic type.
+- Right-aligned chapter position and disabled navigation at series boundaries.
+- Read online chapters without adding them to the offline library; opt-in source-specific update downloads and persistent unread New badges.
+- Regression coverage for subscription state and native online-only reading.
+
 ## 2.3.0-beta.1 (2026-12-22) — reader controls and image editions
 
 - Distinct fullscreen and immersive controls, persistent reading direction pills and mode descriptions.

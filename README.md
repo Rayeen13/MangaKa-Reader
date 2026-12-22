@@ -1,11 +1,11 @@
-# MangaKa Reader 2.3.0-beta.1
+# MangaKa Reader 2.4.0-beta.1
 
 ![Beta](https://img.shields.io/badge/status-beta-orange)
 ![License](https://img.shields.io/badge/original_code-MIT-blue)
 
 **A single, local-first manga reader with Offline and Online workspaces.**
 
-> **Desktop: 2.3.0-beta.1 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
+> **Desktop: 2.4.0-beta.1 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
 > Android runtime validation is ongoing.
 
 ## Screenshots
@@ -37,6 +37,13 @@ run `Update-MangaKa-Desktop.bat`. This fast-forwards the local branch from
 removes the private manga library. If the update reports a conflict, resolve
 it before rebuilding. On its first use, run `git pull --ff-only origin main`
 to download this launcher.
+
+## What's new in 2.4.0-beta.1
+
+- End-of-chapter confirmation with optional remembered Yes/No per comic type. Reset in reader settings.
+- Right-side chapter navigation displays the actual chapter label and its position within available chapters; unavailable directions are disabled.
+- Online Read opens the current chapter in memory without adding its images to the offline library. Cached chapters retain their normal local progress. Uncached page bookmarks require downloading first.
+- Saved-series Updates settings check new available chapter numbers per language while MangaKa is running. Metadata-only checking is the default; automatic downloads are opt-in per series and language. Existing releases establish the baseline, ambiguous releases are left for manual selection, and new badges clear when read. The desktop checks saved titles sequentially, one per minute; Check now requests an immediate check when the connector is idle.
 
 ## What's new in 2.3.0-beta.1
 

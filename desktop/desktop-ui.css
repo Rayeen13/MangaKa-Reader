@@ -95,3 +95,9 @@
 .mk-edition-tag.is-color{background:rgb(var(--accent)/.12);color:rgb(var(--accent));border-color:rgb(var(--accent)/.35)}
 @media(max-width:640px){.mk-mode-hint{flex-basis:100%;order:5}.mk-edition-row{max-width:110px}.mk-reader-segment button{padding-inline:9px}}
 .mk-color-badge{color:rgb(var(--accent));border-color:rgb(var(--accent)/.35)}
+.mk-reader-footer{flex-wrap:wrap}
+.mk-chapter-nav-wrap{margin-inline-start:auto;display:flex}
+.mk-chapter-nav{display:flex;align-items:center;gap:.4rem;border-left:1px solid rgb(var(--stroke));padding-inline-start:.65rem;white-space:nowrap}
+.mk-chapter-position{font-size:.75rem;color:rgb(var(--muted));font-variant-numeric:tabular-nums}
+.mk-new-tag{display:inline-block;margin-inline-start:.5rem;border-radius:9999px;background:#147d62;color:#fff;font-size:.65rem;padding:.1rem .45rem;font-weight:600}
+@media(max-width:600px){.mk-chapter-nav-wrap{flex-basis:100%;justify-content:flex-end}.mk-chapter-nav{border:0;padding-inline-start:0}}

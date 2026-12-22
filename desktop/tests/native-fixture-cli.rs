@@ -16,7 +16,7 @@ fn main() {
         let i = a.iter().position(|s| s == "--output-dir").expect("output dir");
         let dest = PathBuf::from(&a[i+1]);
         let number=a.last().expect("chapter");
-        assert!(["1","2.1","3"].contains(&number.as_str()));
+        assert!(["1","2.1","3","5"].contains(&number.as_str()));
         let status=curl.arg(format!("{series}/chapter/{number}.cbz")).arg("--output").arg(dest.join("Fixture.cbz")).status().expect("HTTP archive");
         assert!(status.success());
     }

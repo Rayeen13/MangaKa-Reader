@@ -30,12 +30,12 @@ function desktopStorageDialog(){
  showDialog(dialogTitle("Storage & offline","Native desktop library")+'<div class="space-y-4 p-5"><div class="card p-4"><div class="text-xs text-muted">Manga stored</div><div class="text-2xl font-semibold">'+humanSize(bytes)+'</div><div class="text-xs text-muted">'+seriesList.length+' series · '+chapterList.length+' chapters</div></div><div class="text-sm"><p>Library folder</p><p class="mt-1 break-all text-muted">'+esc(nativeLibraryPath||"Unavailable")+'</p></div><p class="text-xs text-muted">Pages are stored directly on disk. Back up the whole mangas folder before moving or reinstalling.</p>'+btn("folder","Open mangas folder","native-reveal","btn btn-primary w-full")+'</div>');
 }
 function desktopReaderMenu(r){
- return '<div class="grid grid-cols-2 gap-3"><div><label class="label" for="menu-language">Language</label><select id="menu-language" class="field">'+langOptions(r.chapter.language,getLanguages(r.s.id))+'</select></div><div><label class="label" for="menu-mode">Reading mode</label><select id="menu-mode" class="field">'+option("single","Single page",r.mode)+option("spread","Double page",r.mode)+option("scroll","Vertical",r.mode)+option("webtoon","Webtoon",r.mode)+'</select><p id="menu-mode-hint" class="mt-1 text-xs text-muted">'+esc(desktopModeHint(r.mode))+'</p></div><div><label class="label" for="menu-chapter">Chapter</label><select id="menu-chapter" class="field">'+chapterPeers().map(c=>option(c.id,c.label,r.chapter.id)).join("")+'</select></div><div><label class="label" for="menu-edition">Edition</label><select id="menu-edition" class="field">'+Object.keys(r.chapter.editions).map(e=>option(e,e==="color"?"Color":"Original",r.edition)).join("")+'</select></div><div><label class="label" for="menu-page">Go to page</label><input class="field" id="menu-page" type="number" min="1" max="'+readCount()+'" value="'+(r.page+1)+'"></div></div>';
+ return '<div class="grid grid-cols-2 gap-3"><div><label class="label" for="menu-language">Language</label><select id="menu-language" class="field">'+langOptions(r.chapter.language,r.online?desktopReaderLanguages():getLanguages(r.s.id))+'</select></div><div><label class="label" for="menu-mode">Reading mode</label><select id="menu-mode" class="field">'+option("single","Single page",r.mode)+option("spread","Double page",r.mode)+option("scroll","Vertical",r.mode)+option("webtoon","Webtoon",r.mode)+'</select><p id="menu-mode-hint" class="mt-1 text-xs text-muted">'+esc(desktopModeHint(r.mode))+'</p></div><div><label class="label" for="menu-chapter">Chapter</label><select id="menu-chapter" class="field">'+chapterPeers().map(c=>option(c.id,c.label,r.chapter.id)).join("")+'</select></div><div><label class="label" for="menu-edition">Edition</label><select id="menu-edition" class="field">'+Object.keys(r.chapter.editions).map(e=>option(e,e==="color"?"Color":"Original",r.edition)).join("")+'</select></div><div><label class="label" for="menu-page">Go to page</label><input class="field" id="menu-page" type="number" min="1" max="'+readCount()+'" value="'+(r.page+1)+'"></div></div>';
 }
 function bindDesktopReaderMenu(){
  $("#menu-language").onchange=e=>{closeDialog();switchLanguage(e.target.value)};
- $("#menu-mode").onchange=e=>{reader.mode=e.target.value;$("#menu-mode-hint").textContent=desktopModeHint(reader.mode);reader.s.mode=reader.mode;writes([["series",reader.s]]).catch(e=>say(e.message));renderReader()};
- $("#menu-chapter").onchange=e=>{closeDialog();openReader(e.target.value,{mode:reader.mode,dir:reader.dir,edition:reader.edition})};
+ $("#menu-mode").onchange=e=>{reader.mode=e.target.value;$("#menu-mode-hint").textContent=desktopModeHint(reader.mode);reader.s.mode=reader.mode;desktopReaderSeriesWrite().catch(e=>say(e.message));renderReader()};
+ $("#menu-chapter").onchange=e=>{closeDialog();if(reader.online)desktopOnlineSelect(e.target.value);else openReader(e.target.value,{mode:reader.mode,dir:reader.dir,edition:reader.edition})};
  $("#menu-edition").onchange=e=>{const pct=reader.page/Math.max(1,readCount()-1);reader.edition=e.target.value;reader.page=Math.round(pct*Math.max(0,readCount()-1));renderReader()};
  $("#menu-page").onchange=e=>{closeDialog();goPage(clamp(Number(e.target.value)||1,1,readCount())-1)};
 }
@@ -123,13 +123,14 @@ async function desktopSaveSeriesReference(item){
  const coverData=(coverUrl===previous?.coverUrl?desktopCoverData(previous?.coverData):"")||await desktopCoverThumbnail(coverUrl)||desktopCoverData(previous?.coverData);
  const index=savedSources.findIndex(s=>s.url===item.url);
  const entry={...savedSources[index],url:item.url,title:item.title||previous?.title||sourceDomain(item.url),source:item.grabber||previous?.source||sourceDomain(item.url),savedAt:Date.now(),coverUrl,coverData};
+ if(item.chapters){entry.type=typeof selectedType!=="undefined"?selectedType:entry.type||"manga";entry.updates=desktopUpdateState(entry.updates,item);entry.availableLanguages=[...new Set(desktopAvailableRows(item).map(r=>r.language||"und"))]}
  if(index<0)savedSources.unshift(entry);else savedSources[index]=entry;
  saveOnline();if(coverData&&typeof seriesList!=="undefined"){const local=seriesList.find(s=>s.sourceUrl===item.url);if(local&&local.sourceCover!==coverData){local.sourceCover=coverData;await writes([["series",local]]).catch(()=>{})}}say("Saved to your online library. Download chapters for offline reading.");
 }
 function desktopSavedView(){
- return onlineIntro("Saved series","Saved links — download chapters to make them available offline.")+(savedSources.length?'<div class="'+desktopLayoutClass("cards")+'">'+savedSources.map(s=>{
+ return onlineIntro("Saved series","Read online or download selected chapters for offline reading.")+(savedSources.length?'<div class="'+desktopLayoutClass("cards")+'">'+savedSources.map(s=>{
  const data=desktopCoverData(s.coverData),attr='data-url="'+esc(s.url)+'"';
- return '<article class="mk-title card"><button class="mk-cover cover" data-action="catalog-open" '+attr+' aria-label="Open '+esc(s.title)+'">'+coverPlaceholder()+(data?'<img class="mk-saved-cover" src="'+esc(data)+'" alt="" loading="lazy" decoding="async">':"")+'</button><div class="mk-title-data"><p class="text-xs text-muted">'+esc(s.source)+'</p><h2 class="mk-card-name mt-1 font-semibold">'+esc(s.title)+'</h2><div class="mk-actions">'+btn("book","Chapters","catalog-open","btn btn-primary",attr)+btn("globe","Browse","browse-link","btn",attr)+btn("trash","Remove","online-unsave","btn",attr)+'</div></div></article>';
+ return '<article class="mk-title card"><button class="mk-cover cover" data-action="catalog-open" '+attr+' aria-label="Open '+esc(s.title)+'">'+coverPlaceholder()+(data?'<img class="mk-saved-cover" src="'+esc(data)+'" alt="" loading="lazy" decoding="async">':"")+'</button><div class="mk-title-data"><p class="text-xs text-muted">'+esc(s.source)+(s.updates?.fresh?.length?'<span class="mk-new-tag">'+s.updates.fresh.length+' new</span>':"")+'</p><h2 class="mk-card-name mt-1 font-semibold">'+esc(s.title)+'</h2><div class="mk-actions">'+btn("book","Chapters","catalog-open","btn btn-primary",attr)+btn("globe","Browse","browse-link","btn",attr)+btn("settings","Updates","series-updates","btn",attr)+btn("trash","Remove","online-unsave","btn",attr)+'</div></div></article>';
  }).join("")+'</div>':'<div class="empty-state">No saved series yet. Add a series from a catalogue or website.</div>');
 }
 
@@ -139,7 +140,7 @@ function desktopModeHint(mode){return desktopReaderModes[mode]||""}
 function desktopDirectionPill(){
  return '<div class="mk-reader-segment" role="group" aria-label="Reading direction">'+["ltr","rtl"].map(dir=>'<button type="button" data-action="reader-direction" data-dir="'+dir+'" aria-pressed="'+(reader.dir===dir)+'" title="'+(dir==="ltr"?"Left to right":"Right to left")+'">'+dir.toUpperCase()+'</button>').join("")+'</div>';
 }
-function desktopSetDirection(dir){if(!reader||!["ltr","rtl"].includes(dir)||reader.dir===dir)return;reader.dir=dir;reader.s.dir=dir;writes([["series",reader.s]]).catch(e=>say(e.message));renderReader()}
+function desktopSetDirection(dir){if(!reader||!["ltr","rtl"].includes(dir)||reader.dir===dir)return;reader.dir=dir;reader.s.dir=dir;desktopReaderSeriesWrite().catch(e=>say(e.message));renderReader()}
 function desktopChapterEditions(c){
  return '<div class="mk-edition-row">'+["original","color"].filter(ed=>c.editions[ed]).map(ed=>'<button class="mk-edition-tag '+(ed==="color"?"is-color":"")+'" data-read="'+esc(c.id)+'" data-edition="'+ed+'" title="Read '+(ed==="color"?"colored":"original")+' edition">'+(ed==="color"?"Color":"Original")+'</button>').join("")+'</div>';
 }
@@ -147,13 +148,22 @@ function desktopEditionPill(c){
  return '<div class="mk-reader-segment" role="group" aria-label="Image edition">'+["original","color"].filter(ed=>c.editions[ed]).map(ed=>'<button type="button" data-action="reader-edition" data-edition="'+ed+'" aria-pressed="'+(reader.edition===ed)+'">'+(ed==="color"?"Color":"Original")+'</button>').join("")+'</div>';
 }
 function desktopSetEdition(ed){if(!reader||!reader.chapter.editions[ed]||reader.edition===ed)return;const pct=reader.page/Math.max(1,readCount()-1);reader.edition=ed;reader.page=Math.round(pct*Math.max(0,readCount()-1));renderReader()}
-function desktopCanAdvance(){const peers=chapterPeers();return !!settings.autoNextChapter&&peers.findIndex(c=>c.id===reader.chapter.id)<peers.length-1}
-function desktopAdvance(){if(!desktopCanAdvance())return false;const immersive=reader.immersive;switchChapter(1);if(immersive&&reader&&!reader.immersive)toggleImmersive();return true}
+function desktopCanAdvance(){return !onlineBusy&&desktopHasChapter(1)&&desktopNextPolicy(reader.s.type)!=="never"}
+function desktopAdvance(){
+ if(!desktopCanAdvance())return false;
+ const advance=()=>{const immersive=reader.immersive;Promise.resolve(switchChapter(1)).then(()=>{if(immersive&&reader&&!reader.immersive)toggleImmersive()})};
+ if(desktopNextPolicy(reader.s.type)==="always"){advance();return true}
+ if(dialog.open)return true;
+ const type=reader.s.type;
+ showDialog(dialogTitle("Do you want to read the next chapter?")+'<div class="space-y-4 p-5"><label class="flex items-start gap-3 text-sm"><input id="mk-next-remember" type="checkbox" checked><span>Save this setting for '+esc(PRESETS[type]?.label||type)+'</span></label><div class="flex justify-end gap-2"><button id="mk-next-no" class="btn">No</button><button id="mk-next-yes" class="btn btn-primary">Yes</button></div></div>');
+ const choose=yes=>{if($("#mk-next-remember").checked)desktopSaveNextPolicy(type,yes?"always":"never");closeDialog();if(yes)advance()};
+ $("#mk-next-yes").onclick=()=>choose(true);$("#mk-next-no").onclick=()=>choose(false);return true;
+}
 function desktopAtEnd(){return window.scrollY+innerHeight>=document.documentElement.scrollHeight-4}
 function desktopBindEndGesture(surface){
  let touchY=null,atBottom=false;
  const advance=()=>{if(reader&&!isPaged()&&Date.now()>=reader.ignoreUntil&&desktopAtEnd()){goPage(readCount()-1);desktopAdvance()}};
- surface.addEventListener("wheel",e=>{if(e.deltaY>0&&desktopCanAdvance()&&desktopAtEnd()&&Date.now()>=reader.ignoreUntil){e.preventDefault();advance()}},{passive:false});
+ surface.addEventListener("wheel",e=>{if(!isPaged()&&e.deltaY>0&&desktopCanAdvance()&&desktopAtEnd()&&Date.now()>=reader.ignoreUntil){e.preventDefault();advance()}},{passive:false});
  surface.addEventListener("touchstart",e=>{touchY=e.touches[0]?.clientY;atBottom=desktopAtEnd()},{passive:true});
  surface.addEventListener("touchend",e=>{if(atBottom&&touchY!==null&&touchY-e.changedTouches[0]?.clientY>60&&desktopCanAdvance())advance();touchY=null},{passive:true});
 }
@@ -162,3 +172,133 @@ function desktopSeriesEditionBadges(chapters){
  if(!eds.has("color"))return "";
  return '<span class="mk-language-row">'+(eds.has("original")?'<span class="mk-language">Original</span>':"")+'<span class="mk-language mk-color-badge">Color</span></span>';
 }
+
+// Saved sources are subscriptions, not implicit downloads. Track the highest
+// available chapter per language and keep unread newly discovered numbers.
+function desktopReleaseId(row){return JSON.stringify([row.language||"und",Number(row.number)])}
+function desktopAvailableRows(listing){return (listing?.chapters||[]).filter(r=>!r.locked&&!r.unnumbered&&r.number!==null&&r.number!==undefined&&Number.isFinite(Number(r.number)))}
+function desktopUpdateState(previous,listing){
+ const high=Object.assign(Object.create(null),previous?.high||{}),pending=new Set(previous?.pending||[]),fresh=new Set(previous?.fresh||[]);
+ const baseline={...high};
+ for(const row of desktopAvailableRows(listing)){
+  const lang=row.language||"und",n=Number(row.number),id=desktopReleaseId(row);
+  if(Object.hasOwn(baseline,lang)&&n>baseline[lang]){pending.add(id);fresh.add(id)}
+  high[lang]=Math.max(Object.hasOwn(high,lang)?high[lang]:n,n);
+ }
+ return {high,pending:[...pending],fresh:[...fresh],checkedAt:Date.now()};
+}
+function desktopSavedEntry(url){return savedSources.find(s=>s.url===url)}
+function desktopRememberListing(listing){
+ const saved=desktopSavedEntry(listing?.url);if(!saved)return;
+ saved.updates=desktopUpdateState(saved.updates,listing);saved.availableLanguages=[...new Set([...(saved.availableLanguages||[]),...desktopAvailableRows(listing).map(r=>r.language||"und")])];saveOnline();
+}
+function desktopNewBadge(row,listing){return desktopSavedEntry(listing.url)?.updates?.fresh?.includes(desktopReleaseId(row))?'<span class="mk-new-tag">New</span>':""}
+function desktopMarkOnlineRead(row,listing){
+ const s=desktopSavedEntry(listing.url);if(!s?.updates)return;
+ const id=desktopReleaseId(row);s.updates.fresh=s.updates.fresh.filter(v=>v!==id);saveOnline();
+}
+function desktopSubscriptionDialog(url){
+ const s=desktopSavedEntry(url);if(!s){say("Add this series to your library first.");return}
+ const listing=onlineListing?.url===url?onlineListing:null,langs=[...new Set([...(s.availableLanguages||[]),...desktopAvailableRows(listing).map(r=>r.language||"und")])];
+ if(s.updateLanguage&&!langs.includes(s.updateLanguage))langs.push(s.updateLanguage);
+ showDialog(dialogTitle("Series updates",s.title)+'<form id="mk-update-form" class="space-y-4 p-5"><label class="flex items-start gap-3"><input type="checkbox" id="mk-auto-download" '+(s.autoDownload?"checked":"")+'><span>Automatically download new chapters<span class="block text-xs text-muted">Off: refresh the chapter list and mark new releases without saving their pages.</span></span></label><div><label class="label" for="mk-update-lang">Download language</label><select id="mk-update-lang" class="field">'+option("","Choose language",s.updateLanguage||"")+langs.map(l=>option(l,langLabel(l),s.updateLanguage||"")).join("")+'</select><p class="mt-1 text-xs text-muted">Only new chapters in this language are downloaded. Open the chapter list first to discover languages.</p></div><div class="text-xs text-muted">Checks while MangaKa is open. Existing chapters are not downloaded automatically.</div><div class="flex gap-2"><button type="button" class="btn" id="mk-update-now">Check now</button><button type="submit" class="btn btn-primary flex-1">Save</button></div></form>');
+ const save=()=>{const value=$("#mk-update-lang").value;if($("#mk-auto-download").checked&&!value){say("Choose a download language first.");return false} s.autoDownload=$("#mk-auto-download").checked;s.updateLanguage=value;s.type=listing&&workspaceMode==="online"?selectedType:s.type||"manga";saveOnline();closeDialog();return true};
+ $("#mk-update-form").onsubmit=e=>{e.preventDefault();if(save())desktopCheckUpdates(url)};
+ $("#mk-update-now").onclick=()=>{if(save())desktopCheckUpdates(url)};
+}
+let desktopUpdateRunning=false,desktopUpdateCursor=0,desktopCacheQueue=Promise.resolve(),desktopConnectorQueue=Promise.resolve();
+function desktopConnectorRequest(name,data,raw){
+ const task=()=>window.MangaKaDesktop.connector.request(name,data,raw);
+ if(!["list","download"].includes(name))return task();
+ const result=desktopConnectorQueue.then(task,task);desktopConnectorQueue=result.catch(()=>{});return result;
+}
+function cacheOnlineChapter(row,listing,type=selectedType){const task=()=>desktopCacheOnlineChapterRaw(row,listing,type);const result=desktopCacheQueue.then(task,task);desktopCacheQueue=result.catch(()=>{});return result}
+async function desktopCheckUpdates(onlyUrl=null){
+ if(desktopUpdateRunning||onlineBusy||!window.MangaKaDesktop?.connector)return;
+ const saved=onlyUrl?desktopSavedEntry(onlyUrl):savedSources[desktopUpdateCursor++%Math.max(1,savedSources.length)];if(!saved)return;
+ desktopUpdateRunning=true;
+ try{
+  const listing=await api("list",{url:saved.url,language:saved.autoDownload?saved.updateLanguage||"":""});
+  if(!desktopSavedEntry(saved.url))return;
+  desktopRememberListing(listing);
+  const s=desktopSavedEntry(saved.url);
+  if(s.autoDownload&&s.updateLanguage){
+   const rows=desktopAvailableRows(listing).filter(r=>r.language===s.updateLanguage);
+   // A conflicting translation/group is left to the reader to choose.
+   for(const row of rows.filter(r=>s.updates.pending.includes(desktopReleaseId(r)))){
+    if(onlineBusy||!desktopSavedEntry(s.url)?.autoDownload)break;
+    if(rows.filter(r=>desktopReleaseId(r)===desktopReleaseId(row)).length!==1)continue;
+    try{await cacheOnlineChapter(row,listing,s.type||"manga");s.updates.pending=s.updates.pending.filter(v=>v!==desktopReleaseId(row));saveOnline()}catch(e){console.warn("Series update:",e.message);break}
+   }
+  }
+  if(reader?.online?.listing.url===listing.url&&!onlineBusy&&desktopAvailableRows(listing).some(r=>(r.language||"und")===reader.chapter.language)){
+   const context=reader.online,match=desktopAvailableRows(listing).find(r=>desktopReleaseId(r)===desktopReleaseId(context.row)&&r.group===context.row.group);if(match){context.row=match;context.listing=listing;const selector=$("#reader-chapter");if(selector)selector.innerHTML=chapterPeers().map(c=>option(c.id,c.label,reader.chapter.id)).join("");const pos=$(".mk-chapter-position");if(pos)pos.textContent=reader.chapter.label+" · "+desktopChapterPosition();updateReaderStatus()}
+  }
+  if(reader&&!reader.online&&reader.s.sourceUrl===listing.url&&$("#reader-chapter")){const peers=chapterPeers();$("#reader-chapter").innerHTML=peers.map(c=>option(c.id,c.label,reader.chapter.id)).join("");const pos=$(".mk-chapter-position");if(pos)pos.textContent=reader.chapter.label+" · "+desktopChapterPosition();updateReaderStatus()}
+  if(workspaceMode==="online"&&!reader&&!embedOpen&&!dialog.open){
+   if(onlineTab==="saved")onlineView();
+   else if(onlineTab==="series"&&onlineListing?.url===listing.url&&!onlineBusy&&(!s.autoDownload||!s.updateLanguage||selectedLanguage===s.updateLanguage)){onlineListing=listing;onlineView()}
+  }
+  if(onlyUrl)say("Chapter updates checked.");
+ }catch(e){if(onlyUrl)say("Update check failed: "+e.message,7000)}
+ finally{desktopUpdateRunning=false}
+}
+function desktopStartUpdates(){
+ if(window.__mangakaQaOrigin)return;
+ // One source per tick, no polling outside the running desktop app.
+ setTimeout(()=>desktopCheckUpdates(),15000);setInterval(()=>desktopCheckUpdates(),60000);
+}
+
+// Network reading holds only the current uncached chapter in memory. A cached
+// chapter still uses the native library; reading never writes uncached pages.
+let desktopTransientPages=new Map();
+function desktopReaderPeers(){
+ const ctx=reader.online, current=ctx.row;
+ const rows=desktopAvailableRows(ctx.listing).filter(r=>(r.language||"und")===(current.language||"und"));
+ const map=new Map();
+ for(const r of rows.sort((a,b)=>Number(a.number)-Number(b.number))){
+  const id=desktopReleaseId(r);if(!map.has(id)||r.key===current.key||(!current.group?false:r.group===current.group&&map.get(id).group!==current.group))map.set(id,r);
+ }
+ map.set(desktopReleaseId(current),current);
+ return [...map.values()].sort((a,b)=>Number(a.number)-Number(b.number)).map(r=>({id:r.key===current.key?reader.chapter.id:r.key,label:"Chapter "+r.number,row:r}));
+}
+function desktopReaderLanguages(){return [...new Set(desktopAvailableRows(reader.online.listing).map(r=>r.language||"und"))]}
+function desktopOnlineSelect(id){const ctx=reader.online,peer=desktopReaderPeers().find(p=>p.id===id);if(peer&&peer.row.key!==ctx.row.key)return desktopReadOnline(peer.row,ctx.listing,{type:reader.s.type,mode:reader.mode,dir:reader.dir,immersive:reader.immersive,page:0})}
+function desktopOnlineLanguage(lang){const ctx=reader.online,row=desktopAvailableRows(ctx.listing).find(r=>(r.language||"und")===lang&&Number(r.number)===Number(ctx.row.number));if(row)return desktopReadOnline(row,ctx.listing,{type:reader.s.type,mode:reader.mode,dir:reader.dir,immersive:reader.immersive,page:0});say("This chapter is not available in that language.");$("#reader-lang").value=reader.chapter.language}
+async function desktopReadOnline(row,listing=onlineListing,opts={}){
+ if(!row||!listing||onlineBusy)return;
+ const origin=reader,originRoute=desktopNavigation.current()?.key;onlineBusy=true;closeDialog();say("Opening chapter "+row.number+"…");
+ try{
+  let c=onlineLocalChapter(row,listing),s=c&&seriesList.find(v=>v.id===c.seriesId),pages=new Map();
+  if(!c){
+   let content;
+   try{content=await api("download",{session:listing.session,chapter:row.key},true)}
+   catch(e){
+    if(!/session|expired|list.*again/i.test(e.message))throw e;
+    const refreshed=await api("list",{url:listing.url,language:row.language||""});
+    const matching=desktopAvailableRows(refreshed).filter(r=>desktopReleaseId(r)===desktopReleaseId(row)&&r.group===row.group);
+    if(matching.length!==1)throw Error("Release changed. Reopen its chapter list.");listing=refreshed;row=matching[0];
+    desktopRememberListing(listing);content=await api("download",{session:listing.session,chapter:row.key},true);
+   }
+   const zip=await JSZip.loadAsync(content),images=Object.values(zip.files).filter(f=>!f.dir&&IMG.test(f.name)&&!f.name.startsWith("__MACOSX/")).sort((a,b)=>sortByName(a.name,b.name));
+   if(!images.length||images.length>2000||images.reduce((n,f)=>n+estimateEntry(f),0)>500*1024**2)throw Error("Chapter exceeds the supported image or decompression limit.");
+   s={id:"online:"+listing.url,title:listing.title,type:opts.type||desktopSavedEntry(listing.url)?.type||selectedType};
+   c={id:uid(),seriesId:s.id,key:"n:"+Number(row.number),label:"Chapter "+row.number,language:row.language||"und",editions:{original:images.length},dimensions:{original:[]},progress:0,bytes:0};
+   for(let i=0;i<images.length;i++){if(estimateEntry(images[i])>MAX_PAGE)throw Error("Page exceeds 100 MB.");const bytes=await images[i].async("uint8array");if(bytes.length>MAX_PAGE||c.bytes+bytes.length>500*1024**2)throw Error("Chapter exceeds the decompression limit.");const blob=new Blob([bytes],{type:mime(images[i].name)});c.bytes+=blob.size;c.dimensions.original.push(await imageDimensions(blob));pages.set(c.id+"|original|"+i,{blob})}
+  }
+  if(reader!==origin||desktopNavigation.current()?.key!==originRoute)return; // navigation while a network request was running
+  if(reader)flushProgress();disconnectReader();closeEmbedded();desktopTransientPages=pages;
+  const preset=PRESETS[s.type]||PRESETS.manga,edition=availableEdition(c,opts.edition||c.progressEdition||"original");
+  if(!pages.size)noteRead(c);
+  reader={s,chapter:c,online:{row,listing,transient:!!pages.size},mode:opts.mode||s.mode||preset.mode,dir:opts.dir||s.dir||preset.dir,edition,page:clamp(opts.page??c.progress??0,0,c.editions[edition]-1),immersive:!!opts.immersive,ignoreUntil:0,ignoreClick:0};
+  desktopMarkOnlineRead(row,listing);renderReader();
+ }catch(e){say("Cannot open chapter: "+e.message,7000)}
+ finally{onlineBusy=false;if(reader&&$("#page-seek"))updateReaderStatus()}
+}
+function desktopReaderSeriesWrite(){if(!reader?.online?.transient)return writes([["series",reader.s]]);return Promise.resolve()}
+function desktopNextPolicy(type){const p=settings.nextChapterByType?.[type];return ["always","never"].includes(p)?p:"ask"}
+function desktopHasChapter(step){const peers=chapterPeers(),i=peers.findIndex(c=>c.id===reader.chapter.id);return i>=0&&i+step>=0&&i+step<peers.length}
+function desktopChapterPosition(){const peers=chapterPeers(),i=peers.findIndex(c=>c.id===reader.chapter.id);return (i+1)+" / "+peers.length}
+function desktopChapterControls(){return '<div class="mk-chapter-nav">'+btn("left","","prev-chapter","icon-btn",'aria-label="Previous chapter" title="Previous chapter"')+'<span class="mk-chapter-position" title="'+esc(reader.chapter.label)+'">'+esc(reader.chapter.label+" · "+desktopChapterPosition())+'</span>'+btn("right","","next-chapter","icon-btn",'aria-label="Next chapter" title="Next chapter"')+'</div>'}
+function desktopNextSetting(){const type=reader?.s.type||"manga";return '<div><label class="label" for="mk-next-policy">Next chapter · '+esc(PRESETS[type]?.label||type)+'</label><select id="mk-next-policy" class="field">'+option("ask","Ask when the last page ends",desktopNextPolicy(type))+option("always","Automatically open next chapter",desktopNextPolicy(type))+option("never","Stay on the last page",desktopNextPolicy(type))+'</select></div>'}
+function desktopSaveNextPolicy(type,policy){settings.nextChapterByType={...(settings.nextChapterByType||{}),[type]:policy};saveSettings();if(reader)updateReaderStatus()}
