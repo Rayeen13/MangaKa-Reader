@@ -1,11 +1,11 @@
-# MangaKa Reader 2.5.0-beta.1
+# MangaKa Reader 2.5.0-beta.2
 
 ![Beta](https://img.shields.io/badge/status-beta-orange)
 ![License](https://img.shields.io/badge/original_code-MIT-blue)
 
 **A single, local-first manga reader with Offline and Online workspaces.**
 
-> **Desktop: 2.5.0-beta.1 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
+> **Desktop: 2.5.0-beta.2 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
 > Android runtime validation is ongoing.
 
 ## Screenshots
@@ -37,6 +37,13 @@ run `Update-MangaKa-Desktop.bat`. This fast-forwards the local branch from
 removes the private manga library. If the update reports a conflict, resolve
 it before rebuilding. On its first use, run `git pull --ff-only origin main`
 to download this launcher.
+
+## What's new in 2.5.0-beta.2
+
+- Eleven original, bundled SVG motifs for the existing theme families. Sakura blossoms, botanical ornaments, constellations, geometric lines, waves and other illustrations require no internet access.
+- Choose **Plain**, **Header art** or **Illustrated** in desktop Settings or the optional welcome tour. Graphite Dark / Plain remains the default. The artwork preference is independent of light/dark switching and remains local.
+- Decorations are restricted to the application chrome and workspace backgrounds, not manga pages or third-party website content. Print uses a clean layout.
+- Browser/PWA remains unchanged.
 
 ## What's new in 2.5.0-beta.1
 

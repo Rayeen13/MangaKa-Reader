@@ -9,7 +9,7 @@ assert.equal(git('ls-files', '--', 'desktop/frontend').trim(), '', 'Generated de
 const source = path.join(root, 'index.html');
 const original = fs.readFileSync(source);
 execFileSync(process.execPath, [path.join(root, 'desktop/prepare.cjs')], {cwd: root});
-for (const name of ['index.html', 'host-bridge.js', 'desktop-ui.css', 'sw.js', 'manifest.webmanifest', 'icons/icon-192.png']) {
+for (const name of ['index.html', 'host-bridge.js', 'desktop-ui.css', 'sw.js', 'manifest.webmanifest', 'icons/icon-192.png', 'theme-art/sakura.svg']) {
   const rel = 'desktop/frontend/' + name;
   assert.ok(fs.statSync(path.join(root, rel)).size > 0, 'Missing ' + rel);
   assert.ok(git('check-ignore', '--', rel).trim(), 'Generated asset must be ignored: ' + rel);

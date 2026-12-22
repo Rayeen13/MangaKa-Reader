@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.5.0-beta.2 (2026-12-22) — optional theme artwork
+
+- Add eleven original offline SVG ornament families and three independent artwork modes.
+- Add inline artwork previews to settings and optional first-launch customization.
+- Preserve Graphite Dark / Plain as the default, retain artwork across light/dark toggles, and exclude manga pages and print.
+
 ## 2.5.0-beta.1 (2026-12-22) — local onboarding and paired themes
 
 - Add optional welcome tour, local profile, original avatars and on-device custom profile photos.

@@ -11,12 +11,14 @@ const textInputs = [
   'index.html', 'manifest.webmanifest', 'sw.js',
   'desktop/prepare.cjs', 'desktop/desktop-patches.cjs',
   'desktop/desktop-ui.js', 'desktop/import-order.js', 'desktop/chapter-selection.js',
-  'desktop/desktop-ui.css', 'desktop/theme-variants.css', 'desktop/profile.css', 'desktop/onboarding.js', 'desktop/host-bridge.js', 'desktop/navigation.js', 'desktop/cover-loader.js', 'desktop/tooltips.js',
+  'desktop/desktop-ui.css', 'desktop/theme-variants.css', 'desktop/profile.css', 'desktop/theme-art.css', 'desktop/theme-art.js', 'desktop/onboarding.js', 'desktop/host-bridge.js', 'desktop/navigation.js', 'desktop/cover-loader.js', 'desktop/tooltips.js',
 ];
+const artNames = fs.readdirSync(path.join(root, 'desktop/theme-art'));
+textInputs.push(...artNames.map(name=>'desktop/theme-art/'+name));
 const iconNames = fs.readdirSync(path.join(root, 'icons'));
 const outputs = [
   'index.html', 'manifest.webmanifest', 'sw.js', 'desktop-ui.css',
-  'host-bridge.js', ...iconNames.map(name => 'icons/' + name),
+  'host-bridge.js', ...artNames.map(name=>'theme-art/'+name), ...iconNames.map(name => 'icons/' + name),
 ];
 
 try {

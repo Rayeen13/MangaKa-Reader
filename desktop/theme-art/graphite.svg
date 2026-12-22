@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320">
+<defs></defs>
+<g fill="none" stroke="#b5a28a" stroke-width="2"><path d="M720 8L520 8 399 128 459 189 382 265H235 M720 52H585L467 170 511 214H720 M720 94H630L547 177 599 230 552 285H720 M720 132H663L602 193 650 241H720"/><circle cx="235" cy="265" r="5"/><circle cx="399" cy="128" r="5"/><circle cx="467" cy="170" r="5"/></g><g stroke="#b4a58f" opacity=".4"><path d="M360 37l-70 70H110 M227 178l-64 64H70"/></g>
+</svg>

@@ -30,9 +30,12 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await click('settings');await click('welcome-tour');
  assert.match(await page.locator('#mk-onboarding').innerText(),/does not collect personal information/);
  await page.locator('#mk-tour-next').click();await page.locator('#mk-tour-theme').selectOption('jade-light');
+ await page.locator('#mk-tour-art input[value=illustrated]').check();
+ assert.equal(await page.locator('#mk-tour-art').getAttribute('data-motif'),'jade');
  await page.locator('#mk-tour-next').click();await page.locator('#mk-profile-name').fill('Not saved');
  await page.locator('#mk-tour-skip').click();
  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ assert.equal(await page.locator('html').getAttribute('data-theme-art'),'plain');
  await click('local-profile');await page.locator('#mk-profile-name').fill('QA Reader');
  await page.locator('[data-avatar="mint"]').click();
  await page.locator('#mk-avatar-file').setInputFiles({name:'avatar.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
@@ -85,7 +88,27 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
   assert.notEqual(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),mode);
   await page.keyboard.press('u');await page.waitForFunction(base=>document.documentElement.dataset.theme===base,base);
  }
- await click('settings');await page.locator('#theme').selectOption('dark');await click('close-dialog');
+ // Verify local SVGs decode in Chromium and the artwork modes really change the painted surfaces.
+ const motifs=['graphite','paper','onyx','midnight','jade','burgundy','lavender','mocha','ocean','sakura','frost'];
+ const decoded=await page.evaluate(async motifs=>Promise.all(motifs.map(async motif=>{const image=new Image();image.src='./theme-art/'+motif+'.svg';await image.decode();return image.naturalWidth})),motifs);
+ assert.ok(decoded.every(w=>w===720));
+ await click('settings');await page.locator('#theme').selectOption('sakura');
+ await page.locator('#mk-settings-art input[value=header]').check();
+ const background=selector=>page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage);
+ assert.match(await background('.workspace-header'),/sakura\.svg/);
+ assert.doesNotMatch(await background('#app'),/sakura\.svg/);
+ await page.locator('#mk-settings-art input[value=illustrated]').check();
+ assert.match(await background('#app'),/sakura\.svg/);
+ assert.equal(await page.locator('html').getAttribute('data-theme-art'),'illustrated');
+ await click('close-dialog');await page.keyboard.press('u');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'sakura-dark');
+ assert.equal(await page.locator('html').getAttribute('data-theme-art'),'illustrated');
+ assert.match(await background('.workspace-header'),/sakura\.svg/);
+ await page.emulateMedia({media:'print'});assert.doesNotMatch(await background('.workspace-header'),/sakura\.svg/);await page.emulateMedia({media:'screen'});
+ await click('settings');await page.locator('#mk-settings-art input[value=plain]').check();
+ assert.doesNotMatch(await background('.workspace-header'),/sakura\.svg/);
+ assert.doesNotMatch(await background('#app'),/sakura\.svg/);
+ await page.locator('#theme').selectOption('dark');await click('close-dialog');
  await click('mode-online');await click('online-catalog');
  await page.locator('#catalog-search').fill('test');await page.locator('#catalog-form button[type=submit]').click();
  await page.waitForFunction(()=>document.querySelectorAll('.mk-catalog-art').length===2);
