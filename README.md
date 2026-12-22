@@ -1,11 +1,11 @@
-# MangaKa Reader 2.2.0-beta.1
+# MangaKa Reader 2.2.0-beta.2
 
 ![Beta](https://img.shields.io/badge/status-beta-orange)
 ![License](https://img.shields.io/badge/original_code-MIT-blue)
 
 **A single, local-first manga reader with Offline and Online workspaces.**
 
-> **Desktop: 2.2.0-beta.1 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
+> **Desktop: 2.2.0-beta.2 · Browser/PWA: 2.1.0-beta.1.** Beta software. Keep your archives backed up. Native Windows and physical
 > Android runtime validation is ongoing.
 
 ## Screenshots
@@ -37,6 +37,10 @@ run `Update-MangaKa-Desktop.bat`. This fast-forwards the local branch from
 removes the private manga library. If the update reports a conflict, resolve
 it before rebuilding. On its first use, run `git pull --ff-only origin main`
 to download this launcher.
+
+## What's new in 2.2.0-beta.2
+
+- Align portrait cards at their cover tops, reserve up to three title lines, and reveal long titles using a theme-aware hover/focus tooltip.
 
 ## What's new in 2.2.0-beta.1
 

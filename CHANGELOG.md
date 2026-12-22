@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.2.0-beta.2 (2026-12-22) — aligned covers and title tooltips
+
+- Top-align offline portrait cards regardless of title length.
+- Clamp card titles to three lines and reserve a consistent title slot.
+- Show complete truncated titles in a reusable, viewport-bounded hover/focus tooltip.
+
 ## 2.2.0-beta.1 (2026-12-22) — desktop navigation and reusable UI
 
 - Load catalogue artwork through the bounded native thumbnail connector; reuse saved thumbnails and fallback when the source cannot serve an image.

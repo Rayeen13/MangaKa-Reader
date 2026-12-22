@@ -8,7 +8,7 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  const page=await browser.newPage({viewport:{width:1920,height:1080}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(({image})=>{
-  const state=new Map(),titles=[{id:'a',title:'First comic',type:'manga'},{id:'b',title:'Second comic',type:'manga'}];
+  const state=new Map(),titles=[{id:'a',title:'First comic',type:'manga'},{id:'b',title:'A very long manga title that deliberately wraps across many more than three lines so the full title is visible in a modern tooltip without changing the position of the cover',type:'manga'}];
   window.__TAURI__={event:{listen:async()=>()=>{}},core:{invoke:async(name,args)=>{
    switch(name){
     case 'library_status':return {root:'QA/mangas'};
@@ -28,6 +28,26 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await page.locator('#library-desktop-layout').selectOption('fluid');
  const sizes=async selector=>page.locator(selector).evaluateAll(nodes=>nodes.map(n=>({w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
  const fluid=await sizes('.mk-fluid .cover');assert.equal(fluid.length,2);assert.ok(fluid.every(x=>x.w<=201&&Math.abs(x.w/x.h-2/3)<.025),JSON.stringify(fluid));
+ // Exercise uneven titles in all portrait layouts, just like the reported screenshot.
+ const coversAtLevel=async()=>{
+  const rects=await page.locator('.mk-offline-card .cover').evaluateAll(nodes=>nodes.map(n=>({top:n.getBoundingClientRect().top,w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
+  assert.equal(rects.length,2);assert.ok(Math.abs(rects[0].top-rects[1].top)<1,JSON.stringify(rects));
+  const names=await page.locator('.mk-offline-card .mk-card-name').evaluateAll(nodes=>nodes.map(n=>({height:n.clientHeight,scroll:n.scrollHeight,line:parseFloat(getComputedStyle(n).lineHeight),clamp:getComputedStyle(n).webkitLineClamp})));
+  assert.ok(names.every(n=>n.clamp==='3'&&Math.abs(n.height-3*n.line)<2),JSON.stringify(names));
+  assert.ok(names.some(n=>n.scroll>n.height+1),'Expected a genuinely truncated title');
+ };
+ for(const layout of ['cards','grid','fluid']){
+  await page.locator('#library-desktop-layout').selectOption(layout);await coversAtLevel();
+ }
+ const longName=page.locator('.mk-offline-card .mk-card-name').filter({hasText:'A very long manga title'});
+ const fullTitle=await longName.textContent();
+ await longName.hover();await page.locator('#mk-card-tooltip').waitFor();
+ assert.equal(await page.locator('#mk-card-tooltip').textContent(),fullTitle);
+ const tipBounds=await page.locator('#mk-card-tooltip').boundingBox();
+ assert.ok(tipBounds.x>=0&&tipBounds.y>=0&&tipBounds.x+tipBounds.width<=1920&&tipBounds.y+tipBounds.height<=1080);
+ await page.mouse.move(2,2);await page.locator('#mk-card-tooltip').waitFor({state:'detached'});
+ await longName.locator('..').focus();await page.locator('#mk-card-tooltip').waitFor();await page.keyboard.press('Escape');await page.locator('#mk-card-tooltip').waitFor({state:'detached'});
+
  await click('mode-online');await click('online-catalog');
  await page.locator('#catalog-search').fill('test');await page.locator('#catalog-form button[type=submit]').click();
  await page.waitForFunction(()=>document.querySelectorAll('.mk-catalog-art').length===2);
@@ -43,6 +63,6 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await click('desktop-back');await page.getByRole('heading',{name:'Sources',exact:true}).waitFor();
  await click('desktop-back');await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
  assert.deepEqual(errors,[]);
- console.log('PASS: real Chromium catalogue/saved covers, fluid card cap and portrait ratio at 1920/1320/768, keyboard and button navigation');
+ console.log('PASS: real Chromium catalogue/saved covers, aligned portrait covers, fixed three-line title slots, hover/focus tooltips, fluid card cap and portrait ratio at 1920/1320/768, keyboard and button navigation');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
