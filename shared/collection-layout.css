@@ -9,10 +9,10 @@
 .mk-collection:not(.mk-list) .mk-title-data .mk-description{display:none}
 .mk-collection:not(.mk-list) .mk-language-row{display:flex;flex-wrap:nowrap;max-height:22px;min-width:0;overflow:hidden}
 .mk-collection:not(.mk-list) .mk-language{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-@media(max-width:1250px){.mk-collection:not(.mk-list){grid-template-columns:repeat(5,minmax(0,1fr));max-width:950px}}
-@media(max-width:1080px){.mk-collection:not(.mk-list){grid-template-columns:repeat(4,minmax(0,1fr));max-width:760px}}
-@media(max-width:840px){.mk-collection:not(.mk-list){grid-template-columns:repeat(3,minmax(0,1fr));max-width:570px}}
-@media(max-width:560px){.mk-collection:not(.mk-list){grid-template-columns:repeat(2,minmax(0,1fr));max-width:380px;gap:8px}}
+@media(max-width:1250px){.mk-collection:not(.mk-list){grid-template-columns:repeat(5,minmax(0,1fr));max-width:948px}}
+@media(max-width:1080px){.mk-collection:not(.mk-list){grid-template-columns:repeat(4,minmax(0,1fr));max-width:756px}}
+@media(max-width:840px){.mk-collection:not(.mk-list){grid-template-columns:repeat(3,minmax(0,1fr));max-width:564px}}
+@media(max-width:560px){.mk-collection:not(.mk-list){grid-template-columns:repeat(2,minmax(0,1fr));max-width:368px;gap:8px}}
 /* List is intentionally different: smaller portrait thumbnail, full metadata. */
 .mk-collection.mk-list :is(.mk-cover,.cover){aspect-ratio:2/3}
 
