@@ -91,7 +91,7 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  // Verify local SVGs decode in Chromium and the artwork modes really change the painted surfaces.
  const motifs=['graphite','paper','onyx','midnight','jade','burgundy','lavender','mocha','ocean','sakura','frost','liquid-glass'];
  const decoded=await page.evaluate(async motifs=>Promise.all(motifs.map(async motif=>{const image=new Image();image.src='./theme-art/'+motif+'.svg';await image.decode();return image.naturalWidth})),motifs);
- assert.ok(decoded.every(w=>w===720));
+ assert.ok(decoded.every((w,i)=>w===(motifs[i]==="liquid-glass"?900:720)));
  await click('settings');await page.locator('#theme').selectOption('sakura');
  await page.locator('#mk-settings-art input[value=header]').check();
  const background=selector=>page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage);
@@ -115,15 +115,18 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  assert.match(glass.blur,/blur/);assert.match(glass.bg,/rgba/);assert.match(glass.motion,/mk-panel-enter/);
  await page.waitForFunction(()=>document.querySelector("dialog[open]")?.dataset.mkLens==="true");
  const opticalStyle=await page.locator("dialog[open]").evaluate(el=>({computed:getComputedStyle(el).backdropFilter,inline:el.style.backdropFilter,map:el.style.getPropertyValue("--mk-glass-lens"),engine:document.documentElement.dataset.glassEngine}));assert.match(opticalStyle.computed,/url\(/,JSON.stringify(opticalStyle));
+ await page.locator('#theme').focus();
  await page.waitForFunction(()=>document.querySelector('dialog[open] #theme')?.hasAttribute('data-mk-lens'));
  assert.match(await page.locator('#theme').evaluate(el=>getComputedStyle(el).backdropFilter),/url\(/);
  await page.locator('#mk-glass-depth').press('End');
  await page.locator('#mk-glass-tint').press('End');
  await page.locator('#mk-glass-reset').click();
  assert.equal(await page.locator('#mk-glass-depth').inputValue(),'16');
- assert.equal(await page.locator('#mk-glass-tint').inputValue(),'26');
- assert.equal(await page.locator('#mk-glass-strength').inputValue(),'32');
- assert.equal(await page.locator('#mk-glass-blur').inputValue(),'2');
+ assert.equal(await page.locator('#mk-glass-profile').inputValue(),'fluid');
+ assert.equal(await page.locator('#mk-glass-frequency').inputValue(),'24');
+ assert.equal(await page.locator('#mk-glass-tint').inputValue(),'18');
+ assert.equal(await page.locator('#mk-glass-strength').inputValue(),'38');
+ assert.equal(await page.locator('#mk-glass-blur').inputValue(),'6');
 
  assert.ok(await page.locator('svg filter feDisplacementMap').count()>0);
  await page.locator('#theme').selectOption('sakura');

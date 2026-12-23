@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.4 (2026-12-23) — fluid optics and contrast
+
+- Organic procedural displacement across the surface, with a selectable clear rounded lens profile.
+- Adjustable ripple frequency, frost, tint and lens strength; reset restores the complete material default.
+- Palette-aware dialog scrim, protected modal contrast, soft inner glass highlights and a richer shared ambient substrate.
+
 ## 2.6.0-beta.3 (2026-12-23) — material and collection refinement
 
 - Distinct neutral porcelain/charcoal Liquid Glass palettes, shared specular finishes and refractive control targets; bounded lens-map cache.

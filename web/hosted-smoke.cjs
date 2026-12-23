@@ -59,6 +59,7 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.locator("#mk-motion-reduce").check();
   await page.waitForFunction(()=>document.querySelector("dialog[open]")?.dataset.mkLens==="true");
   const opticalStyle=await page.locator("dialog[open]").evaluate(el=>({computed:getComputedStyle(el).backdropFilter,inline:el.style.backdropFilter,map:el.style.getPropertyValue("--mk-glass-lens"),engine:document.documentElement.dataset.glassEngine}));assert.match(opticalStyle.computed,/url\(/,JSON.stringify(opticalStyle));
+  await page.locator("#theme").focus();
   await page.waitForFunction(()=>document.querySelector("#theme")?.hasAttribute("data-mk-lens"));
   assert.match(await page.locator("#theme").evaluate(el=>getComputedStyle(el).backdropFilter),/url\(/);
   const bevel=page.locator("#mk-glass-depth");await bevel.focus();await bevel.press("ArrowRight");
@@ -66,9 +67,15 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   assert.equal(await page.locator("#mk-glass-depth-value").innerText(),"17px");
   await page.locator("#mk-glass-reset").click();
   assert.equal(await bevel.inputValue(),"16");
-  assert.equal(await page.locator("#mk-glass-tint").inputValue(),"26");
-  assert.equal(await page.locator("#mk-glass-strength").inputValue(),"32");
-  assert.equal(await page.locator("#mk-glass-blur").inputValue(),"2");
+  assert.equal(await page.locator("#mk-glass-profile").inputValue(),"fluid");
+  assert.equal(await page.locator("#mk-glass-frequency").inputValue(),"24");
+  await page.locator("#mk-glass-profile").selectOption("lens");
+  assert.ok(await page.locator("#mk-glass-frequency").isDisabled());
+  await page.locator("#mk-glass-profile").selectOption("fluid");
+  assert.ok(await page.locator("#mk-glass-frequency").isEnabled());
+  assert.equal(await page.locator("#mk-glass-tint").inputValue(),"18");
+  assert.equal(await page.locator("#mk-glass-strength").inputValue(),"38");
+  assert.equal(await page.locator("#mk-glass-blur").inputValue(),"6");
   await page.locator("#theme").selectOption("sakura");
   await page.locator("#mk-glass-enabled").check();
   assert.equal(await page.locator("html").getAttribute("data-glass"),"on");
@@ -100,11 +107,19 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
    }return {edge,center};
   },[refracted.toString("base64"),flat.toString("base64")]);
   assert.ok(changes.edge>30,JSON.stringify(changes));
-  assert.ok(changes.center<changes.edge,JSON.stringify(changes));
+  assert.ok(changes.center>30,JSON.stringify(changes));
   await page.evaluate(()=>document.querySelector("#mk-optics-fixture").remove());
 
   await page.keyboard.press("u");await page.waitForFunction(()=>document.documentElement.dataset.theme==="liquid-glass-light");
   await page.screenshot({path:path.join(shots,"library-liquid-glass-light.png"),animations:"disabled"});
+  await settings();
+  const lightDialog=await page.locator("dialog[open]").evaluate(el=>({tone:document.documentElement.dataset.glassTone,background:getComputedStyle(el).backgroundColor,scrim:getComputedStyle(el,"::backdrop").backgroundColor,filter:getComputedStyle(el,"::backdrop").backdropFilter}));
+  assert.equal(lightDialog.tone,"light");
+  assert.match(lightDialog.background,/rgba\(/);
+  assert.ok(Number(lightDialog.background.split(",").at(-1).replace(")",""))>=.78,JSON.stringify(lightDialog));
+  assert.equal(lightDialog.filter,"none");
+  await page.screenshot({path:path.join(shots,"settings-liquid-glass-light.png"),animations:"disabled"});
+  await page.locator('[data-action="close-dialog"]').first().click();
   await page.setViewportSize({width:390,height:844});
   await page.screenshot({path:path.join(shots,"library-liquid-glass-mobile.png"),animations:"disabled"});
   await page.setViewportSize({width:1440,height:1000});
