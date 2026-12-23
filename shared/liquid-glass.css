@@ -161,13 +161,74 @@
  :root[data-glass=on] select.field option:is(:hover,:focus-visible,:checked){background:rgb(var(--accent)/.16)}
  :root[data-glass=on] select.field::picker-icon{color:rgb(var(--muted))}
 }
-:root[data-glass=on] .workspace-switch{
- border-radius:999px;padding:4px;background-color:rgb(var(--surface)/.34);
- background-image:var(--glass-control-lighting);box-shadow:inset 0 1px 3px #0002;
+/* Compact optical controls. The lens refracts the backdrop; the specular
+   rim and lower caustic remain visible even over a uniform panel. */
+:root[data-glass=on] {
+ --mk-button-fill:rgb(var(--surface)/var(--mk-glass-tint,.18));
+ --mk-button-edge:rgb(var(--stroke)/.44);
+ --mk-button-glint:radial-gradient(ellipse 82% 72% at 17% -20%,rgb(255 255 255/.76),transparent 76%),linear-gradient(160deg,rgb(255 255 255/.24),transparent 32%,transparent 66%,rgb(255 255 255/.19));
+ --mk-button-rim:inset 0 1px 1px rgb(255 255 255/.94),inset 1px 0 1px rgb(255 255 255/.38),inset 0 -1px 2px rgb(0 0 0/.32),inset 0 -4px 9px -5px rgb(255 255 255/.72);
+ --mk-button-shadow:0 3px 9px -4px rgb(0 0 0/.48),0 1px 2px rgb(0 0 0/.15);
 }
-:root[data-glass=on] .workspace-switch button{border-radius:999px;border:1px solid transparent;background:none;box-shadow:none}
+:root[data-glass=on][data-glass-tone=light]{
+ --mk-button-fill:rgb(var(--accent)/calc(var(--mk-glass-tint,.18)*.32));
+ --mk-button-edge:rgb(var(--ink)/.22);
+ --mk-button-glint:radial-gradient(ellipse 86% 82% at 12% -18%,rgb(255 255 255/.92),transparent 73%),linear-gradient(157deg,rgb(255 255 255/.45),transparent 35%,transparent 65%,rgb(255 255 255/.34));
+ --mk-button-rim:inset 0 1px 1px rgb(255 255 255/.98),inset 1px 0 1px rgb(255 255 255/.64),inset 0 -1px 2px rgb(var(--ink)/.31),inset 0 -5px 9px -5px rgb(255 255 255/.92);
+ --mk-button-shadow:0 4px 10px -5px rgb(var(--ink)/.44),0 1px 2px rgb(var(--ink)/.12);
+}
+:root[data-glass=on] :is(.btn:not(.btn-primary):not(.btn-quiet),.icon-btn:not(.btn-primary):not(.btn-quiet),.btn-primary,.btn-quiet,.workspace-switch button.active){
+ appearance:none;border:1px solid var(--mk-button-edge);
+ border-radius:999px;background-color:var(--mk-button-fill);
+ background-image:var(--mk-button-glint);
+ background-clip:padding-box;box-shadow:var(--mk-button-rim),var(--mk-button-shadow);
+ -webkit-backdrop-filter:blur(var(--mk-glass-blur,6px)) saturate(160%);
+ backdrop-filter:blur(var(--mk-glass-blur,6px)) saturate(160%);
+}
+:root[data-glass=on] .btn-primary{
+ --mk-button-fill:rgb(var(--accent)/.92);--mk-button-edge:rgb(var(--accent)/.85);
+ color:rgb(var(--accent-ink));
+}
+:root[data-glass=on] .btn-quiet{--mk-button-fill:rgb(var(--surface)/.08);--mk-button-edge:rgb(var(--stroke)/.26)}
+:root[data-glass=on] :is(.btn,.icon-btn)[aria-pressed=true],
+:root[data-glass=on] :is(.btn,.icon-btn).mk-state-active{
+ --mk-button-fill:var(--mk-active-bg,rgb(var(--accent)/.24));
+ --mk-button-edge:rgb(var(--mk-active-color,var(--accent))/.65);
+}
+:root[data-glass=on] :is(.btn,.icon-btn):hover:not(:disabled){
+ border-color:rgb(var(--accent)/.75);
+}
+:root[data-glass=on] :is(.btn,.icon-btn):active:not(:disabled){box-shadow:var(--mk-button-rim),0 1px 3px rgb(0 0 0/.2)}
+/* Never refract the entire switch as one rectangle. Only the selected lens
+   is optical, and the unselected text has no painted layer or filter. */
+:root[data-glass=on] .workspace-switch{
+ border-radius:999px;padding:3px;gap:2px;overflow:hidden;
+ background-color:rgb(var(--accent)/.08);
+ background-image:linear-gradient(180deg,rgb(0 0 0/.04),rgb(255 255 255/.12));
+ border-color:rgb(var(--stroke)/.36);box-shadow:inset 0 1px 3px rgb(0 0 0/.12),inset 0 -1px 1px rgb(255 255 255/.45);
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+:root[data-glass=on] .workspace-switch button{
+ appearance:none;min-width:0;border-radius:999px;border:1px solid transparent;
+}
+:root[data-glass=on] .workspace-switch button:not(.active){
+ background:transparent!important;box-shadow:none!important;border-color:transparent;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
+}
 :root[data-glass=on] .workspace-switch button.active{
- border-color:rgb(var(--stroke)/.36);background-color:rgb(var(--surface)/.85);
- background-image:var(--glass-control-lighting);box-shadow:var(--glass-rim),0 2px 6px #0002;color:rgb(var(--ink));
+ --mk-button-fill:rgb(var(--surface)/.38);--mk-button-edge:rgb(var(--stroke)/.42);
+ color:rgb(var(--ink));overflow:hidden;
+}
+:root[data-glass=on][data-glass-tone=light] .workspace-switch button.active{
+ --mk-button-fill:rgb(255 255 255/.48);--mk-button-edge:rgb(var(--ink)/.19);
 }
 :root[data-glass=on] .workspace-switch button.active:last-child{color:rgb(var(--accent))}
+:root[data-glass=on] .workspace-switch button:focus-visible{outline-offset:-3px}
+@media(prefers-reduced-transparency:reduce),print{
+ :root[data-glass=on] :is(.btn:not(.btn-primary):not(.btn-quiet),.icon-btn:not(.btn-primary):not(.btn-quiet),.btn-primary,.btn-quiet,.workspace-switch button.active){
+  background-image:none!important;background-color:rgb(var(--surface));box-shadow:none;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
+ }
+ :root[data-glass=on] .btn.btn-primary{background-color:rgb(var(--accent));color:rgb(var(--accent-ink))}
+ :root[data-glass=on] .workspace-switch button.active{background-color:rgb(var(--raised))}
+}

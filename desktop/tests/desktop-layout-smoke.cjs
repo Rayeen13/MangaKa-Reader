@@ -154,7 +154,31 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await page.locator('#mk-card-actions').selectOption('always');
  const picker=await page.locator('#theme').evaluate(el=>CSS.supports('appearance','base-select')?getComputedStyle(el,'::picker(select)').borderRadius:null);
  if(picker!==null)assert.equal(picker,'15px');
- await page.locator('#theme').selectOption('dark');await click('close-dialog');
+ // Verify the actual normal button, dialog close button and each workspace
+ // segment in the light theme, not merely the settings material preview.
+ await page.locator('#theme').selectOption('liquid-glass-light');
+ const checkOpticalButton=async locator=>{
+  await locator.waitFor();
+  await page.waitForFunction(sel=>document.querySelector(sel)?.dataset.mkLens==="true",await locator.evaluate(el=>el.id?"#"+el.id:el.matches(".workspace-switch button.active")?".workspace-switch button.active":el.matches('[data-action="online-check"]')?'[data-action="online-check"]':'dialog[open] .icon-btn[data-action="close-dialog"]'));
+  const style=await locator.evaluate(el=>{const s=getComputedStyle(el);return {radius:s.borderTopLeftRadius,background:s.backgroundImage,shadow:s.boxShadow,filter:s.backdropFilter}});
+  assert.equal(style.radius,"999px",JSON.stringify(style));assert.match(style.background,/radial-gradient/);assert.match(style.shadow,/inset/);assert.match(style.filter,/url\(/);
+ };
+ await checkOpticalButton(page.locator('dialog[open] .icon-btn[data-action="close-dialog"]'));
+ await click('close-dialog');
+ const checkSwitch=async expected=>{
+  const group=page.locator('.workspace-switch:visible').first();
+  const active=group.locator('button.active'),inactive=group.locator('button:not(.active)');
+  assert.equal(await active.getAttribute('data-action'),expected);
+  await checkOpticalButton(active);
+  const style=await inactive.evaluate(el=>{const s=getComputedStyle(el);return {radius:s.borderTopLeftRadius,background:s.backgroundColor,image:s.backgroundImage,shadow:s.boxShadow,filter:s.backdropFilter,lens:el.hasAttribute('data-mk-lens')}});
+  assert.deepEqual(style,{radius:"999px",background:"rgba(0, 0, 0, 0)",image:"none",shadow:"none",filter:"none",lens:false});
+  assert.equal(await group.evaluate(el=>getComputedStyle(el).backdropFilter),"none");
+ };
+ await checkSwitch('mode-offline');
+ await click('mode-online');await checkSwitch('mode-online');
+ await checkOpticalButton(page.locator('[data-action="online-check"]:visible').first());
+ await click('mode-offline');await checkSwitch('mode-offline');
+ await click('settings');await page.locator('#theme').selectOption('dark');await click('close-dialog');
  await click('mode-online');await click('online-catalog');
  await page.locator('#catalog-search').fill('test');await page.locator('#catalog-form button[type=submit]').click();
  await page.waitForFunction(()=>document.querySelectorAll('.mk-catalog-art').length===2);

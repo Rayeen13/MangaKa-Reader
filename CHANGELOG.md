@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.6 — clear optical controls
+
+- Independently refracting active workspace pill; inactive segments have no backdrop filter, fill or shadow.
+- Pill-shaped translucent buttons and round icon controls with a stronger specular rim, clear light-mode tint and beveled edge.
+- Optical budget prioritizes real controls, including dialog close buttons, with reduced-transparency fallback.
+
 ## 2.6.0-beta.5 — full-bleed collection cards and glass controls
 
 - Six-column desktop collection cards with edge-to-edge artwork, fixed whole-card portrait proportions, readable two-line titles and compact overlay actions.
