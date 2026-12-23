@@ -20,6 +20,20 @@
  }
  document.addEventListener("pointerover",e=>{const name=e.target.closest?.(selector);if(name)show(name)});
  document.addEventListener("pointerout",e=>{if(target&&target.contains(e.target)&&!target.contains(e.relatedTarget))hide()});
+ // Full-bleed headings are painted over the cover button but must not block
+ // its click target. Track the pointer against the heading's real geometry.
+ document.addEventListener("pointermove",e=>{
+  const cover=e.target.closest?.(".mk-title > .mk-cover");
+  const name=cover?.parentElement.querySelector(".mk-title-data h2.mk-card-name");
+  if(!name)return;
+  const r=name.getBoundingClientRect();
+  if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)show(name);
+  else if(target===name&&!focusOwner)hide();
+ });
+ document.addEventListener("pointerout",e=>{
+  const cover=e.target.closest?.(".mk-title > .mk-cover");
+  if(cover&&target&&cover.parentElement.contains(target)&&!cover.contains(e.relatedTarget)&&!focusOwner)hide();
+ });
  document.addEventListener("focusin",e=>{
   const card=e.target.closest?.(".mk-offline-card,.mk-offline-list-card,.mk-title");
   const name=e.target.matches?.(selector)?e.target:card?.querySelector(selector);

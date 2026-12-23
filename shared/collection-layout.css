@@ -102,4 +102,3 @@
 
 .mk-collection:not(.mk-list) .mk-title-data>p:has(>.mk-card-source-label):not(:has(.mk-new-tag)){display:none}
 
-.mk-collection:not(.mk-list) .mk-title-data .mk-card-name{pointer-events:auto}

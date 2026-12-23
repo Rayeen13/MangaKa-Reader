@@ -182,6 +182,14 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await checkCatalogue();
  await page.setViewportSize({width:1320,height:900});
  await page.locator('#desktop-catalog-layout').selectOption('cards');
+ // Hovering a non-interactive title overlay still reveals the long title;
+ // the cover underneath remains the actual click target.
+ const onlineName=page.locator('.mk-title .mk-card-name').filter({hasText:'A very long manga title'});
+ const onlineBounds=await onlineName.boundingBox();
+ await page.mouse.move(onlineBounds.x+onlineBounds.width/2,onlineBounds.y+onlineBounds.height/2);
+ await page.locator('#mk-card-tooltip').waitFor();
+ assert.equal(await page.locator('#mk-card-tooltip').textContent(),await onlineName.textContent());
+ await page.mouse.move(2,2);await page.locator('#mk-card-tooltip').waitFor({state:'detached'});
  await click('catalog-open');
  await page.locator('[data-action="online-save"][data-saved="true"].mk-state-active').waitFor();
  await click('desktop-back');
