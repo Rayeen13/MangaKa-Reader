@@ -53,9 +53,9 @@ window.addEventListener("load", async()=>{
   q("#catalog-search").value="QA";q("#catalog-form button[type=submit]").click();
   await until(()=>q(".mk-catalog-art")?.naturalWidth>0,"real catalogue cover decoded");
   const coverRect=q("[data-mk-cover-url]").getBoundingClientRect();
-  check(Math.abs(coverRect.width/coverRect.height-1)<.025,"catalogue cover aspect ratio");
+  check(Math.abs(coverRect.width/coverRect.height-2/3)<.025,"catalogue cover aspect ratio");
   click("desktop-back");await until(()=>heading("Sources"),"application stack back from catalogue");
-  results.push("Native catalogue cover, compact square frame and application stack");
+  results.push("Native catalogue cover, full-bleed portrait card and application stack");
   click("online-link");
   q("#online-url").value=shelf("save");click("browse-link");
   await confirmGuest("Add to library");

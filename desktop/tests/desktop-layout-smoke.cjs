@@ -47,13 +47,13 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await page.locator('#mk-profile-reset').click();
  await page.locator('#library-desktop-layout').selectOption('fluid');
  const sizes=async selector=>page.locator(selector).evaluateAll(nodes=>nodes.map(n=>({w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
- const fluid=await sizes('.mk-fluid .cover');assert.equal(fluid.length,2);assert.ok(fluid.every(x=>x.w<=181&&Math.abs(x.w/x.h-1)<.025),JSON.stringify(fluid));
+ const fluid=await sizes('.mk-fluid .cover');assert.equal(fluid.length,2);assert.ok(fluid.every(x=>x.w<=181&&Math.abs(x.w/x.h-2/3)<.025),JSON.stringify(fluid));
  // Exercise uneven titles in all portrait layouts, just like the reported screenshot.
  const coversAtLevel=async()=>{
   const rects=await page.locator('.mk-offline-card .cover').evaluateAll(nodes=>nodes.map(n=>({top:n.getBoundingClientRect().top,w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
   assert.equal(rects.length,2);assert.ok(Math.abs(rects[0].top-rects[1].top)<1,JSON.stringify(rects));
   const names=await page.locator('.mk-offline-card .mk-card-name').evaluateAll(nodes=>nodes.map(n=>({height:n.clientHeight,scroll:n.scrollHeight,line:parseFloat(getComputedStyle(n).lineHeight),clamp:getComputedStyle(n).webkitLineClamp})));
-  assert.ok(names.every(n=>n.clamp==='3'&&Math.abs(n.height-3*n.line)<2),JSON.stringify(names));
+  assert.ok(names.every(n=>n.clamp==='2'&&Math.abs(n.height-2*n.line)<2),JSON.stringify(names));
   assert.ok(names.some(n=>n.scroll>n.height+1),'Expected a genuinely truncated title');
  };
  for(const layout of ['cards','grid','fluid']){
@@ -146,6 +146,14 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  assert.equal(await page.locator('dialog[open]').evaluate(el=>getComputedStyle(el).animationName),'none');
  await page.locator('#mk-motion-off').uncheck();
  assert.equal(await page.locator('html').getAttribute('data-motion'),'normal');
+ await page.locator('#mk-card-ratio').selectOption('compact');
+ assert.equal(await page.locator('html').getAttribute('data-card-ratio'),'compact');
+ await page.locator('#mk-card-actions').selectOption('hover');
+ assert.equal(await page.locator('html').getAttribute('data-card-actions'),'hover');
+ await page.locator('#mk-card-ratio').selectOption('manga');
+ await page.locator('#mk-card-actions').selectOption('always');
+ const picker=await page.locator('#theme').evaluate(el=>CSS.supports('appearance','base-select')?getComputedStyle(el,'::picker(select)').borderRadius:null);
+ if(picker!==null)assert.equal(picker,'15px');
  await page.locator('#theme').selectOption('dark');await click('close-dialog');
  await click('mode-online');await click('online-catalog');
  await page.locator('#catalog-search').fill('test');await page.locator('#catalog-form button[type=submit]').click();
@@ -157,9 +165,9 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
     await page.setViewportSize({width,height:900});
     const covers=await sizes('.mk-title .mk-cover');
     assert.equal(covers.length,2);
-    assert.ok(covers.every(x=>x.w<=(layout==="list"?93:181)&&Math.abs(x.w/x.h-(layout==="list"?2/3:1))<.035),JSON.stringify({width,layout,covers}));
+    assert.ok(covers.every(x=>x.w<=(layout==="list"?93:181)&&Math.abs(x.w/x.h-(2/3))<.035),JSON.stringify({width,layout,covers}));
     if(layout!=="list"){const columns=await page.locator('.mk-collection').last().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);assert.equal(columns,width>=1251?6:width>=841?4:width>=561?3:2);
-      const cards=await sizes('.mk-title.card');assert.ok(cards.every(c=>c.h<=350),JSON.stringify({width,layout,cards}));}
+      const cards=await sizes('.mk-title.card');assert.ok(cards.every(c=>c.h<=350&&Math.abs(c.w/c.h-2/3)<.025),JSON.stringify({width,layout,cards}));}
    }
   }
  };
@@ -183,10 +191,10 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
   await page.setViewportSize({width,height:900});
   const compact=await page.locator('.mk-saved-actions').first().evaluate(el=>{
    const buttons=[...el.querySelectorAll('button')],rects=buttons.map(b=>b.getBoundingClientRect());
-   return {height:el.closest('article').getBoundingClientRect().height,buttons:rects.map(r=>({y:r.y,h:r.height,w:r.width})),labels:buttons.slice(1).map(b=>b.getAttribute('aria-label'))};
+   const card=el.closest('article').getBoundingClientRect();return {height:card.height,ratio:card.width/card.height,buttons:rects.map(r=>({y:r.y,h:r.height,w:r.width,inside:r.left>=card.left&&r.right<=card.right+.5&&r.bottom<=card.bottom+.5&&r.top>=card.top})),labels:buttons.slice(1).map(b=>b.getAttribute('aria-label'))};
   });
-  assert.ok(compact.height<350,JSON.stringify(compact));
-  assert.equal(compact.buttons.length,4);assert.ok(compact.buttons.every(b=>b.h<=44&&b.w>=32));
+  assert.ok(compact.height<350&&Math.abs(compact.ratio-2/3)<.025,JSON.stringify(compact));
+  assert.equal(compact.buttons.length,4);assert.ok(compact.buttons.every(b=>b.h<=44&&b.w>=32&&b.inside));
   assert.ok(compact.buttons.every(b=>b.h<=44));assert.ok(compact.labels.every(Boolean));
  }
  await page.setViewportSize({width:1320,height:900});
@@ -196,6 +204,6 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await click('desktop-back');await page.getByRole('heading',{name:'Sources',exact:true}).waitFor();
  await click('desktop-back');await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
  assert.deepEqual(errors,[]);
- console.log('PASS: real Chromium catalogue/saved covers, aligned portrait covers, fixed three-line title slots, hover/focus tooltips, six-column compact card geometry at 1920/1320/768, keyboard and button navigation');
+ console.log('PASS: real Chromium catalogue/saved covers, aligned portrait covers, fixed two-line title slots, hover/focus tooltips, six-column compact card geometry at 1920/1320/768, keyboard and button navigation');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

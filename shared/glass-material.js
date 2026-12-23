@@ -30,7 +30,7 @@ function mkResetGlassTuning(target){Object.assign(target,mkGlassDefaults)}
 const mkGlassMaps=new Map();
 function mkGlassCachedMap(key,w,h,r,depth){if(!mkGlassMaps.has(key)){if(mkGlassMaps.size>=40)mkGlassMaps.delete(mkGlassMaps.keys().next().value);mkGlassMaps.set(key,mkGlassMap(w,h,r,depth))}return mkGlassMaps.get(key)}
 const mkGlassNodes=new Map();let mkGlassSvg=null,mkGlassId=0,mkGlassRAF=0,mkGlassResize=null;
-const mkGlassTargets=".workspace-header,.workspace-rail,.reader-chrome,.reader-bottom,.dialog[open],.card,.activity-card,.source-card,.online-status,.mk-hosted-notice,.embedded-toolbar,.workspace-switch,.mk-glass-preview,.btn:not(.btn-quiet),.icon-btn,.field";
+const mkGlassTargets=".workspace-header,.workspace-rail,.reader-chrome,.reader-bottom,.dialog[open],.card:not(.mk-title),.activity-card,.source-card,.online-status,.mk-hosted-notice,.embedded-toolbar,.workspace-switch,.mk-glass-preview,.btn:not(.btn-quiet),.icon-btn,.field";
 function mkGlassSupportsLens(){
  // WebKit/Gecko can parse filter URLs without rendering the backdrop lens.
  return /(?:Chrome|Chromium|Edg)\//.test(navigator.userAgent)&&!/Android|CriOS|EdgiOS/.test(navigator.userAgent)&&CSS.supports("backdrop-filter",'url("#mk-glass-probe")');

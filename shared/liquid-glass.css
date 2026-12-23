@@ -145,3 +145,29 @@
  :root[data-glass=on] :is(.dialog,.card,.workspace-header,.workspace-rail,.btn:not(.btn-primary),.icon-btn,.field,.mk-glass-preview){background-color:rgb(var(--surface));background-image:none;box-shadow:none}
  :root[data-glass=on] .btn-primary{background-color:rgb(var(--accent))}
 }
+
+/* Native accessible select with an author-styled top-layer picker on engines
+   supporting customizable select. Older engines keep their native menu. */
+@supports (appearance:base-select){
+ :root[data-glass=on] select.field,
+ :root[data-glass=on] select.field::picker(select){appearance:base-select}
+ :root[data-glass=on] select.field{background-image:var(--glass-control-lighting);align-items:center}
+ :root[data-glass=on] select.field::picker(select){
+  margin-block:6px;padding:5px;border:1px solid rgb(var(--stroke)/.55);border-radius:15px;
+  color:rgb(var(--ink));background:rgb(var(--surface)/.88);backdrop-filter:blur(20px) saturate(1.3);
+  box-shadow:var(--glass-rim),0 14px 44px -12px #0006;
+ }
+ :root[data-glass=on] select.field option{padding:9px 11px;border-radius:9px;color:rgb(var(--ink));background:transparent}
+ :root[data-glass=on] select.field option:is(:hover,:focus-visible,:checked){background:rgb(var(--accent)/.16)}
+ :root[data-glass=on] select.field::picker-icon{color:rgb(var(--muted))}
+}
+:root[data-glass=on] .workspace-switch{
+ border-radius:999px;padding:4px;background-color:rgb(var(--surface)/.34);
+ background-image:var(--glass-control-lighting);box-shadow:inset 0 1px 3px #0002;
+}
+:root[data-glass=on] .workspace-switch button{border-radius:999px;border:1px solid transparent;background:none;box-shadow:none}
+:root[data-glass=on] .workspace-switch button.active{
+ border-color:rgb(var(--stroke)/.36);background-color:rgb(var(--surface)/.85);
+ background-image:var(--glass-control-lighting);box-shadow:var(--glass-rim),0 2px 6px #0002;color:rgb(var(--ink));
+}
+:root[data-glass=on] .workspace-switch button.active:last-child{color:rgb(var(--accent))}

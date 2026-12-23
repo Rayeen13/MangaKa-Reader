@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.5 — full-bleed collection cards and glass controls
+
+- Six-column desktop collection cards with edge-to-edge artwork, fixed whole-card portrait proportions, readable two-line titles and compact overlay actions.
+- Local card shape and action visibility preferences (hover/focus or always visible); touch screens retain actions.
+- Rounded glass workspace switch and styled select picker on engines with customizable-select support. Older engines retain native menus.
+
 ## 2.6.0-beta.4 (2026-12-23) — fluid optics and contrast
 
 - Organic procedural displacement across the surface, with a selectable clear rounded lens profile.
