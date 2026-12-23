@@ -23,11 +23,11 @@
  --glass-shadow:0 7px 22px rgb(0 0 0/.16);
 }
 :root[data-glass=on] body{background:var(--glass-ambient) fixed}
-:root[data-glass=on] :is(.workspace-rail,.workspace-header,.reader-chrome,.reader-bottom,.dialog,.card,.activity-card,.source-card,.online-status,.embedded-toolbar,.mk-hosted-notice,.mk-webtabs,.mk-webtab,.mk-card-tooltip,#toast){
+:root[data-glass=on] :is(.workspace-rail,.workspace-header,.reader-chrome,.reader-bottom,.dialog,.card,.activity-card,.source-card,.online-status,.embedded-toolbar,.mk-hosted-notice,.mk-webtabs,.mk-webtab,.mk-card-tooltip,:where(#toast)){
  background-image:var(--glass-lighting);background-color:rgb(var(--surface));border-color:rgb(var(--stroke)/.8);box-shadow:var(--glass-rim),var(--glass-shadow);
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
- :root[data-glass=on] :is(.workspace-rail,.workspace-header,.reader-chrome,.reader-bottom,.dialog,.card,.activity-card,.source-card,.online-status,.embedded-toolbar,.mk-hosted-notice,.mk-webtabs,.mk-card-tooltip,#toast,.workspace-switch){
+ :root[data-glass=on] :is(.workspace-rail,.workspace-header,.reader-chrome,.reader-bottom,.dialog,.card,.activity-card,.source-card,.online-status,.embedded-toolbar,.mk-hosted-notice,.mk-webtabs,.mk-card-tooltip,:where(#toast),.workspace-switch){
   background-color:rgb(var(--surface)/var(--mk-glass-tint,.26));
   -webkit-backdrop-filter:blur(var(--mk-glass-blur,2px)) saturate(145%);
   backdrop-filter:blur(var(--mk-glass-blur,2px)) saturate(145%);
@@ -58,7 +58,7 @@
 }
 @media(prefers-reduced-transparency:reduce),print{
  :root[data-glass=on] body{background:rgb(var(--canvas))}
- :root[data-glass=on] :is(.workspace-rail,.workspace-header,.reader-chrome,.reader-bottom,.dialog,.card,.activity-card,.source-card,.online-status,.embedded-toolbar,.workspace-switch,.mk-webtabs,.mk-webtab,.mk-hosted-notice,#toast,.mk-card-tooltip,.btn,.field,.pill){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:rgb(var(--surface));background-image:none!important;box-shadow:none}
+ :root[data-glass=on] :is(.workspace-rail,.workspace-header,.reader-chrome,.reader-bottom,.dialog,.card,.activity-card,.source-card,.online-status,.embedded-toolbar,.workspace-switch,.mk-webtabs,.mk-webtab,.mk-hosted-notice,:where(#toast),.mk-card-tooltip,.btn,.field,.pill){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:rgb(var(--surface));background-image:none!important;box-shadow:none}
  :root[data-glass=on] .btn-primary{background-color:rgb(var(--accent))}
  :root[data-glass=on] #app{background-image:none!important}
 }
@@ -231,4 +231,8 @@
  }
  :root[data-glass=on] .btn.btn-primary{background-color:rgb(var(--accent));color:rgb(var(--accent-ink))}
  :root[data-glass=on] .workspace-switch button.active{background-color:rgb(var(--raised))}
+}
+
+@media(prefers-reduced-transparency:reduce),print{
+ :root[data-glass=on] dialog.dialog{background-color:rgb(var(--surface))!important;background-image:none!important;box-shadow:none}
 }

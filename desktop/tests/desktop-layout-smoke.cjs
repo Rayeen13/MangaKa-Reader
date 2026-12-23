@@ -159,7 +159,10 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await page.locator('#theme').selectOption('liquid-glass-light');
  const checkOpticalButton=async locator=>{
   await locator.waitFor();
-  await page.waitForFunction(sel=>document.querySelector(sel)?.dataset.mkLens==="true",await locator.evaluate(el=>el.id?"#"+el.id:el.matches(".workspace-switch button.active")?".workspace-switch button.active":el.matches('[data-action="online-check"]')?'[data-action="online-check"]':'dialog[open] .icon-btn[data-action="close-dialog"]'));
+  await locator.scrollIntoViewIfNeeded();
+  const element=await locator.elementHandle();
+  await page.waitForFunction(el=>el.dataset.mkLens==="true",element);
+  await element.dispose();
   const style=await locator.evaluate(el=>{const s=getComputedStyle(el);return {radius:s.borderTopLeftRadius,background:s.backgroundImage,shadow:s.boxShadow,filter:s.backdropFilter}});
   assert.equal(style.radius,"999px",JSON.stringify(style));assert.match(style.background,/radial-gradient/);assert.match(style.shadow,/inset/);assert.match(style.filter,/url\(/);
  };
