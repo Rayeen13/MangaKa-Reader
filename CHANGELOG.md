@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.7 — rounded water-droplet optics
+
+- Replaced the hard normal-direction switch and separate rectangular turbulence filter with one continuous rounded displacement field.
+- Six material presets, a live curved lens sample, adjustable corner roundness and Water droplet defaults. Existing custom preferences remain intact.
+- Added deep-bezel continuity checks and browser screenshot coverage for every preset.
+
 ## 2.6.0-beta.6 — clear optical controls
 
 - Independently refracting active workspace pill; inactive segments have no backdrop filter, fill or shadow.

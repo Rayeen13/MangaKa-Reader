@@ -236,3 +236,39 @@
 @media(prefers-reduced-transparency:reduce),print{
  :root[data-glass=on] dialog.dialog{background-color:rgb(var(--surface))!important;background-image:none!important;box-shadow:none}
 }
+
+/* Rounded optical geometry. The sample is an original colour field, with
+   an independent clear lens above it; real controls use the same map. */
+:root[data-glass=on] :is(.card:not(.mk-title),.activity-card,.source-card,.online-status,.mk-hosted-notice){
+ border-radius:min(var(--mk-glass-radius,24px),32px);
+}
+:root[data-glass=on] .dialog{border-radius:min(var(--mk-glass-radius,24px),32px)}
+:root[data-glass=on] :is(.field,.mk-glass-preview){border-radius:min(var(--mk-glass-radius,24px),48px)}
+.mk-glass-preview-stage{padding:12px;display:grid;gap:12px}
+.mk-glass-lens-stage{
+ display:grid;place-items:center;min-height:174px;padding:16px;border-radius:18px;
+ background:
+ radial-gradient(ellipse at 22% 20%,#57e7ec 0%,transparent 54%),
+ radial-gradient(ellipse at 92% 14%,#f5b9f9 0%,transparent 47%),
+ repeating-radial-gradient(ellipse at 8% 105%,transparent 0 22px,#4f72ae88 24px 28px,transparent 32px 51px),
+ radial-gradient(ellipse at 70% 94%,#ee78ac 0%,transparent 62%),
+ conic-gradient(from 35deg at 58% 43%,#5b72be,#78e1e9,#eaa3c9,#7375c7,#5b72be);
+}
+.mk-glass-lens-sample{
+ width:min(100%,290px);height:138px;display:grid;place-items:center;
+ border-radius:var(--mk-glass-radius,999px);border:1px solid #ffffffa0;
+ background:rgb(255 255 255/var(--mk-glass-tint,.12));
+ box-shadow:inset 0 1px 2px #ffffffeb,inset 0 -2px 3px #ffffff86,inset 0 0 10px -5px #fff,0 12px 24px -18px #101b4c;
+ color:#fff;text-shadow:0 1px 5px #242a5890;font-size:clamp(20px,4vw,32px);
+ overflow:hidden;
+}
+:root[data-glass=on] .mk-glass-lens-sample{
+ -webkit-backdrop-filter:blur(var(--mk-glass-blur,1px)) saturate(145%);
+ backdrop-filter:blur(var(--mk-glass-blur,1px)) saturate(145%);
+}
+:root[data-glass=on] .mk-glass-preview-stage .mk-glass-preview{
+ border-radius:min(var(--mk-glass-radius,24px),32px);padding:12px;
+}
+@media(prefers-reduced-transparency:reduce),print{
+ .mk-glass-lens-sample{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgb(var(--surface));color:rgb(var(--ink));text-shadow:none}
+}

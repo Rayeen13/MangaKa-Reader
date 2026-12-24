@@ -1,6 +1,6 @@
 [package]
 name = "mangaka-reader"
-version = "2.6.0-beta.6"
+version = "2.6.0-beta.7"
 description = "MangaKa Reader – native desktop edition"
 license = "MIT"
 edition = "2021"

@@ -63,19 +63,31 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.waitForFunction(()=>document.querySelector("#theme")?.hasAttribute("data-mk-lens"));
   assert.match(await page.locator("#theme").evaluate(el=>getComputedStyle(el).backdropFilter),/url\(/);
   const bevel=page.locator("#mk-glass-depth");await bevel.focus();await bevel.press("ArrowRight");
-  assert.equal(await bevel.inputValue(),"17");
-  assert.equal(await page.locator("#mk-glass-depth-value").innerText(),"17px");
+  assert.equal(await bevel.inputValue(),"13");
+  assert.equal(await page.locator("#mk-glass-depth-value").innerText(),"13px");
   await page.locator("#mk-glass-reset").click();
-  assert.equal(await bevel.inputValue(),"16");
-  assert.equal(await page.locator("#mk-glass-profile").inputValue(),"fluid");
+  assert.equal(await bevel.inputValue(),"12");
+  assert.equal(await page.locator("#mk-glass-profile").inputValue(),"lens");
   assert.equal(await page.locator("#mk-glass-frequency").inputValue(),"24");
   await page.locator("#mk-glass-profile").selectOption("lens");
   assert.ok(await page.locator("#mk-glass-frequency").isDisabled());
   await page.locator("#mk-glass-profile").selectOption("fluid");
   assert.ok(await page.locator("#mk-glass-frequency").isEnabled());
-  assert.equal(await page.locator("#mk-glass-tint").inputValue(),"18");
-  assert.equal(await page.locator("#mk-glass-strength").inputValue(),"38");
-  assert.equal(await page.locator("#mk-glass-blur").inputValue(),"6");
+  assert.equal(await page.locator("#mk-glass-tint").inputValue(),"12");
+  assert.equal(await page.locator("#mk-glass-strength").inputValue(),"48");
+  assert.equal(await page.locator("#mk-glass-blur").inputValue(),"1");
+  await page.locator("#mk-glass-preset").selectOption("deep");
+  assert.equal(await bevel.inputValue(),"32");
+  assert.equal(await page.locator("#mk-glass-radius").inputValue(),"100");
+  const sample=page.locator(".mk-glass-lens-sample");await sample.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>document.querySelector(".mk-glass-lens-sample")?.dataset.mkLens==="true");
+  assert.equal(await sample.evaluate(el=>getComputedStyle(el).borderTopLeftRadius),"999px");
+  await sample.screenshot({path:path.join(shots,"glass-deep-lens.png"),animations:"disabled"});
+  for(const preset of ["rounded","clear","frost","droplet","fluid"]){
+   await page.locator("#mk-glass-preset").selectOption(preset);
+   assert.equal(await page.locator("#mk-glass-preset").inputValue(),preset);
+   await sample.screenshot({path:path.join(shots,"glass-"+preset+".png"),animations:"disabled"});
+  }
   await page.locator("#theme").selectOption("sakura");
   await page.locator("#mk-glass-enabled").check();
   assert.equal(await page.locator("html").getAttribute("data-glass"),"on");

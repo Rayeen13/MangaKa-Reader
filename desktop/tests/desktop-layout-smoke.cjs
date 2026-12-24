@@ -121,12 +121,12 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await page.locator('#mk-glass-depth').press('End');
  await page.locator('#mk-glass-tint').press('End');
  await page.locator('#mk-glass-reset').click();
- assert.equal(await page.locator('#mk-glass-depth').inputValue(),'16');
- assert.equal(await page.locator('#mk-glass-profile').inputValue(),'fluid');
+ assert.equal(await page.locator('#mk-glass-depth').inputValue(),'12');
+ assert.equal(await page.locator('#mk-glass-profile').inputValue(),'lens');
  assert.equal(await page.locator('#mk-glass-frequency').inputValue(),'24');
- assert.equal(await page.locator('#mk-glass-tint').inputValue(),'18');
- assert.equal(await page.locator('#mk-glass-strength').inputValue(),'38');
- assert.equal(await page.locator('#mk-glass-blur').inputValue(),'6');
+ assert.equal(await page.locator('#mk-glass-tint').inputValue(),'12');
+ assert.equal(await page.locator('#mk-glass-strength').inputValue(),'48');
+ assert.equal(await page.locator('#mk-glass-blur').inputValue(),'1');
 
  assert.ok(await page.locator('svg filter feDisplacementMap').count()>0);
  await page.locator('#theme').selectOption('sakura');
