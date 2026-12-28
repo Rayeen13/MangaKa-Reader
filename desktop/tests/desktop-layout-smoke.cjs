@@ -15,7 +15,7 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
     case 'library_all':return args.store==='series'?titles:[];
     case 'library_state_get':return state.get(args.key)||null;
     case 'library_state_put':state.set(args.key,args.value);return null;
-    case 'connector_status':return {version:'2.0',ready:true};
+    case 'connector_status':return {version:'2.0',ready:window.__mkConnectorReady!==false};
     case 'connector_catalog':return {total:2,offset:0,limit:24,items:titles.map(t=>({...t,url:'https://example.org/title/'+t.id,cover:'https://example.org/art/'+t.id+'.png',languages:['en'],description:'Original fixture',status:'ongoing'}))};
     case 'connector_list':return {url:args.url,title:'First comic',grabber:'Fixture',chapters:[{number:"1",language:"en",group:"QA"}],languages:{values:["en"],all:true}};
     case 'connector_cover':return {cover:'data:image/png;base64,'+image};
@@ -192,8 +192,13 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
   assert.equal(await group.evaluate(el=>getComputedStyle(el).backdropFilter),"none");
  };
  await checkSwitch('mode-offline');
+ await page.evaluate(()=>window.__mkConnectorReady=false);
  await click('mode-online');await checkSwitch('mode-online');
- await checkOpticalButton(page.locator('[data-action="online-check"]:visible').first());
+ const retry=page.locator('[data-action="online-check"]');
+ await retry.waitFor();assert.equal(await retry.innerText(),'Retry');await checkOpticalButton(retry);
+ await page.evaluate(()=>window.__mkConnectorReady=true);await retry.click();await retry.waitFor({state:'detached'});
+ await page.locator('#connection-pill').filter({hasText:'Connector ready'}).waitFor();
+ assert.equal(await retry.count(),0,'A healthy connector needs no Check button');
  await click('mode-offline');await checkSwitch('mode-offline');
  await click('settings');await page.locator('[data-theme-choice="'+'dark'+'"]').click();await click('close-dialog');
  await click('mode-online');await click('online-catalog');

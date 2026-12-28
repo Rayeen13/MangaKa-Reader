@@ -6,6 +6,7 @@ Changes follow semantic versioning and Conventional Commits.
 
 - Replaced frame-by-frame displacement PNG swaps with reusable radial normal textures. Expanding concentric waves use smooth onset/decay and keep the underlying glass lens unchanged.
 - Waves finish independently when the pointer moves to another glass surface. Bounded simultaneous waves, calm idle glass, softer refraction, and no idle animation.
+- Hide the desktop connector Check button when ready; display Retry only if unavailable, with an automatic check when entering the Online workspace.
 - Chromium optical and accessibility checks include the stable texture, increasing wave radius and changing rendered pixels.
 
 ## 2.6.0-beta.9 — interactive fluid glass

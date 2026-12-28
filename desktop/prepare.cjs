@@ -24,6 +24,16 @@ replaceOne('</head>', '<script src="./host-bridge.js" defer></script>\n</head>')
 replaceOne('<script src="./host-bridge.js" defer></script>','<script src="./host-bridge.js"></script>');
 replaceOne('if(location.protocol==="http:"&&["localhost","127.0.0.1"].includes(location.hostname)){',
   'if(window.MangaKaDesktop?.connector){try{const d=await window.MangaKaDesktop.connector.status();if(d.version==="2.0"){bridge.connected=true;bridge.ready=!!d.ready;}}catch{}}else if(location.protocol==="http:"&&["localhost","127.0.0.1"].includes(location.hostname)){');
+// The status is checked automatically. Only offer a retry after a failure;
+// do not render an unnecessary Check button once the connector is ready.
+replaceOne('bridge.checked=true;bridge.connected=false;bridge.ready=false;bridge.token=null;',
+  'if(bridge.checking)return;bridge.checking=true;bridge.checked=false;bridge.connected=false;bridge.ready=false;bridge.token=null;\n if(workspaceMode==="online"&&!reader&&!embedOpen)onlineView();');
+replaceOne('if(workspaceMode==="online"&&!reader&&!embedOpen)onlineView();else if($("#connection-pill"))$("#connection-pill").textContent=bridgeLabel();',
+  'bridge.checking=false;bridge.checked=true;\n if(workspaceMode==="online"&&!reader&&!embedOpen)onlineView();else if($("#connection-pill"))$("#connection-pill").textContent=bridgeLabel();');
+replaceOne("(!bridge.connected?'Start the bundled local server for live catalogues and downloads.", "(!bridge.checked?'Checking the local connector…':!bridge.connected?'Start the bundled local server for live catalogues and downloads.");
+replaceOne('+btn("refresh","Check","online-check","btn")', '+(bridge.checked&&!bridge.ready?btn("refresh","Retry","online-check","btn"):"")');
+replaceOne('function enterOnline(tab="sources"){if(reader)', 'function enterOnline(tab="sources"){const entering=workspaceMode!=="online";if(reader)');
+replaceOne('if(!bridge.checked)checkBridge()', 'if(entering||!bridge.checked)checkBridge()');
 replaceOne('async function api(name,data,raw=false){',
   'async function api(name,data,raw=false){\n if(window.MangaKaDesktop?.connector)return window.MangaKaDesktop.connector.request(name,data,raw);');
 replaceOne('Start the bundled local server for live catalogues and downloads.',
