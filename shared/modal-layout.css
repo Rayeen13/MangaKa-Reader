@@ -65,3 +65,8 @@ dialog.dialog.mk-settings-dialog{width:min(calc(100% - 48px),1360px);max-height:
 @media print{.mk-dialog-back{display:none!important}}
 
 #theme[hidden],#mk-tour-theme[hidden]{display:none!important}
+/* Horizontal carousels must not contribute their entire scroll width to
+   the settings grid's intrinsic track sizing (which would overlap columns). */
+.mk-settings-column,.mk-settings-glass{grid-template-columns:minmax(0,1fr)}
+.mk-settings-column>*,.mk-settings-glass>*,.mk-theme-picker,.mk-theme-carousel,.mk-glass-presets{min-width:0;max-width:100%}
+.mk-theme-carousel,.mk-glass-presets{width:100%}
