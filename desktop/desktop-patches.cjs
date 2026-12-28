@@ -121,6 +121,19 @@ module.exports=function apply(html,replaceOne,readText){
  rep('case"online-series-back":if(desktopReturnToBrowser())','case"desktop-back":desktopBack();return true;case"online-series-back":if(desktopBack())return true;if(desktopReturnToBrowser())');
  rep('case"embedded-close":desktopTabs=[];','case"embedded-close":if(desktopBack())return true;desktopTabs=[];');
  rep('function bindOnline(){desktopBindChapterSelection();','function bindOnline(){desktopLoadCatalogueCovers();desktopBindChapterSelection();');
+ // Keep all opened native tabs parked when navigating outside the browser.
+ rep('function closeEmbedded(){desktopBrowserPaused=false;window.MangaKaDesktop?.closeSite?.();embedOpen=false;}','function closeEmbedded(){if(embedOpen)window.MangaKaDesktop?.pauseSite?.();desktopBrowserPaused=false;embedOpen=false;}');
+ rep('function browseSite(raw,resume=false){','function browseSite(raw,resume=false,tabId=null){');
+ rep('desktopNavEnter({key:"browser",kind:"browser",url,tab:onlineTab});closeDialog();','if(!resume&&!tabId&&!embedOpen){if(desktopTabs.length>=12){say("Close a browser tab first (12 tabs maximum).");return}desktopActiveTab=null}desktopNavEnter({key:"browser",kind:"browser",url,tab:onlineTab});closeDialog();');
+ rep('desktopTrackTab(url);app.innerHTML','desktopTrackTab(url,tabId);desktopNavigation.update({tabId:desktopActiveTab});app.innerHTML');
+ rep('window.MangaKaDesktop.openSite(url);bounds()','window.MangaKaDesktop.openSite(url,desktopActiveTab);bounds()');
+ rep('if(desktopBack())return true;desktopTabs=[];desktopActiveTab=null;closeEmbedded();','if(desktopBack())return true;closeEmbedded();');
+ rep('case"webtab-new":desktopOpenTab(embeddedURL);','case"browser-show":desktopShowBrowser();return true;case"webtab-new":desktopOpenTab(embeddedURL);');
+ rep('+btn("settings","","settings","icon-btn mobile-settings",','+btn("globe","Browser","browser-show","btn",\'title="Open or return to browser tabs"\')+btn("settings","","settings","icon-btn mobile-settings",');
+ // The filter settings expand in trusted chrome, not over the native guest.
+ rep(`+'</div><div id="embedded-slot" class="embedded-slot"></div></div>'`,`+'</div>'+desktopVisualMarkup(url)+'<div id="embedded-slot" class="embedded-slot"></div></div>'`);
+ rep('const bounds=()=>{let e=$("#embedded-slot");','desktopVisualBind();const bounds=()=>{let e=$("#embedded-slot");');
+ rep('case"embedded-back":window.MangaKaDesktop?.back();return true;','case"visual-mode":desktopVisualSet(el.dataset.mode);return true;case"visual-reset":desktopVisualSet("reset");return true;case"embedded-back":window.MangaKaDesktop?.back();return true;');
  // Browser chrome: separate site history from application history; cosmetic controls.
  rep('btn("arrow","Back","embedded-back","btn")','btn("arrow","","embedded-back","icon-btn",\'aria-label="Previous website page" title="Previous website page"\')+btn("right","","embedded-forward","icon-btn",\'aria-label="Next website page" title="Next website page"\')');
  rep('btn("close","","embedded-close","icon-btn",\'aria-label="Close embedded browser"\')','btn("close","","embedded-close","icon-btn",\'aria-label="Close embedded browser"\')+\'<span class="mk-protection-label" title="Bundled network blocker: uBlock Origin Lite">uBlock Lite</span>\'+btn("settings","Hide element","embedded-pick","btn",\'title="Pick an element to hide on this site"\')+btn("arrow","Undo hide","embedded-undo","btn")+btn("refresh","Reset hides","embedded-reset","btn")');

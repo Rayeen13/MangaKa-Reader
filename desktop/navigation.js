@@ -38,7 +38,7 @@ function desktopBack(){
    if(reader)flushProgress();disconnectReader();reader=null;currentSeries=null;clearReaderUrls();clearCoverUrls();
    onlineTab=target.tab;
    const canResume=desktopBrowserPaused&&embeddedURL===target.url;
-   browseSite(target.url,canResume);
+   browseSite(target.url,canResume,desktopTabs.find(t=>t.id===target.tabId)?.id||desktopTabs.find(t=>t.url===target.url)?.id||null);
   }else if(target.kind==="online"){
    if(reader)flushProgress();disconnectReader();reader=null;currentSeries=null;clearReaderUrls();clearCoverUrls();
    if(embedOpen)closeEmbedded();

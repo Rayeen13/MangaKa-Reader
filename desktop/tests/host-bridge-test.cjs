@@ -17,7 +17,7 @@ const invoke=async(name,args,options)=>{
 };
 const window={__TAURI__:{core:{invoke},event:{listen:async(name,callback)=>{events.set(name,callback);return ()=>{}}}}};
 const context={window,URL,document:{querySelector:()=>null},console,Blob,Uint8Array,ArrayBuffer,Map,Set,Promise,Object,String,Number,Error,Math,Date,setTimeout,clearTimeout,setInterval,clearInterval,requestAnimationFrame:fn=>fn()};
-vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../host-bridge.js'),'utf8'),context);
+vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../content-filter.js'),'utf8')+'\n'+fs.readFileSync(path.resolve(__dirname,'../host-bridge.js'),'utf8'),context);
 (async()=>{
  const lib=window.MangaKaDesktop.library;
  const blob=new Blob([Uint8Array.of(137,80,78,71,13,10,26,10)],{type:'image/png'});
@@ -35,7 +35,14 @@ vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../host-bridge.js'),'
  assert.equal(picked[0].name,'Chapter 01.cbz');
  assert.equal(picked[0].parentName,'English');
  assert.equal((await picked[0].arrayBuffer()).byteLength,4);
- await desktop.openSite('https://mangadex.org/titles');
+ await desktop.openSite('https://mangadex.org/titles','tab-1');
+ assert.equal(calls.find(c=>c.name==='guest_open').args.tabId,'tab-1');
+ assert.equal(desktop.visualPolicy('https://mangadex.org/titles').mode,'hide');
+ await desktop.saveVisualPolicy('https://mangadex.org/titles',{mode:'blur',unknown:true,allowed:['suggestive']});
+ assert.equal(desktop.visualPolicy('https://mangadex.org/other').mode,'blur');
+ assert.equal(desktop.visualPolicy('https://example.org/').mode,'hide');
+ assert.equal(calls.at(-1).name,'guest_filter');
+ assert.equal(calls.filter(c=>c.name==='guest_open').length,1,'changing the content filter must not reload the tab');
  let payload; desktop.onAction(async action=>{payload=action});
  await events.get('mangaka:guest-action')({payload:{label:'site-test',intent:'save',target:'https://mangadex.org/title/unique',cover:'https://uploads.mangadex.org/covers/test.jpg'}});
  assert.equal(payload.url,'https://mangadex.org/title/unique');
@@ -68,6 +75,7 @@ vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../host-bridge.js'),'
  assert.equal(calls.filter(c=>c.name==='guest_open').length,opens);
  assert.equal(calls.filter(c=>c.name==='guest_close').length,0);
  await desktop.pauseSite();
+ await desktop.closeTab('tab-2');assert.equal(calls.at(-1).name,'guest_close_tab');
  await desktop.closeSite();
  console.log('PASS: native picker handles, binary read, card target routing, cross-site trust checks, guest visibility restoration, and new tabs.');
  console.log('PASS: native binary page transport, metadata ordering, bookmark persistence ordering, complete deletion and binary download adapter.');

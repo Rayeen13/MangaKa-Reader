@@ -39,6 +39,7 @@ jobs:
           node tests/formats-test.cjs
           node ../desktop/tests/desktop-layout-smoke.cjs
           node ../desktop/tests/guest-card-smoke.cjs
+          node ../desktop/tests/content-filter-smoke.cjs
   windows-native:
     strategy:
       fail-fast: false

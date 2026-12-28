@@ -10,14 +10,14 @@ const code=[
  block('function closeEmbedded(){','\n'),
  block('let desktopTabs=[],desktopActiveTab=null;','function desktopTrackTab('),
  block('async function loadOnlineSeries(','async function loadCatalog('),
- block('function browseSite(raw,resume=false){','\nif(desktopAvailable()){'),
+ block('function browseSite(raw,resume=false,tabId=null){','\nif(desktopAvailable()){'),
  block('async function onlineAction(a,el){','\n}')+'\n}'
 ].join('\n');
 const exercise=new Function('assert','requestedUrl',`
  let workspaceMode="online",onlineTab="catalog",embedOpen=true,embeddedURL="https://example.org/search?q=series";
  let onlineListing=null,onlineBusy=false,onlineStage="",onlineError="",onlineURL="",selectedLanguage,selectedGroup,selectedType="manga";
  let events=[],opened=[],apiError=false,modalCount=0,catalogData=null,savedSources=[];
- const desktopSavedEntry=()=>null,desktopRememberListing=()=>{};const desktopCoverUrl=x=>x||null;const desktopBack=()=>false,desktopNavEnter=()=>{};
+ const desktopSavedEntry=()=>null,desktopRememberListing=()=>{};const desktopCoverUrl=x=>x||null;const desktopBack=()=>false,desktopNavEnter=()=>{},desktopNavigation={update(){}},desktopVisualBind=()=>{},desktopVisualMarkup=()=>"";
  const window={MangaKaDesktop:{
   pauseSite(){events.push("pause")},resumeSite(){events.push("resume")},
   closeSite(){events.push("close")},openSite(url){opened.push(url)},setBounds(){},currentURL:async()=>embeddedURL

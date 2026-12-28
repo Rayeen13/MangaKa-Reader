@@ -17,6 +17,7 @@
     "allow-connector-cover",
     "allow-guest-open",
     "allow-guest-close",
+    "allow-guest-close-tab",
     "allow-guest-bounds",
     "allow-guest-navigate",
     "allow-guest-back",
@@ -35,6 +36,7 @@
     "allow-import-pick",
     "allow-import-read",
     "allow-guest-visibility",
-    "allow-guest-tool"
+    "allow-guest-tool",
+    "allow-guest-filter"
   ]
 }

@@ -8,7 +8,7 @@ fn prepare_frontend() {
     for file in [
         "index.html", "manifest.webmanifest", "sw.js", "icons",
         "web/file-size.js", "shared/liquid-glass.css", "shared/glass-material.js", "shared/motion.css", "shared/motion-settings.js", "shared/reading-controls.css", "shared/reading-controls.js", "shared/bookmark-state.js", "desktop/prepare.cjs", "desktop/desktop-patches.cjs",
-        "desktop/import-order.js", "desktop/desktop-ui.js", "desktop/chapter-selection.js",
+        "desktop/content-filter.js", "desktop/import-order.js", "desktop/desktop-ui.js", "desktop/chapter-selection.js",
         "desktop/desktop-ui.css", "desktop/theme-variants.css", "desktop/profile.css", "desktop/theme-art.css", "desktop/theme-art.js", "desktop/theme-art", "desktop/onboarding.js", "desktop/host-bridge.js", "desktop/navigation.js", "desktop/cover-loader.js", "desktop/tooltips.js",
     ] {
         println!("cargo:rerun-if-changed={}", root.join(file).display());
@@ -29,8 +29,8 @@ fn main() {
             "import_pick", "import_read",
             "connector_status", "connector_list", "connector_download",
             "connector_catalog", "connector_favicon", "connector_cover", "guest_open",
-            "guest_close", "guest_bounds", "guest_navigate", "guest_back",
-            "guest_reload", "guest_url", "guest_visibility", "guest_tool",
+            "guest_close", "guest_close_tab", "guest_bounds", "guest_navigate", "guest_back",
+            "guest_reload", "guest_url", "guest_visibility", "guest_tool", "guest_filter",
             "library_status", "library_all", "library_metadata", "library_write_page", "library_read_page", "library_delete_chapter", "library_delete_series", "library_state_get", "library_state_put", "library_reveal",
         ]),
     );

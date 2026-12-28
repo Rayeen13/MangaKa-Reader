@@ -33,6 +33,20 @@ window.addEventListener("load", async()=>{
   results.push("Native window, real IPC, isolated disk library");
   const origin=window.__mangakaQaOrigin,series=origin+"/qa-fixture/title/mangaka-qa";
   const shelf=intent=>origin+"/qa-fixture/shelf?click="+intent;
+  await window.MangaKaDesktop.saveVisualPolicy(origin,{mode:"allow",unknown:true,allowed:[]});
+  // Real native child identity survives tab switching, filtering and closing
+  // a different tab. Use only the isolated original QA fixture.
+  const invoke=window.__TAURI__.core.invoke,filterMap={"127.0.0.1":{mode:"hide",unknown:true,allowed:[]}};
+  const one=await invoke("guest_open",{url:origin+"/qa-fixture/shelf?tab=one",tabId:"qa-one",filters:filterMap});
+  const two=await invoke("guest_open",{url:origin+"/qa-fixture/shelf?tab=two",tabId:"qa-two",filters:filterMap});
+  check(one!==two,"Tabs must have distinct native webviews");
+  const restored=await invoke("guest_open",{url:origin+"/qa-fixture/shelf?tab=one",tabId:"qa-one",filters:filterMap});
+  check(restored===one,"Switching must preserve the first native WebView");
+  await invoke("guest_filter",{filters:{"127.0.0.1":{mode:"blur",unknown:true,allowed:["suggestive"]}}});
+  await invoke("guest_close_tab",{tabId:"qa-two"});
+  check(await invoke("guest_open",{url:origin+"/qa-fixture/shelf?tab=one",tabId:"qa-one",filters:filterMap})===one,"Closing another tab must not destroy the active tab");
+  await invoke("guest_close");
+  results.push("Native tab identity retained across switches, filter changes and sibling close");
   let guestError="";
   await window.__TAURI__.event.listen("mangaka:qa-error",e=>guestError=String(e.payload));
   async function confirmGuest(label){

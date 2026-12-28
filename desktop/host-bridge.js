@@ -5,6 +5,16 @@
   const tauri = window.__TAURI__;
   if (!tauri?.core?.invoke || !tauri?.event?.listen) return;
   const invoke = tauri.core.invoke;
+  const F=MangaKaContentFilter,filterKey="mangaka-visual-filter-v1";
+  const filters=Object.create(null);
+  try{for(const [host,policy] of Object.entries(JSON.parse(localStorage.getItem(filterKey)||"{}"))){if(F.host("https://"+host)===host)filters[host]=F.clean(policy)}}catch{}
+  function visualPolicy(url){return F.clean(filters[F.host(url)])}
+  function saveVisualPolicy(url,value){
+    const host=F.host(url);if(!host)return Promise.resolve();
+    filters[host]=F.clean(value);
+    try{localStorage.setItem(filterKey,JSON.stringify(filters))}catch{}
+    return enqueue(async()=>{if(desired&&label)await invoke("guest_filter",{filters:{...filters}})});
+  }
   const urlListeners = new Set(), actionListeners = new Set();
   let label = null, generation = 0, desired = false, lastURL = null;
   let chain = Promise.resolve(), poll = null, bounds = null, pendingBounds = false, confirming = false, suspended = false, parked = false;
@@ -158,14 +168,17 @@
   const desktop = Object.freeze({
     connector,
     library,
+    visualPolicy,
+    saveVisualPolicy,
+    visualCategories:F.categories,
     picker,
-    openSite(url) {
+    openSite(url,tabId="legacy") {
       const current = ++generation; desired=true; suspended=false; parked=false; label=null; lastURL=null; bounds=null;
       stopPoll();
       return enqueue(async () => {
         await listening;
         if (generation!==current || !desired) return;
-        const id = await invoke('guest_open',{url:String(url)});
+        const id = await invoke('guest_open',{url:String(url),tabId:String(tabId),filters:{...filters}});
         if (generation!==current || !desired) return;
         label=id; announce(await invoke('guest_url'));
         if (parked) await invoke('guest_visibility',{visible:false});
@@ -173,6 +186,7 @@
         startPoll();
       });
     },
+    closeTab(tabId) {return enqueue(()=>invoke("guest_close_tab",{tabId:String(tabId)}));},
     closeSite() {
       generation++; desired=false; suspended=false; parked=false; label=null; bounds=null; lastURL=null;
       stopPoll();

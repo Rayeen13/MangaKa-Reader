@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.13 — local website visual filters and retained tabs
+
+- Add always-visible browser controls for Allow adult content, Blur and Hide, with per-host settings and ten configurable categories with 69 individually switchable labels. Untagged media is concealed by default; users can opt out for a known site. The filter uses DOM metadata, not image recognition, and is not guaranteed against mislabeled or adversarial pages.
+- Apply settings without a reload; new documents start concealed. Filter preferences are stored locally, never uploaded. The embedded browser still makes ordinary network requests to visited websites.
+- Retain up to twelve native website tabs during the app session; park hidden tabs and close only explicitly closed tabs. A Browser button returns to them from the workspace.
+
 ## 2.6.0-beta.12 — preserve theme artwork under ripples
 
 - Fix the shared ambient image token: a palette color in a background-image list invalidated the entire ripple artwork layer for non-Liquid-Glass themes.

@@ -56,7 +56,7 @@ function writeIfDifferent(target, bytes) {
   if (!fs.existsSync(target) || !fs.readFileSync(target).equals(buffer)) fs.writeFileSync(target,buffer);
 }
 writeIfDifferent(path.join(dist,'index.html'),html);
-writeIfDifferent(path.join(dist,'host-bridge.js'),readText(path.join(__dirname,'host-bridge.js')));
+writeIfDifferent(path.join(dist,'host-bridge.js'),readText(path.join(__dirname,'content-filter.js'))+'\n'+readText(path.join(__dirname,'host-bridge.js')));
 writeIfDifferent(path.join(dist,'desktop-ui.css'),readText(path.join(__dirname,'desktop-ui.css'))+'\n'+readText(path.join(__dirname,'theme-variants.css'))+'\n'+readText(path.join(__dirname,'profile.css'))+'\n'+readText(path.join(__dirname,'theme-art.css'))+'\n'+readText(path.join(root,'shared/reading-controls.css'))+'\n'+readText(path.join(root,'shared/liquid-glass.css'))+'\n'+readText(path.join(root,'shared/motion.css'))+'\n'+readText(path.join(root,'shared/collection-layout.css'))+'\n'+readText(path.join(root,'shared/modal-layout.css')));
 fs.mkdirSync(path.join(dist,'theme-art'),{recursive:true});
 for(const name of fs.readdirSync(path.join(__dirname,'theme-art')))writeIfDifferent(path.join(dist,'theme-art',name),readText(path.join(__dirname,'theme-art',name)));

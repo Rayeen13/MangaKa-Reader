@@ -74,7 +74,45 @@ function desktopConfirmGuestAction({url,intent,sameOrigin,cover}){
  });
 }
 
-// Browser tabs retain URLs; only one WebView2 child is live to limit RAM.
+// Always visible in trusted browser chrome, outside the native guest.
+function desktopVisualMarkup(url,open=false){
+ const bridge=window.MangaKaDesktop,p=bridge.visualPolicy(url),host=MangaKaContentFilter.host(url);
+ return '<div class="mk-visual-bar" id="mk-visual-filter"><span class="mk-visual-site" title="'+esc(host)+'">'+esc(host)+'</span><div class="mk-visual-modes" role="group" aria-label="Website visual filter">'+[["enable","Enable"],["allow","Disable"]].map(([mode,label])=>'<button type="button" class="btn" data-action="visual-mode" data-mode="'+mode+'" aria-pressed="'+(mode==="allow"?p.mode==="allow":p.mode!=="allow")+'" title="'+(mode==="allow"?"Disable filter — allow adult content":"Enable website filter")+'">'+esc(label)+'</button>').join("")+'</div><div class="mk-visual-modes" role="group" aria-label="Enabled filter behavior">'+[["blur","Blur"],["hide","Hide"]].map(([mode,label])=>'<button type="button" class="btn" data-action="visual-mode" data-mode="'+mode+'" aria-pressed="'+(p.mode===mode)+'">'+label+'</button>').join("")+'</div><details class="mk-visual-settings"'+(open?" open":"")+'><summary class="btn">Filter settings</summary><div class="mk-visual-options"><p class="text-xs text-muted">Local preferences for this website. Tags are not verified image recognition. Unknown images are concealed by default. Allow bypasses the entire filter.</p><label class="mk-visual-option"><input type="checkbox" data-visual-unknown '+(p.unknown?"checked":"")+'><span>Conceal unclassified visual media</span></label><div class="mk-visual-tags">'+bridge.visualCategories.map(c=>'<div class="mk-visual-category"><label class="mk-visual-option"><input type="checkbox" data-visual-category="'+esc(c.id)+'" '+(!p.allowed.includes(c.id)?"checked":"")+'><span>'+esc(c.label)+'</span></label><details><summary>'+c.tags.length+' individual tags</summary><div class="mk-visual-aliases">'+c.tags.map(tag=>{const key=c.id+":"+tag;return '<label><input type="checkbox" data-visual-tag="'+esc(key)+'" '+(!p.allowed.includes(c.id)&&!p.allowedTags.includes(key)?"checked":"")+'> '+esc(tag)+'</label>'}).join("")+'</div></details></div>').join("")+'</div><button class="btn" data-action="visual-reset">Reset this website</button></div></details></div>';
+}
+function desktopVisualBind(){
+ const el=$("#mk-visual-filter");if(!el)return;
+ el.onchange=e=>{
+  const p=window.MangaKaDesktop.visualPolicy(embeddedURL);
+  if(e.target.matches("[data-visual-unknown]"))p.unknown=e.target.checked;
+  else if(e.target.matches("[data-visual-category]")){
+   const id=e.target.dataset.visualCategory;
+   p.allowed=e.target.checked?p.allowed.filter(x=>x!==id):[...new Set([...p.allowed,id])];
+   for(const tag of el.querySelectorAll("[data-visual-tag]"))if(tag.dataset.visualTag.startsWith(id+":"))tag.checked=e.target.checked&&!p.allowedTags.includes(tag.dataset.visualTag);
+  }else if(e.target.matches("[data-visual-tag]")){
+   const key=e.target.dataset.visualTag,id=key.split(":")[0];
+   if(e.target.checked&&p.allowed.includes(id)){
+    p.allowed=p.allowed.filter(x=>x!==id);
+    const group=window.MangaKaDesktop.visualCategories.find(c=>c.id===id);
+    p.allowedTags=[...new Set([...p.allowedTags,...group.tags.map(t=>id+":"+t)])];
+    const groupInput=el.querySelector('[data-visual-category="'+id+'"]');if(groupInput)groupInput.checked=true;
+   }
+   p.allowedTags=e.target.checked?p.allowedTags.filter(x=>x!==key):[...new Set([...p.allowedTags,key])];
+  }else return;
+  window.MangaKaDesktop.saveVisualPolicy(embeddedURL,p);
+ };
+}
+function desktopVisualRefresh(){
+ const el=$("#mk-visual-filter");if(!el)return;
+ const open=el.querySelector("details")?.open;
+ el.outerHTML=desktopVisualMarkup(embeddedURL,open);desktopVisualBind();
+}
+function desktopVisualSet(mode){
+ const previous=window.MangaKaDesktop.visualPolicy(embeddedURL);
+ const p=mode==="reset"?MangaKaContentFilter.defaults():{...previous,mode:mode==="enable"?previous.lastMode:mode};
+ window.MangaKaDesktop.saveVisualPolicy(embeddedURL,p);desktopVisualRefresh();
+}
+
+// Browser tabs stay alive until explicitly closed; only the selected child is visible.
 let desktopTabs=[],desktopActiveTab=null;
 let desktopBrowserPaused=false,desktopBrowserOriginTab="sources";
 function desktopPauseBrowser(){
@@ -90,10 +128,10 @@ function desktopReturnToBrowser(){
  browseSite(embeddedURL,true);
  return true;
 }
-function desktopTrackTab(url){
- let tab=desktopTabs.find(t=>t.id===desktopActiveTab);
+function desktopTrackTab(url,tabId=null){
+ let tab=desktopTabs.find(t=>t.id===(tabId||desktopActiveTab));
  if(!tab){tab={id:uid(),url};desktopTabs.push(tab);desktopActiveTab=tab.id}
- tab.url=url;
+ desktopActiveTab=tab.id;tab.url=url;
 }
 function desktopTabTitle(url){
  try{let u=new URL(url),part=u.pathname.split("/").filter(Boolean).at(-1);return part&&part.length<45&&!/^[0-9a-f-]{30,}$/i.test(part)?decodeURIComponent(part).replace(/-/g," "):u.hostname}catch{return "Website"}
@@ -102,20 +140,25 @@ function desktopTabMarkup(){
  return '<div class="mk-webtabs" id="desktop-tabs">'+desktopTabs.map(t=>'<div class="mk-webtab '+(t.id===desktopActiveTab?"is-active":"")+'"><button class="mk-webtab-title" data-action="webtab-switch" data-tab="'+esc(t.id)+'" title="'+esc(t.url)+'">'+esc(desktopTabTitle(t.url))+'</button><button class="mk-webtab-close" data-action="webtab-close" data-tab="'+esc(t.id)+'" aria-label="Close tab">×</button></div>').join("")+btn("plus","","webtab-new","icon-btn",'aria-label="Duplicate current tab" title="Duplicate current tab"')+'</div>';
 }
 function desktopTabsRefresh(){const el=$("#desktop-tabs");if(el)el.outerHTML=desktopTabMarkup()}
-function desktopTabNavigated(url){if(embedOpen)desktopNavigation.update({url});const tab=desktopTabs.find(t=>t.id===desktopActiveTab);if(tab){tab.url=url;desktopTabsRefresh()}}
+function desktopTabNavigated(url){if(embedOpen){desktopNavigation.update({url});desktopVisualRefresh()}const tab=desktopTabs.find(t=>t.id===desktopActiveTab);if(tab){tab.url=url;desktopTabsRefresh()}}
+function desktopShowBrowser(){
+ if(embedOpen)return;
+ const tab=desktopTabs.find(t=>t.id===desktopActiveTab)||desktopTabs.at(-1);
+ if(tab){if(reader)flushProgress();disconnectReader();reader=null;currentSeries=null;clearReaderUrls();clearCoverUrls();browseSite(tab.url,false,tab.id)}else enterOnline("link");
+}
 function desktopOpenTab(url){
  if(desktopTabs.length>=12){say("Close a browser tab first (12 tabs maximum).");return}
- const tab={id:uid(),url};desktopTabs.push(tab);desktopActiveTab=tab.id;browseSite(url);
+ const tab={id:uid(),url};desktopTabs.push(tab);desktopActiveTab=tab.id;browseSite(url,false,tab.id);
 }
 function desktopSwitchTab(id){
  const tab=desktopTabs.find(t=>t.id===id);if(!tab||id===desktopActiveTab)return;
- desktopActiveTab=id;browseSite(tab.url);
+ desktopActiveTab=id;browseSite(tab.url,false,id);
 }
 function desktopCloseTab(id){
  const wasActive=desktopActiveTab===id,index=desktopTabs.findIndex(t=>t.id===id);
  if(index<0)return;
- desktopTabs.splice(index,1);
- if(wasActive){desktopActiveTab=null;const next=desktopTabs[Math.min(index,desktopTabs.length-1)];if(next){desktopActiveTab=next.id;browseSite(next.url)}else{closeEmbedded();onlineTab="sources";onlineView()}}else desktopTabsRefresh();
+ window.MangaKaDesktop.closeTab(id);desktopTabs.splice(index,1);
+ if(wasActive){desktopActiveTab=null;const next=desktopTabs[Math.min(index,desktopTabs.length-1)];if(next){desktopActiveTab=next.id;browseSite(next.url,false,next.id)}else{closeEmbedded();onlineTab="sources";onlineView()}}else desktopTabsRefresh();
 }
 
 // Saved covers are small raster thumbnails, persisted with the source reference.
