@@ -26,7 +26,7 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   assert.match(await page.locator("#file-summary").innerText(),/1 selected · 4 B/);
   await page.locator('[data-action="close-dialog"]').first().click();
   await page.getByRole("button",{name:"Try sample library"}).click();
-  await page.getByRole("button",{name:/The Quiet Orbit \(Sample\)/}).waitFor();
+  await page.locator('main [data-series="mangaka-original-demo-quiet-orbit"]').waitFor();
   assert.equal(await page.locator("main [data-series]").count(),4);
   await page.waitForFunction(()=>document.querySelectorAll("[data-cover-id] img").length===4);
   await page.locator("[data-cover-id] img").evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
@@ -144,7 +144,7 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.screenshot({path:path.join(shots,"library-liquid-glass-mobile.png"),animations:"disabled"});
   await page.setViewportSize({width:1440,height:1000});
   await page.keyboard.press("u");await page.waitForFunction(()=>document.documentElement.dataset.theme==="liquid-glass");
-  await page.getByRole("button",{name:/The Quiet Orbit \(Sample\)/}).click();
+  await page.locator('main [data-series="mangaka-original-demo-quiet-orbit"]').click();
   await page.getByRole("button",{name:"Start reading"}).click();
   // The placeholder img is created before its IndexedDB blob arrives.
   const waitForPage=()=>page.waitForFunction(()=>[...document.querySelectorAll("#page-surface img")].some(img=>img.complete&&img.naturalWidth>0&&img.getBoundingClientRect().bottom>0&&img.getBoundingClientRect().top<innerHeight));
@@ -169,7 +169,7 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.locator("#reader-mode").selectOption("webtoon");await waitForPage();
   await page.screenshot({path:path.join(shots,"reader-webtoon.png")});
   await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  await context.setOffline(true);await page.reload();await page.getByRole("heading",{name:"Library",exact:true}).waitFor();await page.getByRole("button",{name:/The Quiet Orbit \(Sample\)/}).waitFor();
+  await context.setOffline(true);await page.reload();await page.getByRole("heading",{name:"Library",exact:true}).waitFor();await page.locator('main [data-series="mangaka-original-demo-quiet-orbit"]').waitFor();
   assert.equal(await page.locator("html").getAttribute("data-theme-art"),"illustrated");
   assert.equal(await page.locator("html").getAttribute("data-theme"),"liquid-glass");
   assert.equal(await page.locator("html").getAttribute("data-motion"),"reduced");
