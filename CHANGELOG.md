@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.11 — app-wide ripple material
+
+- Add a dedicated workspace artwork plane that refracts its own pixels without filtering the application subtree or comic pages.
+- App-wide ripple switch and independent background, control, card, panel, and navigation overrides. Components can opt in or out using the shared declarative attribute contract.
+- Background waves propagate independently from glass controls; motion and transparency accessibility gates still apply.
+
 ## 2.6.0-beta.10 — continuous water ripples
 
 - Replaced frame-by-frame displacement PNG swaps with reusable radial normal textures. Expanding concentric waves use smooth onset/decay and keep the underlying glass lens unchanged.

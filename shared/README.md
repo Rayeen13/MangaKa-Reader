@@ -28,3 +28,19 @@ a stable component contract, test keyboard and touch interactions, verify
 contrast, measure compositing cost, and validate across WebView2, WebKitGTK,
 WKWebView, Chromium and mobile engines. Do not promise identical optical
 rendering or native compositor performance on every platform.
+
+
+### Ripple component contract (experimental)
+
+The global default is `data-ripple-enabled="on|off"` on the root.
+Category overrides use `data-ripple-background`, `data-ripple-controls`,
+`data-ripple-cards`, `data-ripple-panels`, or `data-ripple-chrome`, with
+`on|off|inherit`. A component can declare `data-mk-ripple="on|off|inherit"`
+and optionally `data-mk-ripple-group="controls"` (or another category).
+An explicit component override wins over the category, then global default;
+Liquid Glass capability and normal-motion accessibility gates always win.
+The settings adapter persists these choices locally. Existing Fluid Ripple
+preferences migrate to the enabled global default without rewriting data.
+The workspace background is a separate, noninteractive artwork plane that
+uses the same wave primitive with a foreground-only filter. No app subtree,
+comic page or native web content is filtered.

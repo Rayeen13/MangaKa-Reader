@@ -12,7 +12,16 @@ vm.runInNewContext(js+`
  assert.equal(mkGlassPresetName(target),"droplet");assert.equal(target.glassRadius,100);assert.equal(target.glassDepth,12);
  for(const name of Object.keys(mkGlassPresets)){assert.ok(mkApplyGlassPreset(target,name));assert.equal(mkGlassPresetName(target),name)}
  target.glassDepth=21;assert.equal(mkGlassPresetName(target),"custom");assert.equal(mkGlassProfile("invalid"),"lens");
- assert.equal(mkGlassRadius(100),999);assert.ok(mkGlassRadius(45)<mkGlassRadius(75));
+ assert.equal(mkRippleEnabled({glassProfile:"fluid"}),true);
+ assert.equal(mkRippleEnabled({glassProfile:"lens"}),false);
+ assert.equal(mkRippleEnabled({glassProfile:"fluid",glassRippleEnabled:false}),false);
+ assert.equal(mkRipplePolicy(true,"inherit","inherit"),true);
+ assert.equal(mkRipplePolicy(false,"on","inherit"),true);
+ assert.equal(mkRipplePolicy(true,"off","inherit"),false);
+ assert.equal(mkRipplePolicy(true,"on","off"),false);
+ assert.equal(mkRipplePolicy(false,"off","on"),true);
+ assert.equal(mkRipplePolicy(false,"invalid","invalid"),false);
+  assert.equal(mkGlassRadius(100),999);assert.ok(mkGlassRadius(45)<mkGlassRadius(75));
  assert.ok(mkGlassBezel(120,30,32)<15);assert.equal(mkGlassBezel(180,100,1),1);
  // Deep bezels across the old diagonal seam must remain continuous,
  // including capsule ends and small controls.

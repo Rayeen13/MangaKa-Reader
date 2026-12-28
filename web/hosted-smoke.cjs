@@ -133,6 +133,44 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.mouse.move(15,15);await move();
   assert.equal(await lens.getAttribute("data-mk-rippling"),null,"Reduced motion remains still");
   await setMotion("normal");
+  const bg=page.locator("#mk-ripple-background");
+  await page.waitForFunction(()=>document.querySelector("#mk-ripple-background")?.dataset.mkLens==="true");
+  assert.equal(await bg.evaluate(el=>getComputedStyle(el).pointerEvents),"none");
+  assert.equal(await page.locator("#app").evaluate(el=>getComputedStyle(el).filter),"none","Do not filter app content");
+  const bgClip={x:1000,y:740,width:300,height:200};
+  // Use the actual workspace artwork plane, with high-contrast test bands to
+  // distinguish real refraction from a decorative animation or a hidden node.
+  await bg.evaluate(el=>el.style.backgroundImage="repeating-linear-gradient(90deg,#112233 0px 10px,#ffe9c5 10px 20px)");
+  await page.mouse.move(1150,840);
+  await page.waitForFunction(()=>document.querySelector("#mk-ripple-background")?.dataset.mkRippling==="true");
+  await page.waitForFunction(()=>!document.querySelector("#mk-ripple-background")?.hasAttribute("data-mk-rippling"));
+  const bgStill=await page.screenshot({clip:bgClip});
+  await page.mouse.move(1155,840);await page.mouse.move(1150,840);
+  await page.waitForFunction(()=>{const el=document.querySelector("#mk-ripple-background"),f=document.getElementById(el.style.getPropertyValue("--mk-glass-lens").match(/#([^"]+)/)[1]);return +f.querySelector('[result="waveMixed0"]')?.getAttribute("k3")>.22});
+  const bgMoving=await page.screenshot({clip:bgClip,path:path.join(shots,"workspace-ripple-optical.png")});
+  assert.notDeepEqual(bgMoving,bgStill,"Workspace background actually refracts");
+  await page.waitForFunction(()=>!document.querySelector("#mk-ripple-background")?.hasAttribute("data-mk-rippling"));
+  assert.equal(await bg.evaluate(el=>getComputedStyle(el).filter),"none","Background stops compositing after waves fade");
+  await bg.evaluate(el=>el.style.removeProperty("background-image"));
+  // App default, category and explicit component precedence.
+  await settings();await page.locator("#mk-ripple-enabled").uncheck();
+  await page.locator(".mk-ripple-overrides summary").click();
+  await page.locator("#mk-ripple-controls-mode").selectOption("on");
+  await page.locator("#mk-ripple-background-mode").selectOption("off");
+  await page.locator('[data-action="close-dialog"]').first().click();
+  await bg.waitFor({state:"detached"});
+  assert.equal(await page.locator("html").getAttribute("data-ripple-enabled"),"off");
+  await lens.evaluate(el=>el.dataset.mkRipple="off");
+  await page.mouse.move(15,15);await move();assert.equal(await lens.getAttribute("data-mk-rippling"),null);
+  await page.locator(".mk-adjacent-lens").hover();
+  await page.waitForFunction(()=>document.querySelector(".mk-adjacent-lens")?.dataset.mkRippling==="true");
+  await settings();await page.locator("#mk-ripple-enabled").check();
+  await page.locator(".mk-ripple-overrides summary").click();
+  await page.locator("#mk-ripple-controls-mode").selectOption("inherit");
+  await page.locator("#mk-ripple-background-mode").selectOption("inherit");
+  await page.locator('[data-action="close-dialog"]').first().click();
+  await lens.evaluate(el=>el.removeAttribute("data-mk-ripple"));
+  await page.waitForFunction(()=>!document.querySelector(".mk-adjacent-lens")?.hasAttribute("data-mk-rippling"));
   await page.mouse.move(15,15);await move();
   await page.waitForFunction(()=>document.querySelector(".mk-optics-lens")?.dataset.mkRippling==="true");
   const waveState=()=>lens.evaluate(el=>{

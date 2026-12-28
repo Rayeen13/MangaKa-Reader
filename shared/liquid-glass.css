@@ -304,3 +304,33 @@
  :root[data-glass=on] :is(.dialog,.btn,.icon-btn,.field){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:rgb(var(--surface))!important;box-shadow:none!important}
  :root[data-glass=on] .btn-primary{background-color:rgb(var(--accent))!important}
 }
+
+/* A separate, inert artwork plane. Its own pixels, not the app subtree, are
+   refracted. Never apply a filter to the reader, text, covers or native WebView. */
+#app:has(> #mk-ripple-background){isolation:isolate}
+#mk-ripple-background{
+ position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background-color:rgb(var(--canvas));
+ background-image:
+   radial-gradient(ellipse at 78% 32%,rgb(var(--accent)/.14),transparent 56%),
+   repeating-radial-gradient(ellipse at 73% 35%,transparent 0 36px,rgb(var(--accent)/.055) 37px 39px,transparent 40px 78px),
+   var(--glass-ambient);
+ background-repeat:no-repeat;
+}
+:root[data-theme-art=illustrated] #mk-ripple-background{
+ background-image:
+   linear-gradient(rgb(var(--canvas)/.26),rgb(var(--canvas)/.26)),
+   var(--mk-motif),var(--mk-motif),
+   repeating-radial-gradient(ellipse at 73% 35%,transparent 0 36px,rgb(var(--accent)/.07) 37px 39px,transparent 40px 78px),
+   var(--glass-ambient);
+ background-size:100% 100%,min(900px,90vw) auto,min(560px,62vw) auto,100% 100%,100% 100%;
+ background-position:center,right 65px,left bottom,center,center;
+}
+.mk-ripple-overrides{border:1px solid rgb(var(--stroke));border-radius:10px;padding:8px 10px}
+.mk-ripple-overrides summary{font-size:12px;cursor:pointer;font-weight:600}
+.mk-ripple-groups{display:grid;gap:7px;margin-top:9px}
+.mk-ripple-groups label{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.9fr);align-items:center;gap:6px;font-size:12px}
+.mk-ripple-groups select{min-height:32px;padding:4px 8px}
+@media(prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),print{
+ #mk-ripple-background{display:none!important;filter:none!important}
+}

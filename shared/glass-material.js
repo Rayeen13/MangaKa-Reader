@@ -84,20 +84,55 @@ const mkGlassFields=[["strength","Refraction",0,48,""],["frequency","Ripple freq
 function mkGlassProperty(key){return "glass"+key[0].toUpperCase()+key.slice(1)}
 function mkGlassProfile(value){return value==="fluid"?"fluid":"lens"}
 function mkGlassRadius(value){return value>=100?999:Math.round(12+value*.75)}
-function mkApplyGlassPreset(target,name){const preset=mkGlassPresets[name];if(!preset)return false;for(const key of Object.keys(mkGlassDefaults))target[key]=preset[key];return true}
+function mkApplyGlassPreset(target,name){const preset=mkGlassPresets[name];if(!preset)return false;for(const key of Object.keys(mkGlassDefaults))target[key]=preset[key];target.glassRippleEnabled=name==="fluid";return true}
 function mkGlassPresetName(target){return Object.keys(mkGlassPresets).find(name=>Object.keys(mkGlassDefaults).every(key=>(target[key]??mkGlassDefaults[key])===mkGlassPresets[name][key]))||"custom"}
-function mkResetGlassTuning(target){Object.assign(target,mkGlassDefaults)}
+function mkResetGlassTuning(target){Object.assign(target,mkGlassDefaults);target.glassRippleEnabled=false}
+// A shared, declarative ripple contract. Component overrides beat category
+// overrides, which beat the app default. Accessibility/material gates win.
+const mkRippleGroups=[["background","Workspace background"],["controls","Buttons & fields"],["cards","Collection cards"],["panels","Panels & dialogs"],["chrome","Navigation & reader bars"]];
+function mkRippleMode(value){return value==="on"||value==="off"?value:"inherit"}
+function mkRippleEnabled(prefs){return typeof prefs.glassRippleEnabled==="boolean"?prefs.glassRippleEnabled:mkGlassProfile(prefs.glassProfile)==="fluid"}
+function mkRipplePolicy(global,group,component){
+ const local=mkRippleMode(component),category=mkRippleMode(group);
+ return local!=="inherit"?local==="on":category!=="inherit"?category==="on":global===true;
+}
+function mkRippleGroup(el){
+ if(mkRippleGroups.some(([group])=>group===el.dataset.mkRippleGroup))return el.dataset.mkRippleGroup;
+ if(el.matches("#mk-ripple-background"))return "background";
+ if(el.matches(".btn,.icon-btn,.field,.workspace-switch button,.workspace-nav-item,.mk-reader-segment"))return "controls";
+ if(el.matches(".card:not(.mk-glass-preview),.activity-card,.source-card,.mk-title,.mk-offline-card,.mk-offline-list-card"))return "cards";
+ if(el.matches(".workspace-header,.workspace-rail,.reader-chrome,.reader-bottom,.embedded-toolbar,.mk-webtabs,.mk-webtab"))return "chrome";
+ return "panels";
+}
+function mkRippleAllowed(el,root=document.documentElement){
+ return mkRipplePolicy(root.dataset.rippleEnabled==="on",root.getAttribute("data-ripple-"+mkRippleGroup(el)),el.dataset.mkRipple);
+}
+function mkRippleBackground(root,enabled){
+ const app=document.querySelector("#app");if(!app)return;
+ let layer=app.querySelector(":scope > #mk-ripple-background");
+ const use=enabled&&mkGlassCanRipple()&&mkRipplePolicy(root.dataset.rippleEnabled==="on",root.dataset.rippleBackground,"inherit")&&app.querySelector(".workspace-header")&&!app.querySelector(".reader-shell");
+ if(!use){if(layer){mkRippleDetach(layer);layer.remove()}return}
+ if(!layer){
+  layer=document.createElement("div");layer.id="mk-ripple-background";layer.setAttribute("aria-hidden","true");layer.dataset.mkRippleGroup="background";app.prepend(layer);
+ }
+ const box=app.getBoundingClientRect();layer.style.left=Math.max(0,box.left)+"px";layer.style.right=Math.max(0,innerWidth-box.right)+"px";
+}
+let mkNeutralHref;
+function mkNeutralMap(){
+ if(!mkNeutralHref){const c=document.createElement("canvas");c.width=c.height=1;const ctx=c.getContext("2d");ctx.fillStyle="#808080";ctx.fillRect(0,0,1,1);mkNeutralHref=c.toDataURL("image/png")}
+ return mkNeutralHref;
+}
 const mkGlassMaps=new Map();
 function mkGlassCachedMap(key,w,h,r,depth,profile,frequency){if(!mkGlassMaps.has(key)){if(mkGlassMaps.size>=40)mkGlassMaps.delete(mkGlassMaps.keys().next().value);mkGlassMaps.set(key,mkGlassMap(w,h,r,depth,profile,frequency))}return mkGlassMaps.get(key)}
 const mkGlassNodes=new Map();let mkGlassSvg=null,mkGlassId=0,mkGlassRAF=0,mkGlassResize=null;
-const mkGlassTargets=".workspace-header,.workspace-rail,.reader-chrome,.reader-bottom,.dialog[open],.card:not(.mk-title),.activity-card,.source-card,.online-status,.mk-hosted-notice,.embedded-toolbar,.workspace-switch button.active,.mk-glass-preview,.mk-glass-lens-sample,.btn,.icon-btn,.field";
+const mkGlassTargets="#mk-ripple-background,[data-mk-ripple=on],[data-mk-ripple-group],.workspace-header,.workspace-rail,.reader-chrome,.reader-bottom,.dialog[open],.card:not(.mk-title),.activity-card,.source-card,.online-status,.mk-hosted-notice,.embedded-toolbar,.workspace-switch button.active,.mk-glass-preview,.mk-glass-lens-sample,.btn,.icon-btn,.field,.workspace-nav-item.active,.workspace-nav-item[aria-current=page],.mk-reader-segment,.mk-webtabs,.mk-webtab";
 // The static displacement map is NEVER replaced during motion. Each active
 // surface gets two persistent radial textures, transformed and attenuated by
 // SVG primitives. Changing numeric attributes avoids per-frame PNG encoding,
 // decoding, resolution jumps and flicker. Existing waves finish independently.
 const mkRippleSurfaces=new Map();let mkRippleRAF=0;
 function mkGlassCanRipple(root=document.documentElement){
- return root.dataset.glass==="on"&&root.dataset.glassEngine==="lens"&&root.dataset.glassProfile==="fluid"&&
+ return root.dataset.glass==="on"&&root.dataset.glassEngine==="lens"&&
   (root.dataset.motion||"normal")==="normal"&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&
   !matchMedia("(prefers-reduced-transparency: reduce)").matches&&!document.hidden;
 }
@@ -116,11 +151,13 @@ function mkRippleAttach(el,record){
   slots.push({image,mix,pulse:null});input="waveMixed"+i;
  }
  record.maps.forEach(m=>m.setAttribute("in2",input));
+ if(record.background)el.style.filter="url(#"+record.filter.id+")";
  const state={el,record,nodes,slots,last:null};mkRippleSurfaces.set(el,state);return state;
 }
 function mkRippleDetach(el){
  const state=mkRippleSurfaces.get(el);if(!state)return;
  state.record.maps.forEach(m=>m.setAttribute("in2","lensMap"));state.nodes.forEach(n=>n.remove());
+ if(state.record.background)el.style.removeProperty("filter");
  el.removeAttribute("data-mk-rippling");mkRippleSurfaces.delete(el);
 }
 function mkGlassStopRipple(){
@@ -130,7 +167,7 @@ function mkGlassStopRipple(){
 function mkGlassRippleFrame(now){
  mkRippleRAF=0;if(!mkGlassCanRipple()){mkGlassStopRipple();return}
  for(const [el,state] of mkRippleSurfaces){
-  if(mkGlassNodes.get(el)!==state.record){mkRippleDetach(el);continue}
+  if(mkGlassNodes.get(el)!==state.record||!mkRippleAllowed(el)){mkRippleDetach(el);continue}
   const {w,h}=state.record.geometry;let living=false;
   for(const slot of state.slots){
    const pulse=slot.pulse;if(!pulse)continue;
@@ -145,19 +182,28 @@ function mkGlassRippleFrame(now){
  }
  if(mkRippleSurfaces.size)mkRippleRAF=requestAnimationFrame(mkGlassRippleFrame);
 }
-function mkGlassPointerMove(event){
- if(event.pointerType==="touch"||!mkGlassCanRipple())return;
- const el=event.target?.closest?.("[data-mk-lens]"),record=mkGlassNodes.get(el);
- if(!record?.geometry||record.geometry.profile!=="fluid")return;
- const box=el.getBoundingClientRect();if(!box.width||!box.height)return;
+function mkRippleEmit(el,event){
+ const record=mkGlassNodes.get(el);
+ if(!record?.geometry||!mkRippleAllowed(el))return;
+ const box=el.getBoundingClientRect();if(!box.width||!box.height||event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)return;
  let state=mkRippleSurfaces.get(el);
- // Do not abandon a ripple just because the pointer enters another control.
- // Bound the concurrent optical work without abruptly cutting existing waves.
- if(!state){if(mkRippleSurfaces.size>=3)return;state=mkRippleAttach(el,record)}
+ // Keep a dedicated budget for the workspace background: it never waits
+ // for old component waves to finish. Other surfaces remain bounded.
+ if(!state){const count=[...mkRippleSurfaces.values()].filter(s=>!s.record.background).length;if(!record.background&&count>=3)return;state=mkRippleAttach(el,record)}
  const now=performance.now(),x=(event.clientX-box.left)*record.geometry.w/box.width,y=(event.clientY-box.top)*record.geometry.h/box.height,last=state.last;
  if(last&&(now-last.at<220||Math.hypot(x-last.x,y-last.y)<Math.min(36,Math.min(record.geometry.w,record.geometry.h)*.4)))return;
  const slot=state.slots.find(s=>!s.pulse);if(!slot)return;
  slot.pulse=state.last={x,y,at:now};if(!mkRippleRAF)mkRippleRAF=requestAnimationFrame(mkGlassRippleFrame);
+}
+function mkGlassPointerMove(event){
+ if(event.pointerType==="touch"||!mkGlassCanRipple())return;
+ const target=event.target,app=target?.closest?.("#app");
+ if(app&&!document.querySelector("dialog[open]"))mkRippleEmit(app.querySelector(":scope > #mk-ripple-background"),event);
+ // No bubbling up to another optical surface when a child opts out. Its
+ // parent art can still move independently via the background layer.
+ const explicit=target?.closest?.("[data-mk-ripple=off],[data-mk-ripple=on]"),el=target?.closest?.("[data-mk-lens]");
+ if(explicit?.dataset.mkRipple==="off"&&(!el||explicit===el||el.contains(explicit)))return;
+ if(el)mkRippleEmit(el,event);
 }
 function mkGlassSupportsLens(){
  // WebKit/Gecko can parse filter URLs without rendering the backdrop lens.
@@ -166,10 +212,11 @@ function mkGlassSupportsLens(){
 function mkGlassSchedule(){if(!mkGlassRAF)mkGlassRAF=requestAnimationFrame(()=>{mkGlassRAF=0;mkGlassRefresh()})}
 function mkGlassPriority(el){
  // Real controls receive the optical budget before large decorative surfaces.
- return (el.matches(".mk-glass-lens-sample,.mk-glass-preview")?16:0)+(el.closest("dialog[open]")?8:0)+(el.matches(".btn,.icon-btn,.field,.workspace-switch button.active")?4:0)+(el.closest(".workspace-header,.reader-chrome,.reader-bottom,.embedded-toolbar")?2:0);
+ return (el.id==="mk-ripple-background"?64:0)+(el.dataset.mkRipple==="on"?32:0)+(el.matches(".mk-glass-lens-sample,.mk-glass-preview")?16:0)+(el.closest("dialog[open]")?8:0)+(el.matches(".btn,.icon-btn,.field,.workspace-switch button.active")?4:0)+(el.closest(".workspace-header,.reader-chrome,.reader-bottom,.embedded-toolbar")?2:0);
 }
 function mkGlassRefresh(){
  const root=document.documentElement,enabled=root.dataset.glass==="on"&&root.dataset.glassEngine==="lens"&&!matchMedia("(prefers-reduced-transparency: reduce)").matches;
+ mkRippleBackground(root,enabled);
  const items=enabled?[...document.querySelectorAll(mkGlassTargets)].filter(el=>{const b=el.getBoundingClientRect();return b.width>8&&b.height>8&&b.bottom>=-100&&b.top<=innerHeight+100&&b.right>0&&b.left<innerWidth}).sort((a,b)=>mkGlassPriority(b)-mkGlassPriority(a)).slice(0,72):[];
  const keep=new Set(items);
  for(const [el,record] of mkGlassNodes)if(!keep.has(el)){mkRippleDetach(el);record.filter.remove();el.style.removeProperty("--mk-glass-lens");el.style.removeProperty("backdrop-filter");el.removeAttribute("data-mk-lens");mkGlassResize?.unobserve(el);mkGlassNodes.delete(el)}
@@ -179,7 +226,7 @@ function mkGlassRefresh(){
  if(!mkGlassResize&&typeof ResizeObserver==="function")mkGlassResize=new ResizeObserver(mkGlassSchedule);
  for(const el of items){
   const w=el.offsetWidth||Math.round(el.getBoundingClientRect().width),h=el.offsetHeight||Math.round(el.getBoundingClientRect().height);
-  const radius=Math.min(w/2,h/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0),depth=mkGlassNumber(settings.glassDepth,mkGlassDefaults.glassDepth,1,32),profile=mkGlassProfile(settings.glassProfile),frequency=profile==="fluid"?mkGlassNumber(settings.glassFrequency,mkGlassDefaults.glassFrequency,6,60):0,key=[w,h,radius,depth,profile,frequency].join(":");
+  const background=el.id==="mk-ripple-background",radius=background?0:Math.min(w/2,h/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0),depth=mkGlassNumber(settings.glassDepth,mkGlassDefaults.glassDepth,1,32),profile=mkGlassProfile(settings.glassProfile),frequency=mkGlassNumber(settings.glassFrequency,mkGlassDefaults.glassFrequency,6,60),key=[w,h,radius,depth,profile,frequency,background].join(":");
   let record=mkGlassNodes.get(el);
   if(!record){
    const filter=svgEl("filter"),image=svgEl("feImage"),maps=[],id="mk-lens-"+ ++mkGlassId;
@@ -188,6 +235,11 @@ function mkGlassRefresh(){
    filter.append(image);
    // Three slightly different optical paths model dispersion at the rim.
    // Inspired by the public Hire Digital generator's exported SVG chain.
+   if(background){
+    const map=svgEl("feDisplacementMap");
+    for(const [k,v] of Object.entries({in:"SourceGraphic",in2:"lensMap",xChannelSelector:"R",yChannelSelector:"G"}))map.setAttribute(k,v);
+    filter.append(map);maps.push(map);
+   }else{
    for(let channel=0;channel<3;channel++){
     const map=svgEl("feDisplacementMap"),matrix=svgEl("feColorMatrix");
     for(const [k,v] of Object.entries({in:"SourceGraphic",in2:"lensMap",xChannelSelector:"R",yChannelSelector:"G",result:"ray"+channel}))map.setAttribute(k,v);
@@ -198,17 +250,18 @@ function mkGlassRefresh(){
    for(const [a,b,out] of [["colour0","colour1","rg"],["rg","colour2","rgb"]]){
     const blend=svgEl("feBlend");for(const [k,v] of Object.entries({in:a,in2:b,mode:"screen",result:out}))blend.setAttribute(k,v);filter.append(blend);
    }
-   mkGlassSvg.append(filter);record={filter,image,maps,key:""};mkGlassNodes.set(el,record);
-   el.style.setProperty("--mk-glass-lens",'url("#'+id+'")');el.style.setProperty("backdrop-filter",'blur(var(--mk-glass-blur,1px)) url("#'+id+'") blur(.35px) saturate(1.5) brightness(var(--mk-lens-brightness,1.07))');el.dataset.mkLens="true";mkGlassResize?.observe(el);
+   }
+   mkGlassSvg.append(filter);record={filter,image,maps,key:"",background};mkGlassNodes.set(el,record);
+   el.style.setProperty("--mk-glass-lens",'url("#'+id+'")');if(!background)el.style.setProperty("backdrop-filter",'blur(var(--mk-glass-blur,1px)) url("#'+id+'") blur(.35px) saturate(1.5) brightness(var(--mk-lens-brightness,1.07))');el.dataset.mkLens="true";mkGlassResize?.observe(el);
   }
   const strength=mkGlassNumber(settings.glassStrength,mkGlassDefaults.glassStrength,0,48);
   // Sample towards the lens centre, not beyond the rectangular filter region.
   // Smaller controls get proportionally less displacement.
-  const power=Math.min(strength*2.5,Math.min(w,h)*1.35);
+  const power=background?Math.min(strength*2.8,120):Math.min(strength*2.5,Math.min(w,h)*1.35);
   record.maps.forEach((map,i)=>map.setAttribute("scale",String(-power*(1-i*.022))));
   if(record.key!==key){
    mkRippleDetach(el);
-   record.geometry={w,h,radius,depth,profile,frequency};record.staticHref=mkGlassCachedMap(key,w,h,radius,depth,profile,frequency);
+   record.geometry={w,h,radius,depth,profile,frequency};record.staticHref=background?mkNeutralMap():mkGlassCachedMap(key,w,h,radius,depth,profile,frequency);
    record.image.setAttribute("width",String(w));record.image.setAttribute("height",String(h));record.image.setAttribute("href",record.staticHref);record.key=key
   }
 
@@ -216,12 +269,17 @@ function mkGlassRefresh(){
 }
 function mkApplyGlass(){
  const root=document.documentElement;root.dataset.glass=mkGlassMode(settings.theme,settings.glassEnabled)?"on":"off";root.dataset.glassEngine=mkGlassSupportsLens()?"lens":"frost";root.dataset.glassProfile=mkGlassProfile(settings.glassProfile);root.dataset.glassTone=getComputedStyle(root).colorScheme.includes("light")?"light":"dark";
- if(mkRippleSurfaces.size&&!mkGlassCanRipple())mkGlassStopRipple();
+ root.dataset.rippleEnabled=mkRippleEnabled(settings)?"on":"off";
+ for(const [group] of mkRippleGroups)root.setAttribute("data-ripple-"+group,mkRippleMode(settings.glassRippleGroups?.[group]));
+ if(!mkGlassCanRipple())mkGlassStopRipple();else for(const el of mkRippleSurfaces.keys())if(!mkRippleAllowed(el))mkRippleDetach(el);
  root.style.setProperty("--mk-glass-radius",mkGlassRadius(mkGlassNumber(settings.glassRadius,mkGlassDefaults.glassRadius,0,100))+"px");root.style.setProperty("--mk-glass-tint",String(mkGlassNumber(settings.glassTint,mkGlassDefaults.glassTint,0,80)/100));root.style.setProperty("--mk-glass-blur",mkGlassNumber(settings.glassBlur,mkGlassDefaults.glassBlur,0,14)+"px");mkGlassSchedule();
+}
+function mkRipplePicker(){
+ return '<label class="mk-motion-row"><span><strong>Ripple throughout app</strong><small>Default for every glass component.</small></span><input id="mk-ripple-enabled" type="checkbox" role="switch" '+(mkRippleEnabled(settings)?"checked":"")+'></label><details class="mk-ripple-overrides"><summary>Component ripple overrides</summary><div class="mk-ripple-groups">'+mkRippleGroups.map(([group,label])=>'<label for="mk-ripple-'+group+'-mode">'+label+'<select class="field" id="mk-ripple-'+group+'-mode"><option value="inherit">App default</option><option value="on">On</option><option value="off">Off</option></select></label>').join("")+'</div></details>';
 }
 function mkGlassPicker(){
  const builtIn=mkGlassMode(settings.theme,false);
- return '<fieldset class="mk-motion-settings" id="mk-glass-settings"><legend class="label">Surface material</legend><label class="mk-motion-row"><span><strong>Liquid Glass</strong><small>Apply refractive glass to the current palette.</small></span><input id="mk-glass-enabled" type="checkbox" role="switch" '+(mkGlassMode(settings.theme,settings.glassEnabled)?"checked":"")+(builtIn?" disabled":"")+'></label><div><div class="label">Glass presets <span id="mk-glass-custom" class="float-right text-muted" hidden>Custom tuning</span></div><div id="mk-glass-preset" class="mk-glass-presets" role="group" aria-label="Glass presets">'+Object.entries(mkGlassPresets).map(([name,p])=>'<button type="button" class="mk-preset-card" data-glass-preset="'+name+'" aria-pressed="false"><span class="mk-preset-swatch" style="--sample-radius:'+Math.min(100,p.glassRadius)+'%;--sample-blur:'+p.glassBlur/2+'px;--sample-tint:'+p.glassTint/100+'"><i></i></span><span>'+p.label+'</span></button>').join("")+'</div></div><div><label class="label" for="mk-glass-profile">Optical profile</label><select class="field" id="mk-glass-profile"><option value="lens">Clear lens</option><option value="fluid">Fluid ripple</option></select></div><div class="mk-glass-preview-stage"><div class="mk-glass-lens-stage"><div class="mk-glass-lens-sample"><strong>Liquid Glass</strong></div></div><div class="mk-glass-preview card rounded-2xl p-4"><strong>Material preview</strong><div class="mk-glass-preview-controls" aria-hidden="true"><span class="btn">Button</span><span class="btn btn-primary">Active</span><span class="field">Input field</span></div></div></div><p id="mk-glass-status" class="text-xs text-muted"></p><div class="mk-glass-sliders">'+mkGlassFields.map(([key,label,min,max,suffix])=>{const prop=mkGlassProperty(key),value=mkGlassNumber(settings[prop],mkGlassDefaults[prop],min,max);return '<div><label class="label" for="mk-glass-'+key+'">'+label+' <span class="float-right" id="mk-glass-'+key+'-value">'+value+suffix+'</span></label><input id="mk-glass-'+key+'" type="range" min="'+min+'" max="'+max+'" value="'+value+'" class="w-full"></div>'}).join("")+'</div><div class="mk-glass-reset-row"><span class="text-xs text-muted">Restore Water droplet preset.</span><button type="button" id="mk-glass-reset" class="btn">Reset tuning</button></div></fieldset>';
+ return '<fieldset class="mk-motion-settings" id="mk-glass-settings"><legend class="label">Surface material</legend><label class="mk-motion-row"><span><strong>Liquid Glass</strong><small>Apply refractive glass to the current palette.</small></span><input id="mk-glass-enabled" type="checkbox" role="switch" '+(mkGlassMode(settings.theme,settings.glassEnabled)?"checked":"")+(builtIn?" disabled":"")+'></label><div><div class="label">Glass presets <span id="mk-glass-custom" class="float-right text-muted" hidden>Custom tuning</span></div><div id="mk-glass-preset" class="mk-glass-presets" role="group" aria-label="Glass presets">'+Object.entries(mkGlassPresets).map(([name,p])=>'<button type="button" class="mk-preset-card" data-glass-preset="'+name+'" aria-pressed="false"><span class="mk-preset-swatch" style="--sample-radius:'+Math.min(100,p.glassRadius)+'%;--sample-blur:'+p.glassBlur/2+'px;--sample-tint:'+p.glassTint/100+'"><i></i></span><span>'+p.label+'</span></button>').join("")+'</div></div><div><label class="label" for="mk-glass-profile">Optical profile</label><select class="field" id="mk-glass-profile"><option value="lens">Clear lens</option><option value="fluid">Fluid ripple</option></select></div>'+mkRipplePicker()+'<div class="mk-glass-preview-stage"><div class="mk-glass-lens-stage"><div class="mk-glass-lens-sample"><strong>Liquid Glass</strong></div></div><div class="mk-glass-preview card rounded-2xl p-4"><strong>Material preview</strong><div class="mk-glass-preview-controls" aria-hidden="true"><span class="btn">Button</span><span class="btn btn-primary">Active</span><span class="field">Input field</span></div></div></div><p id="mk-glass-status" class="text-xs text-muted"></p><div class="mk-glass-sliders">'+mkGlassFields.map(([key,label,min,max,suffix])=>{const prop=mkGlassProperty(key),value=mkGlassNumber(settings[prop],mkGlassDefaults[prop],min,max);return '<div><label class="label" for="mk-glass-'+key+'">'+label+' <span class="float-right" id="mk-glass-'+key+'-value">'+value+suffix+'</span></label><input id="mk-glass-'+key+'" type="range" min="'+min+'" max="'+max+'" value="'+value+'" class="w-full"></div>'}).join("")+'</div><div class="mk-glass-reset-row"><span class="text-xs text-muted">Restore Water droplet preset.</span><button type="button" id="mk-glass-reset" class="btn">Reset tuning</button></div></fieldset>';
 }
 function mkBindGlass(){
  const field=$("#mk-glass-enabled");if(!field)return;
@@ -229,22 +287,26 @@ function mkBindGlass(){
  const sync=()=>{
   const optical=mkGlassSupportsLens();
   field.checked=mkGlassMode(settings.theme,settings.glassEnabled);field.disabled=mkGlassMode(settings.theme,false);
-  $("#mk-glass-status").textContent=optical?(mkGlassProfile(settings.glassProfile)==="fluid"?"Move your cursor over the glass to send out soft, expanding waves (normal motion).":"Rounded refraction available."):"Frosted-glass fallback on this engine.";
+  $("#mk-glass-status").textContent=optical?((mkRippleEnabled(settings)||mkRippleGroups.some(([group])=>settings.glassRippleGroups?.[group]==="on"))?"Move your cursor over the glass to send out soft, expanding waves (normal motion).":"Rounded refraction available."):"Frosted-glass fallback on this engine.";
   $("#mk-glass-profile").disabled=!field.checked||!optical;$("#mk-glass-profile").value=mkGlassProfile(settings.glassProfile);
+  $("#mk-ripple-enabled").checked=mkRippleEnabled(settings);$("#mk-ripple-enabled").disabled=!field.checked||!optical;
+  for(const [group] of mkRippleGroups){const input=$("#mk-ripple-"+group+"-mode");input.value=mkRippleMode(settings.glassRippleGroups?.[group]);input.disabled=!field.checked||!optical}
   syncPreset();
-  for(const [key,,min,max,suffix] of mkGlassFields){const input=$("#mk-glass-"+key),prop=mkGlassProperty(key),value=mkGlassNumber(settings[prop],mkGlassDefaults[prop],min,max);input.value=value;input.style.setProperty("--mk-range-progress",100*(value-min)/(max-min)+"%");$("#mk-glass-"+key+"-value").textContent=value+suffix;input.disabled=!field.checked||(["strength","depth","frequency"].includes(key)&&!optical)||(key==="frequency"&&mkGlassProfile(settings.glassProfile)==="lens")}
+  for(const [key,,min,max,suffix] of mkGlassFields){const input=$("#mk-glass-"+key),prop=mkGlassProperty(key),value=mkGlassNumber(settings[prop],mkGlassDefaults[prop],min,max);input.value=value;input.style.setProperty("--mk-range-progress",100*(value-min)/(max-min)+"%");$("#mk-glass-"+key+"-value").textContent=value+suffix;input.disabled=!field.checked||(["strength","depth","frequency"].includes(key)&&!optical)||(key==="frequency"&&!mkRippleEnabled(settings)&&!mkRippleGroups.some(([group])=>settings.glassRippleGroups?.[group]==="on"))}
  };
- $("#mk-glass-profile").onchange=e=>{settings.glassProfile=mkGlassProfile(e.target.value);saveSettings();sync()};
+ $("#mk-glass-profile").onchange=e=>{settings.glassProfile=mkGlassProfile(e.target.value);settings.glassRippleEnabled=settings.glassProfile==="fluid";saveSettings();sync()};
  for(const button of document.querySelectorAll("[data-glass-preset]"))button.onclick=()=>{if(mkApplyGlassPreset(settings,button.dataset.glassPreset)){saveSettings();sync()}};
+ $("#mk-ripple-enabled").onchange=e=>{settings.glassRippleEnabled=e.target.checked;saveSettings();sync()};
+ for(const [group] of mkRippleGroups)$("#mk-ripple-"+group+"-mode").onchange=e=>{settings.glassRippleGroups={...settings.glassRippleGroups,[group]:mkRippleMode(e.target.value)};saveSettings();sync()};
  field.onchange=()=>{settings.glassEnabled=field.checked;saveSettings();sync()};
  for(const [key,suffix] of mkGlassFields.map(([k,,,,s])=>[k,s]))$("#mk-glass-"+key).oninput=e=>{settings[mkGlassProperty(key)]=Number(e.target.value);$("#mk-glass-"+key+"-value").textContent=e.target.value+suffix;syncPreset();saveSettings()};
  $("#mk-glass-reset").onclick=()=>{mkResetGlassTuning(settings);saveSettings();sync()};
  sync();
 }
 if(typeof document!=="undefined"&&typeof window!=="undefined"&&typeof MutationObserver==="function"){
- const observer=new MutationObserver(mkGlassSchedule);for(const el of [document.querySelector("#app"),document.querySelector("#dialog")])if(el)observer.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:["open"]});
+ const observer=new MutationObserver(mkGlassSchedule);for(const el of [document.querySelector("#app"),document.querySelector("#dialog")])if(el)observer.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:["open","data-mk-ripple","data-mk-ripple-group"]});
  document.addEventListener("pointermove",mkGlassPointerMove,{passive:true});
  window.addEventListener("blur",mkGlassStopRipple);document.addEventListener("visibilitychange",()=>{if(document.hidden)mkGlassStopRipple()});
- for(const preference of ["(prefers-reduced-motion: reduce)","(prefers-reduced-transparency: reduce)"])matchMedia(preference).addEventListener?.("change",()=>{if(!mkGlassCanRipple())mkGlassStopRipple()});
+ for(const preference of ["(prefers-reduced-motion: reduce)","(prefers-reduced-transparency: reduce)"])matchMedia(preference).addEventListener?.("change",()=>{if(!mkGlassCanRipple())mkGlassStopRipple();mkGlassSchedule()});
  window.addEventListener("resize",mkGlassSchedule,{passive:true});document.addEventListener("scroll",mkGlassSchedule,{capture:true,passive:true});matchMedia("(prefers-reduced-transparency: reduce)").addEventListener?.("change",mkGlassSchedule);
 }
