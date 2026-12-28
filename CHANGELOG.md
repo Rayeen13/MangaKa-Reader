@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.10 — continuous water ripples
+
+- Replaced frame-by-frame displacement PNG swaps with reusable radial normal textures. Expanding concentric waves use smooth onset/decay and keep the underlying glass lens unchanged.
+- Waves finish independently when the pointer moves to another glass surface. Bounded simultaneous waves, calm idle glass, softer refraction, and no idle animation.
+- Chromium optical and accessibility checks include the stable texture, increasing wave radius and changing rendered pixels.
+
 ## 2.6.0-beta.9 — interactive fluid glass
 
 - Pointer movement drives travelling, fading displacement waves in Fluid Ripple mode. Only the active lens animates, with a bounded frame rate and no idle animation.

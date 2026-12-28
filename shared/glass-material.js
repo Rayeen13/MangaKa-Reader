@@ -16,52 +16,57 @@ function mkGlassVector(x,y,w,h,r,bezel,profile="lens",frequency=24){
  const distance=(a,b)=>mkGlassDistance(a,b,w,h,r);
  const nx=(distance(x+e,y)-distance(x-e,y))/(2*e),ny=(distance(x,y+e)-distance(x,y-e))/(2*e);
  const rim=mkGlassSmooth(1+d/bezel);
- // Fluid variation is part of the same continuous field, not a second
- // rectangular turbulence filter. It fades out near the outer contour.
- const f=frequency/1000,flow=profile==="fluid"? .46*mkGlassSmooth(-d/Math.max(3,bezel*.5)):0;
- const u= flow?Math.sin((x*.83+y*.56)*f*3)+.4*Math.cos((y-x*.32)*f*4):0;
- const v= flow?Math.cos((y*.91-x*.42)*f*3)+.4*Math.sin((x+y*.27)*f*4):0;
- return [Math.max(-1,Math.min(1,nx*rim+u*flow)),Math.max(-1,Math.min(1,ny*rim+v*flow))];
+ // In Fluid Ripple mode the resting lens is still water, not a frozen
+ // turbulence pattern. The moving wave is a separate optical layer.
+ return [Math.max(-1,Math.min(1,nx*rim)),Math.max(-1,Math.min(1,ny*rim))];
 }
 function mkGlassBezel(w,h,depth){return Math.max(.5,Math.min(depth,Math.min(w,h)*.49))}
-const mkRippleLifetime=680;
-function mkGlassRippleVector(x,y,w,h,r,bezel,frequency,pulses,now){
- // A travelling, damped radial wave, not an animated highlight. The
- // displacement is added to the existing optical map and vanishes at the rim.
- const wavelength=Math.max(14,Math.min(68,36*24/frequency)),speed=Math.min(300,135+Math.min(w,h)*1.2);
- let dx=0,dy=0;
- for(const pulse of pulses){
-  const age=now-pulse.at;if(age<0||age>=mkRippleLifetime)continue;
-  const px=x-pulse.x,py=y-pulse.y,d=Math.hypot(px,py);
-  const phase=(d-speed*age/1000)/wavelength;
-  if(Math.abs(phase)>2)continue;
-  const decay=Math.pow(1-age/mkRippleLifetime,1.4),ring=Math.exp(-phase*phase*2)*Math.sin(phase*Math.PI*2);
-  const amplitude=.82*decay*ring/Math.max(1,d);
-  dx+=px*amplitude;dy+=py*amplitude;
- }
- const edge=mkGlassSmooth(-mkGlassDistance(x,y,w,h,r)/Math.max(2,Math.min(10,bezel*.5)));
- return [Math.max(-.85,Math.min(.85,dx*edge)),Math.max(-.85,Math.min(.85,dy*edge))];
+const mkRippleLifetime=1350;
+// A reusable radial normal texture. Its concentric crests and troughs are
+// smooth, with a neutral centre and perimeter. No time-dependent noise.
+function mkRippleNormal(x,y,frequency){
+ const d=Math.hypot(x,y);
+ if(d>=1||d===0)return [0,0];
+ const cycles=2+frequency/24;
+ const envelope=mkGlassSmooth(d/.23)*mkGlassSmooth((1-d)/.19)*Math.exp(-Math.pow((d-.69)/.43,2));
+ const v=Math.sin((d-.76)*Math.PI*2*cycles)*envelope;
+ return [x/d*v,y/d*v];
 }
-function mkGlassMap(w,h,r,depth,profile,frequency,pulses=null,now=0,surface=null){
- // Reuse a single low-resolution canvas and the static vector field for the
- // entire cursor interaction. The full-quality idle map stays cached separately.
- const buffer=surface||{};
- if(!buffer.canvas){
-  const c=buffer.canvas=document.createElement("canvas");c.width=Math.max(2,Math.min(pulses?128:320,Math.ceil(w)));c.height=Math.max(2,Math.min(pulses?88:224,Math.ceil(h)));
-  buffer.ctx=c.getContext("2d");buffer.img=buffer.ctx.createImageData(c.width,c.height);
-  buffer.base=new Float32Array(c.width*c.height*2);
-  const bezel=mkGlassBezel(w,h,depth);
-  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
-   const [dx,dy]=mkGlassVector((x+.5)*w/c.width,(y+.5)*h/c.height,w,h,r,bezel,profile,frequency),i=(y*c.width+x)*2;
-   buffer.base[i]=dx;buffer.base[i+1]=dy;
-  }
- }
- const {canvas:c,ctx,img,base}=buffer,bezel=mkGlassBezel(w,h,depth);
+function mkRipplePose(pulse,now,w,h){
+ const t=Math.max(0,Math.min(1,(now-pulse.at)/mkRippleLifetime));
+ // Reach the far edge of a control; large panels continue the same wave
+ // beyond the cursor. Rise and decay both have zero end-point slope.
+ const reach=Math.min(640,Math.max(80,Math.hypot(Math.max(pulse.x,w-pulse.x),Math.max(pulse.y,h-pulse.y))*1.25));
+ return {radius:12+reach*t,amplitude:.36*mkGlassSmooth(t/.12)*mkGlassSmooth((1-t)/.70)};
+}
+const mkRippleTextures=new Map();
+function mkRippleImage(frequency){
+ if(mkRippleTextures.has(frequency))return mkRippleTextures.get(frequency);
+ const c=document.createElement("canvas");c.width=c.height=192;
+ const ctx=c.getContext("2d"),img=ctx.createImageData(c.width,c.height);
  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
-  const px=(x+.5)*w/c.width,py=(y+.5)*h/c.height,i=(y*c.width+x)*4;
-  let dx=base[i/2],dy=base[i/2+1];
-  if(pulses){const [rx,ry]=mkGlassRippleVector(px,py,w,h,r,bezel,frequency,pulses,now);dx=Math.max(-1,Math.min(1,dx+rx));dy=Math.max(-1,Math.min(1,dy+ry))}
+  const [dx,dy]=mkRippleNormal((x+.5)*2/c.width-1,(y+.5)*2/c.height-1,frequency),i=(y*c.width+x)*4;
+  img.data[i]=Math.round(128+115*dx);img.data[i+1]=Math.round(128+115*dy);img.data[i+2]=128;img.data[i+3]=255;
+ }
+ ctx.putImageData(img,0,0);const href=c.toDataURL("image/png");
+ if(mkRippleTextures.size>=12)mkRippleTextures.delete(mkRippleTextures.keys().next().value);
+ mkRippleTextures.set(frequency,href);return href;
+}
+function mkGlassMap(w,h,r,depth,profile,frequency){
+ const c=document.createElement("canvas");c.width=Math.max(2,Math.min(320,Math.ceil(w)));c.height=Math.max(2,Math.min(224,Math.ceil(h)));
+ const ctx=c.getContext("2d"),img=ctx.createImageData(c.width,c.height),bezel=mkGlassBezel(w,h,depth);
+ for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+  const [dx,dy]=mkGlassVector((x+.5)*w/c.width,(y+.5)*h/c.height,w,h,r,bezel,profile,frequency),i=(y*c.width+x)*4;
   img.data[i]=Math.round(128+dx*115);img.data[i+1]=Math.round(128+dy*115);img.data[i+2]=128;img.data[i+3]=255;
+ }
+ ctx.putImageData(img,0,0);return c.toDataURL("image/png");
+}
+function mkRippleMask(w,h,r,depth){
+ const c=document.createElement("canvas");c.width=Math.max(2,Math.min(160,Math.ceil(w)));c.height=Math.max(2,Math.min(112,Math.ceil(h)));
+ const ctx=c.getContext("2d"),img=ctx.createImageData(c.width,c.height),fade=Math.max(3,Math.min(15,mkGlassBezel(w,h,depth)*.7));
+ for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+  const i=(y*c.width+x)*4,d=mkGlassDistance((x+.5)*w/c.width,(y+.5)*h/c.height,w,h,r);
+  img.data[i]=img.data[i+1]=img.data[i+2]=255;img.data[i+3]=Math.round(255*mkGlassSmooth(-d/fade));
  }
  ctx.putImageData(img,0,0);return c.toDataURL("image/png");
 }
@@ -71,7 +76,7 @@ const mkGlassPresets=Object.freeze({
  clear:{label:"Clear glass",glassProfile:"lens",glassFrequency:24,glassStrength:48,glassDepth:1,glassBlur:0,glassTint:8,glassRadius:100},
  deep:{label:"Deep lens",glassProfile:"lens",glassFrequency:24,glassStrength:48,glassDepth:32,glassBlur:0,glassTint:12,glassRadius:100},
  frost:{label:"Soft frost",glassProfile:"lens",glassFrequency:24,glassStrength:38,glassDepth:12,glassBlur:14,glassTint:40,glassRadius:100},
- fluid:{label:"Fluid ripple",glassProfile:"fluid",glassFrequency:24,glassStrength:38,glassDepth:16,glassBlur:6,glassTint:18,glassRadius:75}
+ fluid:{label:"Fluid ripple",glassProfile:"fluid",glassFrequency:24,glassStrength:38,glassDepth:16,glassBlur:2,glassTint:12,glassRadius:75}
 });
 const {label:mkGlassDefaultLabel,...mkGlassDefaultValues}=mkGlassPresets.droplet;
 const mkGlassDefaults=Object.freeze(mkGlassDefaultValues);
@@ -86,40 +91,73 @@ const mkGlassMaps=new Map();
 function mkGlassCachedMap(key,w,h,r,depth,profile,frequency){if(!mkGlassMaps.has(key)){if(mkGlassMaps.size>=40)mkGlassMaps.delete(mkGlassMaps.keys().next().value);mkGlassMaps.set(key,mkGlassMap(w,h,r,depth,profile,frequency))}return mkGlassMaps.get(key)}
 const mkGlassNodes=new Map();let mkGlassSvg=null,mkGlassId=0,mkGlassRAF=0,mkGlassResize=null;
 const mkGlassTargets=".workspace-header,.workspace-rail,.reader-chrome,.reader-bottom,.dialog[open],.card:not(.mk-title),.activity-card,.source-card,.online-status,.mk-hosted-notice,.embedded-toolbar,.workspace-switch button.active,.mk-glass-preview,.mk-glass-lens-sample,.btn,.icon-btn,.field";
-// One active optical surface at a time. No idle animation, no DOM reflow,
-// and no animated map cache pollution: only its existing SVG image changes.
-let mkRippleActive=null,mkRippleRAF=0;
+// The static displacement map is NEVER replaced during motion. Each active
+// surface gets two persistent radial textures, transformed and attenuated by
+// SVG primitives. Changing numeric attributes avoids per-frame PNG encoding,
+// decoding, resolution jumps and flicker. Existing waves finish independently.
+const mkRippleSurfaces=new Map();let mkRippleRAF=0;
 function mkGlassCanRipple(root=document.documentElement){
  return root.dataset.glass==="on"&&root.dataset.glassEngine==="lens"&&root.dataset.glassProfile==="fluid"&&
   (root.dataset.motion||"normal")==="normal"&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&
   !matchMedia("(prefers-reduced-transparency: reduce)").matches&&!document.hidden;
 }
+function mkRippleAttach(el,record){
+ const {w,h,radius,depth,frequency}=record.geometry,ns="http://www.w3.org/2000/svg",nodes=[];
+ const region={x:0,y:0,width:w,height:h};
+ const add=(name,attrs)=>{const node=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));record.filter.insertBefore(node,record.maps[0]);nodes.push(node);return node};
+ add("feImage",{...region,href:mkRippleMask(w,h,radius,depth),preserveAspectRatio:"none",result:"waveMask"});
+ add("feFlood",{...region,"flood-color":"#808080",result:"waveNeutral"});
+ const slots=[];let input="lensMap";
+ for(let i=0;i<2;i++){
+  const image=add("feImage",{x:0,y:0,width:24,height:24,href:mkRippleImage(frequency),preserveAspectRatio:"none",result:"waveTexture"+i});
+  add("feComposite",{...region,in:"waveTexture"+i,in2:"waveMask",operator:"in",result:"waveClipped"+i});
+  add("feComposite",{...region,in:"waveClipped"+i,in2:"waveNeutral",operator:"over",result:"waveFull"+i});
+  const mix=add("feComposite",{...region,in:input,in2:"waveFull"+i,operator:"arithmetic",k1:0,k2:1,k3:0,k4:0,result:"waveMixed"+i});
+  slots.push({image,mix,pulse:null});input="waveMixed"+i;
+ }
+ record.maps.forEach(m=>m.setAttribute("in2",input));
+ const state={el,record,nodes,slots,last:null};mkRippleSurfaces.set(el,state);return state;
+}
+function mkRippleDetach(el){
+ const state=mkRippleSurfaces.get(el);if(!state)return;
+ state.record.maps.forEach(m=>m.setAttribute("in2","lensMap"));state.nodes.forEach(n=>n.remove());
+ el.removeAttribute("data-mk-rippling");mkRippleSurfaces.delete(el);
+}
 function mkGlassStopRipple(){
  if(mkRippleRAF)cancelAnimationFrame(mkRippleRAF);mkRippleRAF=0;
- if(mkRippleActive){const {el,record}=mkRippleActive;record.image.setAttribute("href",record.staticHref);el.removeAttribute("data-mk-rippling");mkRippleActive=null}
+ for(const el of mkRippleSurfaces.keys())mkRippleDetach(el);
 }
 function mkGlassRippleFrame(now){
- mkRippleRAF=0;const state=mkRippleActive;
- if(!state||!mkGlassCanRipple()||mkGlassNodes.get(state.el)!==state.record){mkGlassStopRipple();return}
- state.pulses=state.pulses.filter(p=>now-p.at<mkRippleLifetime);
- if(!state.pulses.length){mkGlassStopRipple();return}
- if(now-state.lastFrame>=32){
-  const {w,h,radius,depth,profile,frequency}=state.record.geometry;
-  state.record.image.setAttribute("href",mkGlassMap(w,h,radius,depth,profile,frequency,state.pulses,now,state.surface));
-  state.el.dataset.mkRippling="true";state.lastFrame=now;
+ mkRippleRAF=0;if(!mkGlassCanRipple()){mkGlassStopRipple();return}
+ for(const [el,state] of mkRippleSurfaces){
+  if(mkGlassNodes.get(el)!==state.record){mkRippleDetach(el);continue}
+  const {w,h}=state.record.geometry;let living=false;
+  for(const slot of state.slots){
+   const pulse=slot.pulse;if(!pulse)continue;
+   const {radius,amplitude}=mkRipplePose(pulse,now,w,h);
+   if(now-pulse.at>=mkRippleLifetime){slot.pulse=null;slot.mix.setAttribute("k3","0");slot.mix.setAttribute("k4","0");continue}
+   living=true;
+   slot.image.setAttribute("x",String(pulse.x-radius));slot.image.setAttribute("y",String(pulse.y-radius));
+   slot.image.setAttribute("width",String(2*radius));slot.image.setAttribute("height",String(2*radius));
+   slot.mix.setAttribute("k3",String(amplitude));slot.mix.setAttribute("k4",String(-amplitude*128/255));
+  }
+  if(living)el.dataset.mkRippling="true";else mkRippleDetach(el);
  }
- mkRippleRAF=requestAnimationFrame(mkGlassRippleFrame);
+ if(mkRippleSurfaces.size)mkRippleRAF=requestAnimationFrame(mkGlassRippleFrame);
 }
 function mkGlassPointerMove(event){
  if(event.pointerType==="touch"||!mkGlassCanRipple())return;
  const el=event.target?.closest?.("[data-mk-lens]"),record=mkGlassNodes.get(el);
  if(!record?.geometry||record.geometry.profile!=="fluid")return;
  const box=el.getBoundingClientRect();if(!box.width||!box.height)return;
- if(mkRippleActive?.el!==el){mkGlassStopRipple();mkRippleActive={el,record,pulses:[],surface:{},lastFrame:-Infinity}}
- const state=mkRippleActive,now=performance.now(),x=(event.clientX-box.left)*record.geometry.w/box.width,y=(event.clientY-box.top)*record.geometry.h/box.height,last=state.pulses.at(-1);
- if(last&&(now-last.at<42||Math.hypot(x-last.x,y-last.y)<2))return;
- state.pulses.push({x,y,at:now});if(state.pulses.length>4)state.pulses.shift();
- if(!mkRippleRAF)mkRippleRAF=requestAnimationFrame(mkGlassRippleFrame);
+ let state=mkRippleSurfaces.get(el);
+ // Do not abandon a ripple just because the pointer enters another control.
+ // Bound the concurrent optical work without abruptly cutting existing waves.
+ if(!state){if(mkRippleSurfaces.size>=3)return;state=mkRippleAttach(el,record)}
+ const now=performance.now(),x=(event.clientX-box.left)*record.geometry.w/box.width,y=(event.clientY-box.top)*record.geometry.h/box.height,last=state.last;
+ if(last&&(now-last.at<220||Math.hypot(x-last.x,y-last.y)<Math.min(36,Math.min(record.geometry.w,record.geometry.h)*.4)))return;
+ const slot=state.slots.find(s=>!s.pulse);if(!slot)return;
+ slot.pulse=state.last={x,y,at:now};if(!mkRippleRAF)mkRippleRAF=requestAnimationFrame(mkGlassRippleFrame);
 }
 function mkGlassSupportsLens(){
  // WebKit/Gecko can parse filter URLs without rendering the backdrop lens.
@@ -134,7 +172,7 @@ function mkGlassRefresh(){
  const root=document.documentElement,enabled=root.dataset.glass==="on"&&root.dataset.glassEngine==="lens"&&!matchMedia("(prefers-reduced-transparency: reduce)").matches;
  const items=enabled?[...document.querySelectorAll(mkGlassTargets)].filter(el=>{const b=el.getBoundingClientRect();return b.width>8&&b.height>8&&b.bottom>=-100&&b.top<=innerHeight+100&&b.right>0&&b.left<innerWidth}).sort((a,b)=>mkGlassPriority(b)-mkGlassPriority(a)).slice(0,72):[];
  const keep=new Set(items);
- for(const [el,record] of mkGlassNodes)if(!keep.has(el)){if(mkRippleActive?.el===el)mkGlassStopRipple();record.filter.remove();el.style.removeProperty("--mk-glass-lens");el.style.removeProperty("backdrop-filter");el.removeAttribute("data-mk-lens");mkGlassResize?.unobserve(el);mkGlassNodes.delete(el)}
+ for(const [el,record] of mkGlassNodes)if(!keep.has(el)){mkRippleDetach(el);record.filter.remove();el.style.removeProperty("--mk-glass-lens");el.style.removeProperty("backdrop-filter");el.removeAttribute("data-mk-lens");mkGlassResize?.unobserve(el);mkGlassNodes.delete(el)}
  if(!items.length)return;
  const ns="http://www.w3.org/2000/svg",svgEl=name=>document.createElementNS(ns,name);
  if(!mkGlassSvg){mkGlassSvg=svgEl("svg");mkGlassSvg.setAttribute("width","0");mkGlassSvg.setAttribute("height","0");mkGlassSvg.setAttribute("aria-hidden","true");mkGlassSvg.style.cssText="position:fixed;pointer-events:none;overflow:hidden";document.body.append(mkGlassSvg)}
@@ -169,7 +207,7 @@ function mkGlassRefresh(){
   const power=Math.min(strength*2.5,Math.min(w,h)*1.35);
   record.maps.forEach((map,i)=>map.setAttribute("scale",String(-power*(1-i*.022))));
   if(record.key!==key){
-   if(mkRippleActive?.el===el)mkGlassStopRipple();
+   mkRippleDetach(el);
    record.geometry={w,h,radius,depth,profile,frequency};record.staticHref=mkGlassCachedMap(key,w,h,radius,depth,profile,frequency);
    record.image.setAttribute("width",String(w));record.image.setAttribute("height",String(h));record.image.setAttribute("href",record.staticHref);record.key=key
   }
@@ -178,7 +216,7 @@ function mkGlassRefresh(){
 }
 function mkApplyGlass(){
  const root=document.documentElement;root.dataset.glass=mkGlassMode(settings.theme,settings.glassEnabled)?"on":"off";root.dataset.glassEngine=mkGlassSupportsLens()?"lens":"frost";root.dataset.glassProfile=mkGlassProfile(settings.glassProfile);root.dataset.glassTone=getComputedStyle(root).colorScheme.includes("light")?"light":"dark";
- if(mkRippleActive&&!mkGlassCanRipple())mkGlassStopRipple();
+ if(mkRippleSurfaces.size&&!mkGlassCanRipple())mkGlassStopRipple();
  root.style.setProperty("--mk-glass-radius",mkGlassRadius(mkGlassNumber(settings.glassRadius,mkGlassDefaults.glassRadius,0,100))+"px");root.style.setProperty("--mk-glass-tint",String(mkGlassNumber(settings.glassTint,mkGlassDefaults.glassTint,0,80)/100));root.style.setProperty("--mk-glass-blur",mkGlassNumber(settings.glassBlur,mkGlassDefaults.glassBlur,0,14)+"px");mkGlassSchedule();
 }
 function mkGlassPicker(){
@@ -191,7 +229,7 @@ function mkBindGlass(){
  const sync=()=>{
   const optical=mkGlassSupportsLens();
   field.checked=mkGlassMode(settings.theme,settings.glassEnabled);field.disabled=mkGlassMode(settings.theme,false);
-  $("#mk-glass-status").textContent=optical?(mkGlassProfile(settings.glassProfile)==="fluid"?"Move your cursor over the glass to create ripples (normal motion).":"Rounded refraction available."):"Frosted-glass fallback on this engine.";
+  $("#mk-glass-status").textContent=optical?(mkGlassProfile(settings.glassProfile)==="fluid"?"Move your cursor over the glass to send out soft, expanding waves (normal motion).":"Rounded refraction available."):"Frosted-glass fallback on this engine.";
   $("#mk-glass-profile").disabled=!field.checked||!optical;$("#mk-glass-profile").value=mkGlassProfile(settings.glassProfile);
   syncPreset();
   for(const [key,,min,max,suffix] of mkGlassFields){const input=$("#mk-glass-"+key),prop=mkGlassProperty(key),value=mkGlassNumber(settings[prop],mkGlassDefaults[prop],min,max);input.value=value;input.style.setProperty("--mk-range-progress",100*(value-min)/(max-min)+"%");$("#mk-glass-"+key+"-value").textContent=value+suffix;input.disabled=!field.checked||(["strength","depth","frequency"].includes(key)&&!optical)||(key==="frequency"&&mkGlassProfile(settings.glassProfile)==="lens")}

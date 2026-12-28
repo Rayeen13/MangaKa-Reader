@@ -111,13 +111,13 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.evaluate(()=>{
    const fixture=document.createElement("div");fixture.id="mk-optics-fixture";
    fixture.style.cssText="position:fixed;left:40px;top:80px;width:240px;height:140px;z-index:9999;background:repeating-linear-gradient(90deg,#112233 0px 7px,#ffe9c5 7px 14px);";
-   const lens=document.createElement("button");lens.textContent="Test control";lens.className="btn mk-optics-lens";lens.style.cssText="position:absolute;inset:10px;width:220px;height:120px;border-radius:22px;background:transparent!important;border:0;box-shadow:none!important;--mk-glass-blur:0px";fixture.append(lens);document.body.append(fixture);window.dispatchEvent(new Event("resize"));
+   const lens=document.createElement("button");lens.textContent="Test control";lens.className="btn mk-optics-lens";lens.style.cssText="position:absolute;inset:10px;width:220px;height:120px;border-radius:22px;background:transparent!important;border:0;box-shadow:none!important;--mk-glass-blur:0px";fixture.append(lens);const adjacent=lens.cloneNode(true);adjacent.className="btn mk-adjacent-lens";adjacent.style.left="260px";adjacent.style.right="auto";fixture.append(adjacent);document.body.append(fixture);window.dispatchEvent(new Event("resize"));
   });
   const lens=page.locator("#mk-optics-fixture .mk-optics-lens");
   await page.waitForFunction(()=>document.querySelector("#mk-optics-fixture .mk-optics-lens")?.dataset.mkLens==="true");
   const refracted=await lens.screenshot({animations:"disabled"});
-  // Fluid preset must change the actual SVG displacement image while the
-  // pointer moves, settle back to its static map, and honor motion preferences.
+  // Fluid preset keeps its static lens image intact while stable radial
+  // textures expand and fade. Check real compositing, not just DOM state.
   const mapHref=()=>lens.evaluate(el=>{const id=el.style.getPropertyValue("--mk-glass-lens").match(/#([^"]+)/)[1];return document.getElementById(id).querySelector("feImage").getAttribute("href")});
   const setMotion=async mode=>{
    await settings();
@@ -129,19 +129,34 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
    await page.waitForFunction(()=>document.querySelector(".mk-optics-lens")?.dataset.mkLens==="true");
   };
   const base=await mapHref(),bounds=await lens.boundingBox();
-  const move=()=>page.mouse.move(bounds.x+bounds.width*.5,bounds.y+bounds.height*.45,{steps:6});
+  const move=()=>page.mouse.move(bounds.x+bounds.width*.5,bounds.y+bounds.height*.45);
   await page.mouse.move(15,15);await move();
   assert.equal(await lens.getAttribute("data-mk-rippling"),null,"Reduced motion remains still");
   await setMotion("normal");
   await page.mouse.move(15,15);await move();
   await page.waitForFunction(()=>document.querySelector(".mk-optics-lens")?.dataset.mkRippling==="true");
-  assert.notEqual(await mapHref(),base,"Pointer motion changes the SVG map");
+  const waveState=()=>lens.evaluate(el=>{
+   const filter=document.getElementById(el.style.getPropertyValue("--mk-glass-lens").match(/#([^"]+)/)[1]),image=filter.querySelector('[result="waveTexture0"]'),mix=filter.querySelector('[result="waveMixed0"]');
+   return image?{href:image.getAttribute("href"),width:+image.getAttribute("width"),amplitude:+mix.getAttribute("k3")}:null;
+  });
+  await page.waitForFunction(()=>{const el=document.querySelector(".mk-optics-lens"),filter=document.getElementById(el.style.getPropertyValue("--mk-glass-lens").match(/#([^"]+)/)[1]);return +filter.querySelector('[result="waveMixed0"]')?.getAttribute("k3")>.22});
+  const first=await waveState();
   const ripple=await lens.screenshot({animations:"disabled",path:path.join(shots,"glass-live-ripple.png")});
-  assert.notDeepEqual(ripple,refracted,"Ripple changes captured optical pixels");
+  await page.waitForFunction(width=>{const el=document.querySelector(".mk-optics-lens"),filter=document.getElementById(el.style.getPropertyValue("--mk-glass-lens").match(/#([^"]+)/)[1]);return +filter.querySelector('[result="waveTexture0"]')?.getAttribute("width")>width+24},first.width);
+  const next=await waveState();
+  assert.equal(next.href,first.href,"Wave texture is never re-encoded or swapped");
+  assert.equal(await mapHref(),base,"Static lens map remains identical during motion");
+  const later=await lens.screenshot({animations:"disabled",path:path.join(shots,"glass-live-ripple-later.png")});
+  assert.notDeepEqual(later,ripple,"Expanding waves change optical pixels over time");
   await page.waitForFunction(()=>!document.querySelector(".mk-optics-lens")?.hasAttribute("data-mk-rippling"));
-  assert.equal(await mapHref(),base,"Settled lens restores cached map");
+  const settled=await lens.screenshot({animations:"disabled"});
+  assert.notDeepEqual(ripple,settled,"Wave optically distorts the backdrop, independent of hover");
+  assert.equal(await mapHref(),base,"Settled lens keeps cached map");
   await page.mouse.move(15,15);await move();
   await page.waitForFunction(()=>document.querySelector(".mk-optics-lens")?.dataset.mkRippling==="true");
+  await page.locator(".mk-adjacent-lens").hover();
+  await page.waitForFunction(()=>document.querySelector(".mk-adjacent-lens")?.dataset.mkRippling==="true");
+  assert.equal(await lens.getAttribute("data-mk-rippling"),"true","Previous surface keeps its travelling wave");
   await setMotion("off");
   assert.equal(await lens.getAttribute("data-mk-rippling"),null);
   assert.equal(await mapHref(),base);

@@ -31,12 +31,24 @@ vm.runInNewContext(js+`
  assert.ok(vector(90,1)[1]<-.8);assert.ok(vector(90,99)[1]>.8);
  assert.ok(Math.abs(vector(10,50)[0])<Math.abs(vector(1,50)[0]));
  assert.ok(vector(5,5).every(v=>v<0));
- const pulses=[{x:90,y:50,at:0}];
- const wave=(x,y,now)=>mkGlassRippleVector(x,y,180,100,14,16,24,pulses,now);
- assert.ok(Math.abs(wave(120,50,30)[0])>.005);
- assert.notDeepEqual(wave(120,50,30),wave(120,50,100),'Wave travels with time');
- assert.equal(wave(120,50,mkRippleLifetime).join(","),"0,0");
- assert.equal(wave(0,50,30).join(","),"0,0","Wave fades at outer lens edge");
- assert.ok(wave(90,50,30).every(Number.isFinite));
+ const pulse={x:90,y:50,at:0};
+ const start=mkRipplePose(pulse,0,180,100),early=mkRipplePose(pulse,200,180,100),late=mkRipplePose(pulse,900,180,100),end=mkRipplePose(pulse,mkRippleLifetime,180,100);
+ assert.equal(start.amplitude,0);assert.equal(end.amplitude,0);
+ assert.ok(early.amplitude>.25&&late.amplitude<early.amplitude);
+ assert.ok(start.radius<early.radius&&early.radius<late.radius&&late.radius<end.radius);
+ for(let t=0;t<mkRippleLifetime;t+=16){
+  const a=mkRipplePose(pulse,t,180,100),b=mkRipplePose(pulse,t+16,180,100);
+  assert.ok(Math.abs(a.amplitude-b.amplitude)<.06);assert.ok(b.radius>=a.radius);
+ }
+ for(const frequency of [6,24,60]){
+  assert.equal(mkRippleNormal(0,0,frequency).join(","),"0,0");
+  assert.equal(mkRippleNormal(1,0,frequency).join(","),"0,0");
+  for(let x=.01;x<1;x+=.01){
+   const a=mkRippleNormal(x,0,frequency),b=mkRippleNormal(-x,0,frequency);
+   assert.ok(Math.abs(a[0]+b[0])<1e-8);
+   assert.ok(Math.abs(a[0]-mkRippleNormal(x+.001,0,frequency)[0])<.06);
+  }
+ }
+ assert.equal(mkGlassVector(90,50,180,100,14,16,"fluid",24).join(","),"0,0","Fluid is calm at rest");
 `,{assert});
-console.log("PASS: theme-independent opt-in, built-in glass, bounded settings, six presets, bounded settings and continuous rounded lens vectors and travelling damped ripple");
+console.log("PASS: theme-independent opt-in, built-in glass, bounded settings, six presets, bounded settings and continuous rounded lens vectors and continuous expanding and damped radial waves");
