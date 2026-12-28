@@ -152,6 +152,41 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.waitForFunction(()=>!document.querySelector("#mk-ripple-background")?.hasAttribute("data-mk-rippling"));
   assert.equal(await bg.evaluate(el=>getComputedStyle(el).filter),"none","Background stops compositing after waves fade");
   await bg.evaluate(el=>el.style.removeProperty("background-image"));
+  // Check the unmodified illustrated artwork as well as the optical fixture.
+  // A color token inside background-image used to silently erase every
+  // non-Liquid-Glass palette's motif while the ripple layer was present.
+  const paletteChecks=await bg.evaluate(el=>{
+   const root=document.documentElement,old={theme:root.dataset.theme,motif:root.dataset.motif,art:root.dataset.themeArt},checks=[];
+   const families={dark:"graphite",light:"graphite",onyx:"onyx","onyx-light":"onyx",midnight:"midnight","midnight-light":"midnight",jade:"jade","jade-light":"jade",burgundy:"burgundy","burgundy-light":"burgundy",lavender:"lavender","lavender-light":"lavender",mocha:"mocha","mocha-light":"mocha",ocean:"ocean","ocean-light":"ocean",sepia:"paper","sepia-dark":"paper",sakura:"sakura","sakura-dark":"sakura",nord:"frost","nord-dark":"frost","liquid-glass":"liquid-glass","liquid-glass-light":"liquid-glass"};
+   try{for(const [theme,motif] of Object.entries(families)){
+    root.dataset.theme=theme;root.dataset.motif=motif;
+    for(const art of ["plain","header","illustrated"]){
+     root.dataset.themeArt=art;const image=getComputedStyle(el).backgroundImage;
+     checks.push({theme,art,valid:image!=="none"&&(art==="illustrated"?image.includes("/"+motif+".svg"):!image.includes(".svg"))});
+    }
+   }}finally{Object.assign(root.dataset,old)}
+   return checks;
+  });
+  assert.equal(paletteChecks.length,72);
+  assert.deepEqual(paletteChecks.filter(x=>!x.valid),[],"Every theme must retain the selected artwork mode");
+  // Match Riyan's reported Sakura Dark / Illustrated / Fluid Ripple state.
+  await settings();await page.locator('[data-theme-choice="sakura-dark"]').click();
+  await page.locator("#mk-glass-enabled").check();
+  await page.locator('#mk-web-art input[value="illustrated"]').check();
+  await page.locator('[data-action="close-dialog"]').first().click();
+  await page.waitForFunction(()=>document.querySelector("#mk-ripple-background")?.dataset.mkLens==="true");
+  assert.match(await bg.evaluate(el=>getComputedStyle(el).backgroundImage),/sakura\.svg/);
+  await page.mouse.move(10,10);
+  await page.waitForFunction(()=>!document.querySelector("#mk-ripple-background")?.hasAttribute("data-mk-rippling"));
+  await page.screenshot({path:path.join(shots,"library-sakura-dark-ripple.png"),animations:"disabled"});
+  const blossomClip={x:1000,y:100,width:380,height:260};
+  const blossom=await page.screenshot({clip:blossomClip});
+  await bg.evaluate(el=>el.style.setProperty("--mk-motif","linear-gradient(transparent,transparent)"));
+  const noBlossom=await page.screenshot({clip:blossomClip});
+  assert.notDeepEqual(blossom,noBlossom,"Actual Sakura artwork must be painted on the ripple plane");
+  await bg.evaluate(el=>el.style.removeProperty("--mk-motif"));
+  await settings();await page.locator('[data-theme-choice="liquid-glass"]').click();
+  await page.locator('[data-action="close-dialog"]').first().click();
   // App default, category and explicit component precedence.
   await settings();await page.locator("#mk-ripple-enabled").uncheck();
   await page.locator(".mk-ripple-overrides summary").click();

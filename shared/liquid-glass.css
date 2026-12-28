@@ -16,7 +16,10 @@
 
 /* Glass is a material, not a palette; every theme can opt in. */
 :root[data-glass=on]{
- --glass-ambient:var(--glass-palette-ambient,radial-gradient(ellipse at 14% 8%,rgb(var(--accent)/.16),transparent 52%),radial-gradient(ellipse at 91% 84%,rgb(var(--raised)/.86),transparent 60%),rgb(var(--canvas)));
+ /* This token is consumed by both background shorthand and background-image.
+    Every layer must be an image, including the final solid palette layer.
+    A bare rgb() here invalidates the entire illustrated ripple background. */
+ --glass-ambient:var(--glass-palette-ambient,radial-gradient(ellipse at 14% 8%,rgb(var(--accent)/.16),transparent 52%),radial-gradient(ellipse at 91% 84%,rgb(var(--raised)/.86),transparent 60%),linear-gradient(rgb(var(--canvas)),rgb(var(--canvas))));
  --glass-rim:inset 0 1.5px 1px rgb(255 255 255/.76),inset 1px 0 1px rgb(255 255 255/.37),inset -1px -1px 1px rgb(255 255 255/.22),inset 0 -2px 4px rgb(0 0 0/.09);
  --glass-lighting:linear-gradient(152deg,rgb(255 255 255/.23),rgb(255 255 255/.045) 28%,transparent 46%,transparent 76%,rgb(255 255 255/.09));
  --glass-control-lighting:radial-gradient(ellipse at 12% 0%,rgb(255 255 255/.29),transparent 65%),linear-gradient(155deg,rgb(255 255 255/.11),transparent 40%,rgb(0 0 0/.08) 82%,rgb(255 255 255/.13));

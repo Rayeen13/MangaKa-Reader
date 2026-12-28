@@ -2,6 +2,11 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.12 — preserve theme artwork under ripples
+
+- Fix the shared ambient image token: a palette color in a background-image list invalidated the entire ripple artwork layer for non-Liquid-Glass themes.
+- Keep the selected theme art visible while idle and while ripple refraction is active. Verify all 24 palettes in three artwork modes and capture real Sakura Dark rendered pixels.
+
 ## 2.6.0-beta.11 — app-wide ripple material
 
 - Add a dedicated workspace artwork plane that refracts its own pixels without filtering the application subtree or comic pages.
