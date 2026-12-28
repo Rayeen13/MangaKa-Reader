@@ -94,7 +94,7 @@
     Object.assign(box.style,{display:'flex',flexWrap:'wrap',gap:'4px',fontFamily:'system-ui',fontSize:'12px',boxSizing:'border-box',width:'100%'});
     for(const [name,action] of [['Add to library','save'],['Download ▾','download']]){
       const button=document.createElement('button');button.type='button';button.textContent=overlay?(action==='save'?'Save':'Download'):name;button.title=name;button.setAttribute('aria-label',name);
-      Object.assign(button.style,{flex:'1 1 auto',border:'1px solid #5c5649',borderRadius:'5px',padding:'5px 7px',fontSize:'11px',fontWeight:'600',cursor:'pointer',color:action==='download'?'#191713':'#f0eee9',background:action==='download'?'#e1c38a':'#292931',whiteSpace:'nowrap'});
+      Object.assign(button.style,{flex:'1 1 auto',border:'1px solid #5c5649',borderRadius:'5px',padding:'5px 7px',fontSize:'11px',fontWeight:'600',cursor:'pointer',userSelect:'none',webkitUserSelect:'none',color:action==='download'?'#191713':'#f0eee9',background:action==='download'?'#e1c38a':'#292931',whiteSpace:'nowrap'});
       if(overlay)Object.assign(button.style,{fontSize:'10px',padding:'4px 3px',minWidth:'0'});
       button.addEventListener('click',event=>{
         if(!event.isTrusted)return;

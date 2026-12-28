@@ -133,6 +133,16 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  assert.equal(await page.locator('#mk-glass-blur').inputValue(),'1');
 
  assert.ok(await page.locator('svg filter feDisplacementMap').count()>0);
+ await page.locator('[data-glass-preset="fluid"]').click();
+ const lensSample=page.locator('.mk-glass-lens-sample');
+ await lensSample.scrollIntoViewIfNeeded();await page.waitForFunction(()=>document.querySelector('.mk-glass-lens-sample')?.dataset.mkLens==="true");
+ const sampleBox=await lensSample.boundingBox();
+ await page.mouse.move(sampleBox.x+10,sampleBox.y+10);await page.mouse.move(sampleBox.x+sampleBox.width/2,sampleBox.y+sampleBox.height/2,{steps:5});
+ await page.waitForFunction(()=>document.querySelector('.mk-glass-lens-sample')?.dataset.mkRippling==="true");
+ await page.locator('#mk-motion-off').check();assert.equal(await lensSample.getAttribute('data-mk-rippling'),null);
+ await page.locator('#mk-motion-off').uncheck();await page.locator('#mk-glass-reset').click();
+ assert.equal(await page.locator('dialog .mk-theme-card').first().evaluate(el=>getComputedStyle(el).userSelect),'none');
+
  await page.locator('[data-theme-choice="'+'sakura'+'"]').click();
  await page.locator('#mk-glass-enabled').check();
  assert.equal(await page.locator('html').getAttribute('data-glass'),'on');

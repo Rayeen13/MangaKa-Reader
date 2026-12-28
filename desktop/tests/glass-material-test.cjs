@@ -31,5 +31,12 @@ vm.runInNewContext(js+`
  assert.ok(vector(90,1)[1]<-.8);assert.ok(vector(90,99)[1]>.8);
  assert.ok(Math.abs(vector(10,50)[0])<Math.abs(vector(1,50)[0]));
  assert.ok(vector(5,5).every(v=>v<0));
+ const pulses=[{x:90,y:50,at:0}];
+ const wave=(x,y,now)=>mkGlassRippleVector(x,y,180,100,14,16,24,pulses,now);
+ assert.ok(Math.abs(wave(120,50,30)[0])>.005);
+ assert.notDeepEqual(wave(120,50,30),wave(120,50,100),'Wave travels with time');
+ assert.equal(wave(120,50,mkRippleLifetime).join(","),"0,0");
+ assert.equal(wave(0,50,30).join(","),"0,0","Wave fades at outer lens edge");
+ assert.ok(wave(90,50,30).every(Number.isFinite));
 `,{assert});
-console.log("PASS: theme-independent opt-in, built-in glass, bounded settings, six presets, bounded settings and continuous rounded lens vectors");
+console.log("PASS: theme-independent opt-in, built-in glass, bounded settings, six presets, bounded settings and continuous rounded lens vectors and travelling damped ripple");

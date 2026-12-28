@@ -46,3 +46,12 @@
 }
 [data-action="bookmark-page"][aria-pressed="true"] svg,
 [data-action="bookmark-series"][aria-pressed="true"] svg{fill:currentColor;stroke:currentColor}
+
+/* Interactive chrome behaves like a native control, not selectable prose.
+   Preserve text editing, copy/paste and ordinary content selection. */
+:is(button,a[href],label,legend,select,option,summary,[role="button"],[role="tab"],[role="switch"],[role="checkbox"],[role="radio"],[role="option"],[role="menuitem"],[role="slider"],.btn,.icon-btn,.workspace-switch,.mk-theme-current,.mk-glass-lens-sample,.mk-glass-preview,.reader-chrome,.reader-bottom,.embedded-toolbar){
+ -webkit-user-select:none;user-select:none;
+}
+:is(input:not([type]),input:is([type="text"],[type="search"],[type="url"],[type="email"],[type="password"],[type="tel"],[type="number"]),textarea,[contenteditable]:not([contenteditable="false"])){
+ -webkit-user-select:text;user-select:text;
+}

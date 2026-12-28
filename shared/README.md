@@ -7,7 +7,7 @@ this layer so the visual system can be extracted later.
 - `liquid-glass.css`: semantic palette tokens, material lighting, optical rim,
   translucency and accessibility fallbacks. Opt in with `data-glass="on"`.
 - `glass-material.js`: local procedural flow displacement and rounded-rectangle lens maps, capability
-  detection, bounded map cache, per-element filter lifecycle and tuning controls.
+  detection, bounded map cache, per-element filter lifecycle, cursor-driven damped ripple maps (normal motion only), and tuning controls.
   The geometry and defaults are independent of manga metadata; the current
   settings adapter uses MangaKa's `settings`, `saveSettings` and `$` functions.
 - `collection-layout.css`: responsive six-column collection geometry, compact

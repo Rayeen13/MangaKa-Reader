@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.9 — interactive fluid glass
+
+- Pointer movement drives travelling, fading displacement waves in Fluid Ripple mode. Only the active lens animates, with a bounded frame rate and no idle animation.
+- Reduced/off animation settings and operating-system motion preferences disable the ripple; non-Chromium engines retain the static frosted fallback.
+- Stop accidental text selection on buttons, labels, tabs, navigation and injected MangaKa controls while preserving editable text fields and selectable content.
+
 ## 2.6.0-beta.8 — compact settings and optical material
 
 - Wide responsive dialogs, three-column settings on desktop and compact mobile layout.

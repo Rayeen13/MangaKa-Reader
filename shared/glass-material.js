@@ -24,11 +24,43 @@ function mkGlassVector(x,y,w,h,r,bezel,profile="lens",frequency=24){
  return [Math.max(-1,Math.min(1,nx*rim+u*flow)),Math.max(-1,Math.min(1,ny*rim+v*flow))];
 }
 function mkGlassBezel(w,h,depth){return Math.max(.5,Math.min(depth,Math.min(w,h)*.49))}
-function mkGlassMap(w,h,r,depth,profile,frequency){
- const c=document.createElement("canvas");c.width=Math.max(2,Math.min(320,Math.ceil(w)));c.height=Math.max(2,Math.min(224,Math.ceil(h)));
- const ctx=c.getContext("2d"),img=ctx.createImageData(c.width,c.height),bezel=mkGlassBezel(w,h,depth);
+const mkRippleLifetime=680;
+function mkGlassRippleVector(x,y,w,h,r,bezel,frequency,pulses,now){
+ // A travelling, damped radial wave, not an animated highlight. The
+ // displacement is added to the existing optical map and vanishes at the rim.
+ const wavelength=Math.max(14,Math.min(68,36*24/frequency)),speed=Math.min(300,135+Math.min(w,h)*1.2);
+ let dx=0,dy=0;
+ for(const pulse of pulses){
+  const age=now-pulse.at;if(age<0||age>=mkRippleLifetime)continue;
+  const px=x-pulse.x,py=y-pulse.y,d=Math.hypot(px,py);
+  const phase=(d-speed*age/1000)/wavelength;
+  if(Math.abs(phase)>2)continue;
+  const decay=Math.pow(1-age/mkRippleLifetime,1.4),ring=Math.exp(-phase*phase*2)*Math.sin(phase*Math.PI*2);
+  const amplitude=.82*decay*ring/Math.max(1,d);
+  dx+=px*amplitude;dy+=py*amplitude;
+ }
+ const edge=mkGlassSmooth(-mkGlassDistance(x,y,w,h,r)/Math.max(2,Math.min(10,bezel*.5)));
+ return [Math.max(-.85,Math.min(.85,dx*edge)),Math.max(-.85,Math.min(.85,dy*edge))];
+}
+function mkGlassMap(w,h,r,depth,profile,frequency,pulses=null,now=0,surface=null){
+ // Reuse a single low-resolution canvas and the static vector field for the
+ // entire cursor interaction. The full-quality idle map stays cached separately.
+ const buffer=surface||{};
+ if(!buffer.canvas){
+  const c=buffer.canvas=document.createElement("canvas");c.width=Math.max(2,Math.min(pulses?128:320,Math.ceil(w)));c.height=Math.max(2,Math.min(pulses?88:224,Math.ceil(h)));
+  buffer.ctx=c.getContext("2d");buffer.img=buffer.ctx.createImageData(c.width,c.height);
+  buffer.base=new Float32Array(c.width*c.height*2);
+  const bezel=mkGlassBezel(w,h,depth);
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+   const [dx,dy]=mkGlassVector((x+.5)*w/c.width,(y+.5)*h/c.height,w,h,r,bezel,profile,frequency),i=(y*c.width+x)*2;
+   buffer.base[i]=dx;buffer.base[i+1]=dy;
+  }
+ }
+ const {canvas:c,ctx,img,base}=buffer,bezel=mkGlassBezel(w,h,depth);
  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
-  const [dx,dy]=mkGlassVector((x+.5)*w/c.width,(y+.5)*h/c.height,w,h,r,bezel,profile,frequency),i=(y*c.width+x)*4;
+  const px=(x+.5)*w/c.width,py=(y+.5)*h/c.height,i=(y*c.width+x)*4;
+  let dx=base[i/2],dy=base[i/2+1];
+  if(pulses){const [rx,ry]=mkGlassRippleVector(px,py,w,h,r,bezel,frequency,pulses,now);dx=Math.max(-1,Math.min(1,dx+rx));dy=Math.max(-1,Math.min(1,dy+ry))}
   img.data[i]=Math.round(128+dx*115);img.data[i+1]=Math.round(128+dy*115);img.data[i+2]=128;img.data[i+3]=255;
  }
  ctx.putImageData(img,0,0);return c.toDataURL("image/png");
@@ -54,6 +86,41 @@ const mkGlassMaps=new Map();
 function mkGlassCachedMap(key,w,h,r,depth,profile,frequency){if(!mkGlassMaps.has(key)){if(mkGlassMaps.size>=40)mkGlassMaps.delete(mkGlassMaps.keys().next().value);mkGlassMaps.set(key,mkGlassMap(w,h,r,depth,profile,frequency))}return mkGlassMaps.get(key)}
 const mkGlassNodes=new Map();let mkGlassSvg=null,mkGlassId=0,mkGlassRAF=0,mkGlassResize=null;
 const mkGlassTargets=".workspace-header,.workspace-rail,.reader-chrome,.reader-bottom,.dialog[open],.card:not(.mk-title),.activity-card,.source-card,.online-status,.mk-hosted-notice,.embedded-toolbar,.workspace-switch button.active,.mk-glass-preview,.mk-glass-lens-sample,.btn,.icon-btn,.field";
+// One active optical surface at a time. No idle animation, no DOM reflow,
+// and no animated map cache pollution: only its existing SVG image changes.
+let mkRippleActive=null,mkRippleRAF=0;
+function mkGlassCanRipple(root=document.documentElement){
+ return root.dataset.glass==="on"&&root.dataset.glassEngine==="lens"&&root.dataset.glassProfile==="fluid"&&
+  (root.dataset.motion||"normal")==="normal"&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&
+  !matchMedia("(prefers-reduced-transparency: reduce)").matches&&!document.hidden;
+}
+function mkGlassStopRipple(){
+ if(mkRippleRAF)cancelAnimationFrame(mkRippleRAF);mkRippleRAF=0;
+ if(mkRippleActive){const {el,record}=mkRippleActive;record.image.setAttribute("href",record.staticHref);el.removeAttribute("data-mk-rippling");mkRippleActive=null}
+}
+function mkGlassRippleFrame(now){
+ mkRippleRAF=0;const state=mkRippleActive;
+ if(!state||!mkGlassCanRipple()||mkGlassNodes.get(state.el)!==state.record){mkGlassStopRipple();return}
+ state.pulses=state.pulses.filter(p=>now-p.at<mkRippleLifetime);
+ if(!state.pulses.length){mkGlassStopRipple();return}
+ if(now-state.lastFrame>=32){
+  const {w,h,radius,depth,profile,frequency}=state.record.geometry;
+  state.record.image.setAttribute("href",mkGlassMap(w,h,radius,depth,profile,frequency,state.pulses,now,state.surface));
+  state.el.dataset.mkRippling="true";state.lastFrame=now;
+ }
+ mkRippleRAF=requestAnimationFrame(mkGlassRippleFrame);
+}
+function mkGlassPointerMove(event){
+ if(event.pointerType==="touch"||!mkGlassCanRipple())return;
+ const el=event.target?.closest?.("[data-mk-lens]"),record=mkGlassNodes.get(el);
+ if(!record?.geometry||record.geometry.profile!=="fluid")return;
+ const box=el.getBoundingClientRect();if(!box.width||!box.height)return;
+ if(mkRippleActive?.el!==el){mkGlassStopRipple();mkRippleActive={el,record,pulses:[],surface:{},lastFrame:-Infinity}}
+ const state=mkRippleActive,now=performance.now(),x=(event.clientX-box.left)*record.geometry.w/box.width,y=(event.clientY-box.top)*record.geometry.h/box.height,last=state.pulses.at(-1);
+ if(last&&(now-last.at<42||Math.hypot(x-last.x,y-last.y)<2))return;
+ state.pulses.push({x,y,at:now});if(state.pulses.length>4)state.pulses.shift();
+ if(!mkRippleRAF)mkRippleRAF=requestAnimationFrame(mkGlassRippleFrame);
+}
 function mkGlassSupportsLens(){
  // WebKit/Gecko can parse filter URLs without rendering the backdrop lens.
  return /(?:Chrome|Chromium|Edg)\//.test(navigator.userAgent)&&!/Android|CriOS|EdgiOS/.test(navigator.userAgent)&&CSS.supports("backdrop-filter",'url("#mk-glass-probe")');
@@ -67,7 +134,7 @@ function mkGlassRefresh(){
  const root=document.documentElement,enabled=root.dataset.glass==="on"&&root.dataset.glassEngine==="lens"&&!matchMedia("(prefers-reduced-transparency: reduce)").matches;
  const items=enabled?[...document.querySelectorAll(mkGlassTargets)].filter(el=>{const b=el.getBoundingClientRect();return b.width>8&&b.height>8&&b.bottom>=-100&&b.top<=innerHeight+100&&b.right>0&&b.left<innerWidth}).sort((a,b)=>mkGlassPriority(b)-mkGlassPriority(a)).slice(0,72):[];
  const keep=new Set(items);
- for(const [el,record] of mkGlassNodes)if(!keep.has(el)){record.filter.remove();el.style.removeProperty("--mk-glass-lens");el.style.removeProperty("backdrop-filter");el.removeAttribute("data-mk-lens");mkGlassResize?.unobserve(el);mkGlassNodes.delete(el)}
+ for(const [el,record] of mkGlassNodes)if(!keep.has(el)){if(mkRippleActive?.el===el)mkGlassStopRipple();record.filter.remove();el.style.removeProperty("--mk-glass-lens");el.style.removeProperty("backdrop-filter");el.removeAttribute("data-mk-lens");mkGlassResize?.unobserve(el);mkGlassNodes.delete(el)}
  if(!items.length)return;
  const ns="http://www.w3.org/2000/svg",svgEl=name=>document.createElementNS(ns,name);
  if(!mkGlassSvg){mkGlassSvg=svgEl("svg");mkGlassSvg.setAttribute("width","0");mkGlassSvg.setAttribute("height","0");mkGlassSvg.setAttribute("aria-hidden","true");mkGlassSvg.style.cssText="position:fixed;pointer-events:none;overflow:hidden";document.body.append(mkGlassSvg)}
@@ -101,12 +168,17 @@ function mkGlassRefresh(){
   // Smaller controls get proportionally less displacement.
   const power=Math.min(strength*2.5,Math.min(w,h)*1.35);
   record.maps.forEach((map,i)=>map.setAttribute("scale",String(-power*(1-i*.022))));
-  if(record.key!==key){record.image.setAttribute("width",String(w));record.image.setAttribute("height",String(h));record.image.setAttribute("href",mkGlassCachedMap(key,w,h,radius,depth,profile,frequency));record.key=key}
+  if(record.key!==key){
+   if(mkRippleActive?.el===el)mkGlassStopRipple();
+   record.geometry={w,h,radius,depth,profile,frequency};record.staticHref=mkGlassCachedMap(key,w,h,radius,depth,profile,frequency);
+   record.image.setAttribute("width",String(w));record.image.setAttribute("height",String(h));record.image.setAttribute("href",record.staticHref);record.key=key
+  }
 
  }
 }
 function mkApplyGlass(){
  const root=document.documentElement;root.dataset.glass=mkGlassMode(settings.theme,settings.glassEnabled)?"on":"off";root.dataset.glassEngine=mkGlassSupportsLens()?"lens":"frost";root.dataset.glassProfile=mkGlassProfile(settings.glassProfile);root.dataset.glassTone=getComputedStyle(root).colorScheme.includes("light")?"light":"dark";
+ if(mkRippleActive&&!mkGlassCanRipple())mkGlassStopRipple();
  root.style.setProperty("--mk-glass-radius",mkGlassRadius(mkGlassNumber(settings.glassRadius,mkGlassDefaults.glassRadius,0,100))+"px");root.style.setProperty("--mk-glass-tint",String(mkGlassNumber(settings.glassTint,mkGlassDefaults.glassTint,0,80)/100));root.style.setProperty("--mk-glass-blur",mkGlassNumber(settings.glassBlur,mkGlassDefaults.glassBlur,0,14)+"px");mkGlassSchedule();
 }
 function mkGlassPicker(){
@@ -119,7 +191,7 @@ function mkBindGlass(){
  const sync=()=>{
   const optical=mkGlassSupportsLens();
   field.checked=mkGlassMode(settings.theme,settings.glassEnabled);field.disabled=mkGlassMode(settings.theme,false);
-  $("#mk-glass-status").textContent=optical?"Rounded refraction available.":"Frosted-glass fallback on this engine.";
+  $("#mk-glass-status").textContent=optical?(mkGlassProfile(settings.glassProfile)==="fluid"?"Move your cursor over the glass to create ripples (normal motion).":"Rounded refraction available."):"Frosted-glass fallback on this engine.";
   $("#mk-glass-profile").disabled=!field.checked||!optical;$("#mk-glass-profile").value=mkGlassProfile(settings.glassProfile);
   syncPreset();
   for(const [key,,min,max,suffix] of mkGlassFields){const input=$("#mk-glass-"+key),prop=mkGlassProperty(key),value=mkGlassNumber(settings[prop],mkGlassDefaults[prop],min,max);input.value=value;input.style.setProperty("--mk-range-progress",100*(value-min)/(max-min)+"%");$("#mk-glass-"+key+"-value").textContent=value+suffix;input.disabled=!field.checked||(["strength","depth","frequency"].includes(key)&&!optical)||(key==="frequency"&&mkGlassProfile(settings.glassProfile)==="lens")}
@@ -133,5 +205,8 @@ function mkBindGlass(){
 }
 if(typeof document!=="undefined"&&typeof window!=="undefined"&&typeof MutationObserver==="function"){
  const observer=new MutationObserver(mkGlassSchedule);for(const el of [document.querySelector("#app"),document.querySelector("#dialog")])if(el)observer.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:["open"]});
+ document.addEventListener("pointermove",mkGlassPointerMove,{passive:true});
+ window.addEventListener("blur",mkGlassStopRipple);document.addEventListener("visibilitychange",()=>{if(document.hidden)mkGlassStopRipple()});
+ for(const preference of ["(prefers-reduced-motion: reduce)","(prefers-reduced-transparency: reduce)"])matchMedia(preference).addEventListener?.("change",()=>{if(!mkGlassCanRipple())mkGlassStopRipple()});
  window.addEventListener("resize",mkGlassSchedule,{passive:true});document.addEventListener("scroll",mkGlassSchedule,{capture:true,passive:true});matchMedia("(prefers-reduced-transparency: reduce)").addEventListener?.("change",mkGlassSchedule);
 }

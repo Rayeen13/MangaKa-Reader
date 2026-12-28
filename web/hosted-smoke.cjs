@@ -111,11 +111,47 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.evaluate(()=>{
    const fixture=document.createElement("div");fixture.id="mk-optics-fixture";
    fixture.style.cssText="position:fixed;left:40px;top:80px;width:240px;height:140px;z-index:9999;background:repeating-linear-gradient(90deg,#112233 0px 7px,#ffe9c5 7px 14px);";
-   const lens=document.createElement("button");lens.className="btn mk-optics-lens";lens.style.cssText="position:absolute;inset:10px;width:220px;height:120px;border-radius:22px;background:transparent!important;border:0;box-shadow:none!important;--mk-glass-blur:0px";fixture.append(lens);document.querySelector("#app").append(fixture);
+   const lens=document.createElement("button");lens.textContent="Test control";lens.className="btn mk-optics-lens";lens.style.cssText="position:absolute;inset:10px;width:220px;height:120px;border-radius:22px;background:transparent!important;border:0;box-shadow:none!important;--mk-glass-blur:0px";fixture.append(lens);document.querySelector("#app").append(fixture);
   });
   const lens=page.locator("#mk-optics-fixture .mk-optics-lens");
   await page.waitForFunction(()=>document.querySelector("#mk-optics-fixture .mk-optics-lens")?.dataset.mkLens==="true");
   const refracted=await lens.screenshot({animations:"disabled"});
+  // Fluid preset must change the actual SVG displacement image while the
+  // pointer moves, settle back to its static map, and honor motion preferences.
+  const mapHref=()=>lens.evaluate(el=>{const id=el.style.getPropertyValue("--mk-glass-lens").match(/#([^"]+)/)[1];return document.getElementById(id).querySelector("feImage").getAttribute("href")});
+  const base=await mapHref(),bounds=await lens.boundingBox();
+  const move=()=>page.mouse.move(bounds.x+bounds.width*.5,bounds.y+bounds.height*.45,{steps:6});
+  await page.mouse.move(15,15);await move();
+  assert.equal(await lens.getAttribute("data-mk-rippling"),null,"Reduced motion remains still");
+  await page.evaluate(()=>{settings.motionMode="normal";saveSettings()});
+  await page.mouse.move(15,15);await move();
+  await page.waitForFunction(()=>document.querySelector(".mk-optics-lens")?.dataset.mkRippling==="true");
+  assert.notEqual(await mapHref(),base,"Pointer motion changes the SVG map");
+  const ripple=await lens.screenshot({animations:"disabled",path:path.join(shots,"glass-live-ripple.png")});
+  assert.notDeepEqual(ripple,refracted,"Ripple changes captured optical pixels");
+  await page.waitForFunction(()=>!document.querySelector(".mk-optics-lens")?.hasAttribute("data-mk-rippling"));
+  assert.equal(await mapHref(),base,"Settled lens restores cached map");
+  await page.mouse.move(15,15);await move();
+  await page.waitForFunction(()=>document.querySelector(".mk-optics-lens")?.dataset.mkRippling==="true");
+  await page.evaluate(()=>{settings.motionMode="off";saveSettings()});
+  assert.equal(await lens.getAttribute("data-mk-rippling"),null);
+  assert.equal(await mapHref(),base);
+  await page.evaluate(()=>{settings.motionMode="normal";saveSettings()});
+  await page.emulateMedia({reducedMotion:"reduce"});await page.mouse.move(15,15);await move();
+  assert.equal(await lens.getAttribute("data-mk-rippling"),null);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.evaluate(()=>{settings.motionMode="reduced";saveSettings();window.getSelection().removeAllRanges()});
+  await lens.dblclick();
+  assert.equal(await page.evaluate(()=>window.getSelection().toString()),"","Button text is not selectable");
+  await page.evaluate(()=>{
+   const box=document.createElement("div");box.id="mk-selection-test";box.style.cssText="position:fixed;left:50px;top:240px;z-index:10000;background:white;color:black;padding:10px";
+   box.innerHTML='<input class="field" type="search" value="Editable"><p>Selectable</p>';document.querySelector("#app").append(box);
+  });
+  const editable=page.locator("#mk-selection-test input");await editable.dblclick({position:{x:24,y:15}});
+  assert.equal(await editable.evaluate(el=>el.selectionEnd-el.selectionStart),8);
+  await page.locator("#mk-selection-test p").dblclick({position:{x:25,y:8}});
+  assert.equal(await page.evaluate(()=>window.getSelection().toString()),"Selectable");
+  await page.evaluate(()=>{document.querySelector("#mk-selection-test").remove();window.getSelection().removeAllRanges()});
   await lens.evaluate(el=>el.style.setProperty("backdrop-filter","saturate(145%)","important"));
   const flat=await lens.screenshot({animations:"disabled"});
   const changes=await page.evaluate(async ([a,b])=>{
