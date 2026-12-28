@@ -95,7 +95,7 @@ pub async fn guest_open(webview: Webview, app: AppHandle, state: State<'_,GuestS
         .on_new_window(|_,_|NewWindowResponse::Deny)
         .on_permission_request(|_,_|PermissionResponse::Deny)
         .on_download(|_,_|false)
-        .on_page_load(|view,payload| {
+        .on_page_load(move |view,payload| {
             if public_web_url(payload.url().as_str()).is_ok() {
                 if payload.event() == tauri::webview::PageLoadEvent::Finished {
                     let _=apply_content_filter(&view,payload.url(),&filter_state);
