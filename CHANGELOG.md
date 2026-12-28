@@ -2,6 +2,13 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.8 — compact settings and optical material
+
+- Wide responsive dialogs, three-column settings on desktop and compact mobile layout.
+- Theme carousel and six visual glass preset cards, with current selection retained.
+- Nested settings screens provide Back navigation, including Escape.
+- Rounded refraction uses independent RGB displacement and recombination, inspired by the public [Hire Digital generator](https://hiredigital.com/tools/liquid-glass-css-generator). Chromium engines use the optical filter; other engines retain the frosted fallback.
+
 ## 2.6.0-beta.7 — rounded water-droplet optics
 
 - Replaced the hard normal-direction switch and separate rectangular turbulence filter with one continuous rounded displacement field.

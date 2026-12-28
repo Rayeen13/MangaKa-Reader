@@ -77,17 +77,30 @@ function mkGlassRefresh(){
   const radius=Math.min(w/2,h/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0),depth=mkGlassNumber(settings.glassDepth,mkGlassDefaults.glassDepth,1,32),profile=mkGlassProfile(settings.glassProfile),frequency=profile==="fluid"?mkGlassNumber(settings.glassFrequency,mkGlassDefaults.glassFrequency,6,60):0,key=[w,h,radius,depth,profile,frequency].join(":");
   let record=mkGlassNodes.get(el);
   if(!record){
-   const filter=svgEl("filter"),image=svgEl("feImage"),map=svgEl("feDisplacementMap"),id="mk-lens-"+ ++mkGlassId;
+   const filter=svgEl("filter"),image=svgEl("feImage"),maps=[],id="mk-lens-"+ ++mkGlassId;
    for(const [k,v] of Object.entries({id,x:"0",y:"0",width:"100%",height:"100%","color-interpolation-filters":"sRGB"}))filter.setAttribute(k,v);
    for(const [k,v] of Object.entries({x:"0",y:"0",preserveAspectRatio:"none",result:"lensMap"}))image.setAttribute(k,v);
-   for(const [k,v] of Object.entries({in:"SourceGraphic",in2:"lensMap",xChannelSelector:"R",yChannelSelector:"G"}))map.setAttribute(k,v);
-   filter.append(image,map);mkGlassSvg.append(filter);record={filter,image,map,key:""};mkGlassNodes.set(el,record);
-   el.style.setProperty("--mk-glass-lens",'url("#'+id+'")');el.style.setProperty("backdrop-filter",'blur(var(--mk-glass-blur,6px)) url("#'+id+'") saturate(145%)');el.dataset.mkLens="true";mkGlassResize?.observe(el);
+   filter.append(image);
+   // Three slightly different optical paths model dispersion at the rim.
+   // Inspired by the public Hire Digital generator's exported SVG chain.
+   for(let channel=0;channel<3;channel++){
+    const map=svgEl("feDisplacementMap"),matrix=svgEl("feColorMatrix");
+    for(const [k,v] of Object.entries({in:"SourceGraphic",in2:"lensMap",xChannelSelector:"R",yChannelSelector:"G",result:"ray"+channel}))map.setAttribute(k,v);
+    const values=Array(20).fill(0);values[channel*5+channel]=1;values[18]=1;
+    for(const [k,v] of Object.entries({in:"ray"+channel,type:"matrix",values:values.join(" "),result:"colour"+channel}))matrix.setAttribute(k,v);
+    filter.append(map,matrix);maps.push(map);
+   }
+   for(const [a,b,out] of [["colour0","colour1","rg"],["rg","colour2","rgb"]]){
+    const blend=svgEl("feBlend");for(const [k,v] of Object.entries({in:a,in2:b,mode:"screen",result:out}))blend.setAttribute(k,v);filter.append(blend);
+   }
+   mkGlassSvg.append(filter);record={filter,image,maps,key:""};mkGlassNodes.set(el,record);
+   el.style.setProperty("--mk-glass-lens",'url("#'+id+'")');el.style.setProperty("backdrop-filter",'blur(var(--mk-glass-blur,1px)) url("#'+id+'") blur(.35px) saturate(1.5) brightness(var(--mk-lens-brightness,1.07))');el.dataset.mkLens="true";mkGlassResize?.observe(el);
   }
   const strength=mkGlassNumber(settings.glassStrength,mkGlassDefaults.glassStrength,0,48);
   // Sample towards the lens centre, not beyond the rectangular filter region.
   // Smaller controls get proportionally less displacement.
-  record.map.setAttribute("scale",String(-Math.min(strength,Math.min(w,h)*.85)));
+  const power=Math.min(strength*2.5,Math.min(w,h)*1.35);
+  record.maps.forEach((map,i)=>map.setAttribute("scale",String(-power*(1-i*.022))));
   if(record.key!==key){record.image.setAttribute("width",String(w));record.image.setAttribute("height",String(h));record.image.setAttribute("href",mkGlassCachedMap(key,w,h,radius,depth,profile,frequency));record.key=key}
 
  }
@@ -98,22 +111,23 @@ function mkApplyGlass(){
 }
 function mkGlassPicker(){
  const builtIn=mkGlassMode(settings.theme,false);
- return '<fieldset class="mk-motion-settings" id="mk-glass-settings"><legend class="label">Surface material</legend><label class="mk-motion-row"><span><strong>Liquid Glass</strong><small>Apply refractive glass to the current palette.</small></span><input id="mk-glass-enabled" type="checkbox" role="switch" '+(mkGlassMode(settings.theme,settings.glassEnabled)?"checked":"")+(builtIn?" disabled":"")+'></label><div><label class="label" for="mk-glass-preset">Glass preset</label><select class="field" id="mk-glass-preset">'+Object.entries(mkGlassPresets).map(([name,p])=>'<option value="'+name+'">'+p.label+'</option>').join("")+'<option value="custom">Custom</option></select></div><div><label class="label" for="mk-glass-profile">Optical profile</label><select class="field" id="mk-glass-profile"><option value="lens">Clear lens</option><option value="fluid">Fluid ripple</option></select></div><div class="mk-glass-preview-stage"><div class="mk-glass-lens-stage"><div class="mk-glass-lens-sample"><strong>Liquid Glass</strong></div></div><div class="mk-glass-preview card rounded-2xl p-4"><strong>Material preview</strong><div class="mk-glass-preview-controls" aria-hidden="true"><span class="btn">Button</span><span class="btn btn-primary">Active</span><span class="field">Input field</span></div></div></div><p id="mk-glass-status" class="text-xs text-muted"></p>'+mkGlassFields.map(([key,label,min,max,suffix])=>{const prop=mkGlassProperty(key),value=mkGlassNumber(settings[prop],mkGlassDefaults[prop],min,max);return '<div><label class="label" for="mk-glass-'+key+'">'+label+' <span class="float-right" id="mk-glass-'+key+'-value">'+value+suffix+'</span></label><input id="mk-glass-'+key+'" type="range" min="'+min+'" max="'+max+'" value="'+value+'" class="w-full"></div>'}).join("")+'<div class="mk-glass-reset-row"><span class="text-xs text-muted">Restore Water droplet preset.</span><button type="button" id="mk-glass-reset" class="btn">Reset tuning</button></div></fieldset>';
+ return '<fieldset class="mk-motion-settings" id="mk-glass-settings"><legend class="label">Surface material</legend><label class="mk-motion-row"><span><strong>Liquid Glass</strong><small>Apply refractive glass to the current palette.</small></span><input id="mk-glass-enabled" type="checkbox" role="switch" '+(mkGlassMode(settings.theme,settings.glassEnabled)?"checked":"")+(builtIn?" disabled":"")+'></label><div><div class="label">Glass presets <span id="mk-glass-custom" class="float-right text-muted" hidden>Custom tuning</span></div><div id="mk-glass-preset" class="mk-glass-presets" role="group" aria-label="Glass presets">'+Object.entries(mkGlassPresets).map(([name,p])=>'<button type="button" class="mk-preset-card" data-glass-preset="'+name+'" aria-pressed="false"><span class="mk-preset-swatch" style="--sample-radius:'+Math.min(100,p.glassRadius)+'%;--sample-blur:'+p.glassBlur/2+'px;--sample-tint:'+p.glassTint/100+'"><i></i></span><span>'+p.label+'</span></button>').join("")+'</div></div><div><label class="label" for="mk-glass-profile">Optical profile</label><select class="field" id="mk-glass-profile"><option value="lens">Clear lens</option><option value="fluid">Fluid ripple</option></select></div><div class="mk-glass-preview-stage"><div class="mk-glass-lens-stage"><div class="mk-glass-lens-sample"><strong>Liquid Glass</strong></div></div><div class="mk-glass-preview card rounded-2xl p-4"><strong>Material preview</strong><div class="mk-glass-preview-controls" aria-hidden="true"><span class="btn">Button</span><span class="btn btn-primary">Active</span><span class="field">Input field</span></div></div></div><p id="mk-glass-status" class="text-xs text-muted"></p><div class="mk-glass-sliders">'+mkGlassFields.map(([key,label,min,max,suffix])=>{const prop=mkGlassProperty(key),value=mkGlassNumber(settings[prop],mkGlassDefaults[prop],min,max);return '<div><label class="label" for="mk-glass-'+key+'">'+label+' <span class="float-right" id="mk-glass-'+key+'-value">'+value+suffix+'</span></label><input id="mk-glass-'+key+'" type="range" min="'+min+'" max="'+max+'" value="'+value+'" class="w-full"></div>'}).join("")+'</div><div class="mk-glass-reset-row"><span class="text-xs text-muted">Restore Water droplet preset.</span><button type="button" id="mk-glass-reset" class="btn">Reset tuning</button></div></fieldset>';
 }
 function mkBindGlass(){
  const field=$("#mk-glass-enabled");if(!field)return;
+ const syncPreset=()=>{const name=mkGlassPresetName(settings);$("#mk-glass-custom").hidden=name!=="custom";for(const button of document.querySelectorAll("[data-glass-preset]")){button.disabled=!field.checked;button.setAttribute("aria-pressed",String(button.dataset.glassPreset===name))}};
  const sync=()=>{
   const optical=mkGlassSupportsLens();
   field.checked=mkGlassMode(settings.theme,settings.glassEnabled);field.disabled=mkGlassMode(settings.theme,false);
   $("#mk-glass-status").textContent=optical?"Rounded refraction available.":"Frosted-glass fallback on this engine.";
   $("#mk-glass-profile").disabled=!field.checked||!optical;$("#mk-glass-profile").value=mkGlassProfile(settings.glassProfile);
-  $("#mk-glass-preset").disabled=!field.checked;$("#mk-glass-preset").value=mkGlassPresetName(settings);
+  syncPreset();
   for(const [key,,min,max,suffix] of mkGlassFields){const input=$("#mk-glass-"+key),prop=mkGlassProperty(key),value=mkGlassNumber(settings[prop],mkGlassDefaults[prop],min,max);input.value=value;input.style.setProperty("--mk-range-progress",100*(value-min)/(max-min)+"%");$("#mk-glass-"+key+"-value").textContent=value+suffix;input.disabled=!field.checked||(["strength","depth","frequency"].includes(key)&&!optical)||(key==="frequency"&&mkGlassProfile(settings.glassProfile)==="lens")}
  };
  $("#mk-glass-profile").onchange=e=>{settings.glassProfile=mkGlassProfile(e.target.value);saveSettings();sync()};
- $("#mk-glass-preset").onchange=e=>{if(mkApplyGlassPreset(settings,e.target.value)){saveSettings();sync()}};
+ for(const button of document.querySelectorAll("[data-glass-preset]"))button.onclick=()=>{if(mkApplyGlassPreset(settings,button.dataset.glassPreset)){saveSettings();sync()}};
  field.onchange=()=>{settings.glassEnabled=field.checked;saveSettings();sync()};
- for(const [key,suffix] of mkGlassFields.map(([k,,,,s])=>[k,s]))$("#mk-glass-"+key).oninput=e=>{settings[mkGlassProperty(key)]=Number(e.target.value);$("#mk-glass-"+key+"-value").textContent=e.target.value+suffix;$("#mk-glass-preset").value=mkGlassPresetName(settings);saveSettings()};
+ for(const [key,suffix] of mkGlassFields.map(([k,,,,s])=>[k,s]))$("#mk-glass-"+key).oninput=e=>{settings[mkGlassProperty(key)]=Number(e.target.value);$("#mk-glass-"+key+"-value").textContent=e.target.value+suffix;syncPreset();saveSettings()};
  $("#mk-glass-reset").onclick=()=>{mkResetGlassTuning(settings);saveSettings();sync()};
  sync();
 }

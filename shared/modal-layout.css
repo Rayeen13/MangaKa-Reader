@@ -1,0 +1,67 @@
+/* Desktop: wide dialogs, scroll only when the viewport genuinely requires it.
+   Phones retain a narrow, vertically scrolling layout. */
+dialog.dialog { width:min(calc(100% - 32px),780px);max-width:none;max-height:min(84dvh,780px); }
+dialog.dialog.mk-settings-dialog{width:min(calc(100% - 48px),1360px);max-height:88dvh}
+
+.mk-settings-columns{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.8fr) minmax(0,.9fr);gap:18px;align-items:start;padding:18px!important}
+.mk-settings-columns>:not([hidden]){margin:0!important}
+.mk-settings-column{display:grid;gap:13px;min-width:0}
+.mk-settings-glass{min-width:0;border-inline:1px solid rgb(var(--stroke)/.55);padding-inline:16px;display:grid;gap:8px}
+.mk-settings-reading{min-width:0}
+.mk-settings-done{grid-column:1/-1;justify-self:end;width:min(180px,100%)!important}
+.mk-settings-dialog .mk-art-choices{gap:5px}
+.mk-settings-dialog .mk-art-sample{min-height:44px;padding-bottom:4px}
+.mk-settings-dialog .mk-art-sample span{height:16px}
+.mk-settings-dialog .mk-art-sample i{height:19px}
+.mk-settings-dialog .mk-art-choice{padding:5px}
+.mk-settings-dialog .mk-art-choice small{line-height:1.2}
+.mk-settings-dialog .mk-art-choice input{top:8px;left:8px;width:12px;height:12px}
+.mk-settings-dialog .mk-motion-row{padding:7px 9px}
+.mk-glass-presets{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(70px,1fr);gap:5px;overflow-x:auto;scrollbar-width:thin;padding:3px 2px 5px}
+.mk-preset-card{min-width:0;display:grid;gap:4px;align-content:start;text-align:center;padding:4px;border:1px solid rgb(var(--stroke)/.65);border-radius:9px;background:rgb(var(--surface)/.65);font-size:10px;font-weight:600;line-height:1.25;cursor:pointer}
+.mk-preset-card[aria-pressed=true]{border-color:rgb(var(--accent));box-shadow:0 0 0 1px rgb(var(--accent));background:rgb(var(--accent)/.17)}
+.mk-preset-card:focus-visible{outline:2px solid rgb(var(--accent));outline-offset:1px}
+.mk-preset-card:disabled{opacity:.55;cursor:not-allowed}
+.mk-preset-swatch{display:grid;place-items:center;min-height:38px;border-radius:5px;background:radial-gradient(ellipse at 22% 35%,#6ce2e7,transparent 55%),repeating-linear-gradient(125deg,#6578cf 0 16px,#f3a3d7 22px 37px,#e6ab91 40px 48px)}
+.mk-preset-swatch i{width:80%;height:72%;border-radius:var(--sample-radius);background:rgb(255 255 255/var(--sample-tint));backdrop-filter:blur(var(--sample-blur)) saturate(1.5);box-shadow:inset 1px 1px 1px #fffd,inset -1px -1px 1px #fff9,inset 0 0 5px #fff6,0 2px 5px #15203c55}
+.mk-settings-glass .mk-glass-preview-stage{padding:6px;gap:6px}
+.mk-settings-glass .mk-glass-lens-stage{min-height:110px;padding:8px}
+.mk-settings-glass .mk-glass-lens-sample{width:min(85%,240px);height:84px;font-size:23px}
+.mk-settings-glass .mk-glass-preview{min-height:0;padding:8px!important}
+.mk-settings-glass .mk-glass-preview-controls{gap:5px;margin-top:4px}
+.mk-settings-glass .mk-glass-preview-controls :is(.btn,.field){min-height:28px;padding:4px 9px}
+.mk-glass-sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.mk-glass-sliders>div{min-width:0}
+.mk-dialog-back{margin-bottom:8px;min-height:30px;padding:4px 10px}
+@media(max-width:1100px){
+ .mk-settings-columns{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}
+ .mk-settings-glass{grid-column:2;grid-row:1/span 2;border-right:0}
+ .mk-settings-reading{grid-column:1}
+}
+@media(max-width:720px){
+ dialog.dialog,dialog.dialog.mk-settings-dialog{width:calc(100% - 20px);max-height:90dvh}
+ .mk-settings-columns{grid-template-columns:minmax(0,1fr);gap:14px;padding:12px!important}
+ .mk-settings-glass,.mk-settings-reading{grid-column:auto;grid-row:auto;border:0;padding-inline:0}
+
+}
+@media print{dialog.dialog{max-height:none;width:100%;overflow:visible}}
+.mk-settings-dialog>.mk-modal-heading{padding:14px 20px;position:sticky;top:0;z-index:5;background:rgb(var(--surface)/.94)}
+.mk-theme-picker{min-width:0}
+.mk-theme-nav{display:flex;align-items:center;gap:6px;margin:0 0 4px}
+.mk-theme-current{flex:1;min-width:0;text-align:center;font-size:11px;font-weight:600}
+.mk-theme-arrow{display:grid;place-items:center;width:26px;height:26px;flex:none;font-size:22px;line-height:1;border-radius:50%;border:1px solid rgb(var(--stroke));background:rgb(var(--surface)/.6);cursor:pointer}
+.mk-theme-carousel{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(78px,calc((100% - 12px)/3));gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:3px 2px 5px}
+.mk-theme-carousel::-webkit-scrollbar{display:none}
+.mk-theme-card{scroll-snap-align:start;display:grid;gap:5px;padding:4px;background:rgb(var(--surface)/.5);border:1px solid rgb(var(--stroke));border-radius:8px;font-size:10px;line-height:1.25;text-align:center;cursor:pointer}
+.mk-theme-card[aria-pressed=true]{background:rgb(var(--accent)/.13);border-color:rgb(var(--accent));box-shadow:0 0 0 1px rgb(var(--accent));font-weight:700}
+.mk-theme-card:focus-visible,.mk-theme-arrow:focus-visible{outline:2px solid rgb(var(--accent));outline-offset:1px}
+.mk-theme-swatch{height:45px;display:grid;grid-template-columns:25% 1fr;grid-template-rows:12px 1fr;gap:3px;padding:4px;background:rgb(var(--swatch-canvas));border:1px solid rgb(var(--swatch-accent)/.3);border-radius:5px}
+.mk-theme-swatch i{grid-row:1/3;background:rgb(var(--swatch-surface));border-radius:3px}
+.mk-theme-swatch b{background:rgb(var(--swatch-accent));border-radius:3px}
+.mk-theme-swatch em{background:rgb(var(--swatch-surface));border-radius:3px}
+@media(max-width:720px){.mk-settings-dialog>.mk-modal-heading{padding:12px}}
+
+@media(min-width:721px){#import-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#import-form>*{margin:0!important}#import-form>:is(:first-child,p,label,#import-progress,:last-child){grid-column:1/-1}#import-form>.grid{grid-column:1/-1}}
+@media print{.mk-dialog-back{display:none!important}}
+
+#theme[hidden],#mk-tour-theme[hidden]{display:none!important}

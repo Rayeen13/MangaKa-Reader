@@ -29,7 +29,7 @@ function desktopBackButton(){
  return btn("arrow","Back","desktop-back","btn btn-quiet",'aria-label="Go back one screen" title="Go back (Backspace or Alt+Left)" '+(desktopNavigation.canBack()?"":"disabled"));
 }
 function desktopBack(){
- if(dialog.open){if(!$("#import-submit")?.disabled)closeDialog();return true}
+ if(dialog.open){if(!$("#import-submit")?.disabled){if(typeof mkDialogHistory!=="undefined"&&mkDialogHistory.length)mkDialogBack();else closeDialog()}return true}
  if(onlineBusy){say("Wait for the current operation to finish.");return true}
  const target=desktopNavigation.pop();if(!target)return false;
  desktopNavRestoring=true;

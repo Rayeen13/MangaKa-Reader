@@ -27,9 +27,13 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  const click=action=>page.locator('[data-action="'+action+'"]:visible').first().click();
  await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
  assert.equal(await page.locator('dialog[open] #mk-onboarding').count(),0,'Existing library must not be interrupted');
- await click('settings');await click('welcome-tour');
+ await click('settings');
+ const modal=await page.locator('dialog[open]').boundingBox();assert.ok(modal.width>modal.height,JSON.stringify(modal));
+ await page.locator('dialog [data-action="storage"]').click();await page.getByRole('button',{name:'Back to previous settings screen'}).click();
+ assert.ok(await page.locator('.mk-theme-carousel').isVisible());
+ await click('welcome-tour');
  assert.match(await page.locator('#mk-onboarding').innerText(),/does not collect personal information/);
- await page.locator('#mk-tour-next').click();await page.locator('#mk-tour-theme').selectOption('jade-light');
+ await page.locator('#mk-tour-next').click();await page.locator('[data-theme-choice="'+'jade-light'+'"]').click();
  await page.locator('#mk-tour-art input[value=illustrated]').check();
  assert.equal(await page.locator('#mk-tour-art').getAttribute('data-motif'),'jade');
  await page.locator('#mk-tour-next').click();await page.locator('#mk-profile-name').fill('Not saved');
@@ -81,7 +85,7 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await page.emulateMedia({media:'screen'});await click('shortcut-back');await click('close-dialog');
  // Test paired palettes through the real settings and keyboard event path.
  for(const [base,other] of [['dark','light'],['onyx','onyx-light'],['midnight','midnight-light'],['jade','jade-light'],['burgundy','burgundy-light'],['lavender','lavender-light'],['mocha','mocha-light'],['ocean','ocean-light'],['sepia','sepia-dark'],['sakura','sakura-dark'],['nord','nord-dark'],['liquid-glass','liquid-glass-light']]){
-  await click('settings');await page.locator('#theme').selectOption(base);
+  await click('settings');await page.locator('[data-theme-choice="'+base+'"]').click();
   const mode=await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme);
   await click('close-dialog');await page.keyboard.press('u');
   await page.waitForFunction(other=>document.documentElement.dataset.theme===other,other);
@@ -92,7 +96,7 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  const motifs=['graphite','paper','onyx','midnight','jade','burgundy','lavender','mocha','ocean','sakura','frost','liquid-glass'];
  const decoded=await page.evaluate(async motifs=>Promise.all(motifs.map(async motif=>{const image=new Image();image.src='./theme-art/'+motif+'.svg';await image.decode();return image.naturalWidth})),motifs);
  assert.ok(decoded.every((w,i)=>w===(motifs[i]==="liquid-glass"?900:720)));
- await click('settings');await page.locator('#theme').selectOption('sakura');
+ await click('settings');await page.locator('[data-theme-choice="'+'sakura'+'"]').click();
  await page.locator('#mk-settings-art input[value=header]').check();
  const background=selector=>page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage);
  assert.match(await background('.workspace-header'),/sakura\.svg/);
@@ -108,16 +112,16 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await click('settings');await page.locator('#mk-settings-art input[value=plain]').check();
  assert.doesNotMatch(await background('.workspace-header'),/sakura\.svg/);
  assert.doesNotMatch(await background('#app'),/sakura\.svg/);
- await page.locator('#theme').selectOption('liquid-glass');
+ await page.locator('[data-theme-choice="'+'liquid-glass'+'"]').click();
  await page.locator('#mk-settings-art input[value=illustrated]').check();
  assert.match(await background('#app'),/liquid-glass\.svg/);
  const glass=await page.locator('dialog[open]').evaluate(el=>({blur:getComputedStyle(el).backdropFilter,bg:getComputedStyle(el).backgroundColor,motion:getComputedStyle(el).animationName}));
  assert.match(glass.blur,/blur/);assert.match(glass.bg,/rgba/);assert.match(glass.motion,/mk-panel-enter/);
  await page.waitForFunction(()=>document.querySelector("dialog[open]")?.dataset.mkLens==="true");
  const opticalStyle=await page.locator("dialog[open]").evaluate(el=>({computed:getComputedStyle(el).backdropFilter,inline:el.style.backdropFilter,map:el.style.getPropertyValue("--mk-glass-lens"),engine:document.documentElement.dataset.glassEngine}));assert.match(opticalStyle.computed,/url\(/,JSON.stringify(opticalStyle));
- await page.locator('#theme').focus();
- await page.waitForFunction(()=>document.querySelector('dialog[open] #theme')?.hasAttribute('data-mk-lens'));
- assert.match(await page.locator('#theme').evaluate(el=>getComputedStyle(el).backdropFilter),/url\(/);
+ await page.locator('#mk-glass-profile').focus();
+ await page.waitForFunction(()=>document.querySelector('dialog[open] #mk-glass-profile')?.hasAttribute('data-mk-lens'));
+ assert.match(await page.locator('#mk-glass-profile').evaluate(el=>getComputedStyle(el).backdropFilter),/url\(/);
  await page.locator('#mk-glass-depth').press('End');
  await page.locator('#mk-glass-tint').press('End');
  await page.locator('#mk-glass-reset').click();
@@ -129,13 +133,13 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  assert.equal(await page.locator('#mk-glass-blur').inputValue(),'1');
 
  assert.ok(await page.locator('svg filter feDisplacementMap').count()>0);
- await page.locator('#theme').selectOption('sakura');
+ await page.locator('[data-theme-choice="'+'sakura'+'"]').click();
  await page.locator('#mk-glass-enabled').check();
  assert.equal(await page.locator('html').getAttribute('data-glass'),'on');
  assert.equal(await page.locator('html').getAttribute('data-theme'),'sakura');
  await page.locator('#mk-glass-enabled').uncheck();
  assert.equal(await page.locator('html').getAttribute('data-glass'),'off');
- await page.locator('#theme').selectOption('liquid-glass');
+ await page.locator('[data-theme-choice="'+'liquid-glass'+'"]').click();
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('dialog[open]').evaluate(el=>getComputedStyle(el).animationName),'none');
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.locator('#mk-motion-reduce').check();
@@ -152,11 +156,11 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  assert.equal(await page.locator('html').getAttribute('data-card-actions'),'hover');
  await page.locator('#mk-card-ratio').selectOption('manga');
  await page.locator('#mk-card-actions').selectOption('always');
- const picker=await page.locator('#theme').evaluate(el=>CSS.supports('appearance','base-select')?getComputedStyle(el,'::picker(select)').borderRadius:null);
+ const picker=await page.locator('#mk-glass-profile').evaluate(el=>CSS.supports('appearance','base-select')?getComputedStyle(el,'::picker(select)').borderRadius:null);
  if(picker!==null)assert.equal(picker,'15px');
  // Verify the actual normal button, dialog close button and each workspace
  // segment in the light theme, not merely the settings material preview.
- await page.locator('#theme').selectOption('liquid-glass-light');
+ await page.locator('[data-theme-choice="'+'liquid-glass-light'+'"]').click();
  const checkOpticalButton=async locator=>{
   await locator.waitFor();
   await locator.scrollIntoViewIfNeeded();
@@ -181,7 +185,7 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await click('mode-online');await checkSwitch('mode-online');
  await checkOpticalButton(page.locator('[data-action="online-check"]:visible').first());
  await click('mode-offline');await checkSwitch('mode-offline');
- await click('settings');await page.locator('#theme').selectOption('dark');await click('close-dialog');
+ await click('settings');await page.locator('[data-theme-choice="'+'dark'+'"]').click();await click('close-dialog');
  await click('mode-online');await click('online-catalog');
  await page.locator('#catalog-search').fill('test');await page.locator('#catalog-form button[type=submit]').click();
  await page.waitForFunction(()=>document.querySelectorAll('.mk-catalog-art').length===2);

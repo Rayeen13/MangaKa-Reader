@@ -6,7 +6,8 @@ function rep(before,after){const i=html.indexOf(before);if(i<0||html.indexOf(bef
 // Keep the original local browser build intact, with an explicitly offline hosted variant.
 const themeLine=read("desktop/desktop-patches.cjs").split("\n").find(l=>l.includes("const THEMES={dark:"));
 const names=themeLine.match(/'const THEMES=\{[^']*\};'/g);rep(names[0].slice(1,-1),names[1].slice(1,-1));
-rep("function libraryView(){",read("desktop/theme-art.js")+"\n"+read("desktop/navigation.js").split("const desktopThemePairs=")[1].split("// Desktop reader shortcuts")[0].replace(/^/,"const desktopThemePairs=")+"\n"+read("shared/motion-settings.js")+"\n"+read("desktop/tooltips.js")+"\n"+read("shared/card-preferences.js")+"\n"+read("shared/glass-material.js")+"\n"+read("web/sample.js")+"\n"+read("web/theme-shortcut.js")+"\nfunction libraryView(){");
+rep("function libraryView(){",read("desktop/theme-art.js")+"\n"+read("desktop/navigation.js").split("const desktopThemePairs=")[1].split("// Desktop reader shortcuts")[0].replace(/^/,"const desktopThemePairs=")+"\n"+read("shared/motion-settings.js")+"\n"+read("desktop/tooltips.js")+"\n"+read("shared/card-preferences.js")+"\n"+read("shared/glass-material.js")+"\n"+read("shared/modal-layout.js")+"\n"+read("web/sample.js")+"\n"+read("web/theme-shortcut.js")+"\nfunction libraryView(){");
+rep('function showDialog(html){dialog.innerHTML=html;if(!dialog.open)dialog.showModal();}','function showDialog(html){mkDialogShow(html)}');
 rep("document.documentElement.dataset.theme=settings.theme;","document.documentElement.dataset.theme=settings.theme;desktopApplyArt();mkApplyMotion();mkApplyGlass();mkApplyCardPreferences();");
 rep('const humanSize=n=>!Number.isFinite(n)?"Unknown":n<1024*1024?(n/1024).toFixed(0)+" KB":n<1024**3?(n/1024**2).toFixed(1)+" MB":(n/1024**3).toFixed(2)+" GB";',read("web/file-size.js").trim());
 rep('dialogFiles.length?dialogFiles.length+" selected · "+humanSize(dialogFiles.reduce((a,f)=>a+f.size,0)):"No files selected"','fileSelectionSummary(dialogFiles)');
@@ -28,7 +29,7 @@ rep('</head>','<link rel="stylesheet" href="./theme-art.css">\n</head>');
 rep("</body>","<script>"+read("shared/reading-controls.js")+"</script>\n</body>");
 fs.mkdirSync(out,{recursive:true});
 fs.writeFileSync(path.join(out,"index.html"),html);
-const css=["desktop/theme-variants.css","desktop/theme-art.css","web/hosted.css","shared/reading-controls.css","shared/liquid-glass.css","shared/motion.css","shared/collection-layout.css"].map(read).join("\n");fs.writeFileSync(path.join(out,"theme-art.css"),css);
+const css=["desktop/theme-variants.css","desktop/theme-art.css","web/hosted.css","shared/reading-controls.css","shared/liquid-glass.css","shared/motion.css","shared/collection-layout.css","shared/modal-layout.css"].map(read).join("\n");fs.writeFileSync(path.join(out,"theme-art.css"),css);
 fs.cpSync(path.join(root,"desktop/theme-art"),path.join(out,"theme-art"),{recursive:true});
 fs.cpSync(path.join(root,"icons"),path.join(out,"icons"),{recursive:true});
 for(const f of ["manifest.webmanifest","LICENSE","JSZip-LICENSE.txt","PDFjs-LICENSE.txt","libarchive-LICENSE.txt","Tailwind-LICENSE.txt","THIRD_PARTY_NOTICES.md"])fs.copyFileSync(path.join(root,f),path.join(out,f));
