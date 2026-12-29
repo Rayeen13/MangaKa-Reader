@@ -89,6 +89,9 @@
     columns.forEach((col,i)=>{
       const th=head.cells[i+1],button=th.querySelector('[data-sort]');
       if(!button)return;
+      // Keep the accessible column name stable when CSS adds a sort-direction glyph.
+      // The header's aria-sort exposes the current direction separately.
+      button.setAttribute('aria-label',col.label);
       button.addEventListener('click',()=>{dir=key===col.key?-dir:1;key=col.key;for(const other of head.cells)other.removeAttribute('aria-sort');th.setAttribute('aria-sort',dir===1?'ascending':'descending');render()},opts);
     });
     search.addEventListener('input',()=>{query=search.value.trim().toLowerCase();render()},opts);
