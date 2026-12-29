@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.16 — stationary inset workspace and component lab
+
+- Keep the desktop and hosted inset frame stationary while workspace content scrolls; preserve document scrolling in classic layout and chapter reading.
+- Preserve workspace navigation scroll position on Back, and avoid the initial outer-corner shift when scrolling.
+- Component lab uses its own contained content region and a stationary header/navigation, with reusable semantic status pills.
+
 ## 2.6.0-beta.15 — private collection dashboard
 
 - Dashboard format, genre, publication status, and local reading-progress counts; genre counts include multi-tag series, with exact-only opt-in. Separate saved online scope.

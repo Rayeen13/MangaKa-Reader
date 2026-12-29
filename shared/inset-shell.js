@@ -3,9 +3,21 @@ function ruiShellPreferences(raw={}){
  const n=Number(raw.shellCurve);
  return {layout:raw.shellLayout==="classic"?"classic":"inset",rail:raw.shellRail==="compact"?"compact":"wide",curve:Number.isFinite(n)?Math.max(12,Math.min(36,Math.round(n))):28};
 }
+function mkWorkspaceScrollElement(){
+ const root=document.documentElement,app=document.querySelector("#app");
+ return root.dataset.shellLayout==="inset"&&app?.querySelector(":scope > .workspace-header")?app:null;
+}
+function mkWorkspaceScrollTop(){return mkWorkspaceScrollElement()?.scrollTop??window.scrollY??0}
+function mkWorkspaceScrollTo(top=0){
+ const panel=mkWorkspaceScrollElement();
+ if(panel)panel.scrollTo({top,behavior:"instant"});
+ else window.scrollTo({top,behavior:"instant"});
+}
 function mkApplyShell(){
  const p=ruiShellPreferences(settings),root=document.documentElement;
+ const changed=root.dataset.shellLayout&&root.dataset.shellLayout!==p.layout,hasWorkspace=!!document.querySelector("#app > .workspace-header"),oldScroll=changed&&hasWorkspace?mkWorkspaceScrollTop():0;
  root.dataset.shellLayout=p.layout;root.dataset.shellRail=p.rail;root.style.setProperty("--rui-curve",p.curve+"px");
+ if(changed&&hasWorkspace){if(p.layout==="inset")window.scrollTo({top:0,behavior:"instant"});mkWorkspaceScrollTo(oldScroll)}
  const button=document.querySelector(".mk-shell-toggle");
  if(button){button.setAttribute("aria-pressed",String(p.rail==="compact"));button.setAttribute("aria-label",p.rail==="compact"?"Expand sidebar":"Collapse sidebar");button.title=button.getAttribute("aria-label")}
 }

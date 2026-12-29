@@ -22,8 +22,16 @@
     pending=false;
     const scroll=document.scrollingElement;
     const modal=document.querySelector("dialog.dialog[open]");
-    // The reader already has chapter progress; don't overlay a second bar.
-    updateIndicator(root,modal||document.querySelector(".reader-shell")||!scroll?null:depth(scroll.scrollTop,scroll.scrollHeight,scroll.clientHeight));
+    const workspace=document.documentElement.dataset.shellLayout==="inset"&&document.querySelector("#app:has(>.workspace-header)");
+    const reader=document.querySelector(".reader-shell");
+    // Keep workspace progress inside its own stationary header; the reader has its own progress.
+    updateIndicator(root,workspace||modal||reader||!scroll?null:depth(scroll.scrollTop,scroll.scrollHeight,scroll.clientHeight));
+    const header=workspace&&workspace.querySelector(":scope > .workspace-header");
+    if(header){
+      let indicator=header.querySelector(":scope > .mk-depth--workspace");
+      if(!indicator){indicator=makeIndicator("workspace");header.append(indicator)}
+      updateIndicator(indicator,modal||reader?null:depth(workspace.scrollTop,workspace.scrollHeight,workspace.clientHeight));
+    }else document.querySelector(".mk-depth--workspace")?.remove();
     if(modal){
       let indicator=modal.querySelector(":scope > .mk-depth--dialog");
       if(!indicator){indicator=makeIndicator("dialog");modal.prepend(indicator)}
@@ -37,6 +45,7 @@
   document.addEventListener("load",schedule,true);
   document.addEventListener("input",e=>{if(e.target.matches?.('input[type="range"]'))updateRange(e.target)},true);
   new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["open"]});
+  new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:["data-shell-layout"]});
   if(typeof ResizeObserver==="function")new ResizeObserver(schedule).observe(document.body);
   schedule();
 })();

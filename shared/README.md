@@ -148,3 +148,20 @@ does not guarantee WCAG compliance for all combinations.
   `rui-grid-edit` events. It is an in-memory small-data grid, not a virtualized
   enterprise grid; persistence, server pagination and validation belong to
   consumers. Call `destroy` before removing a control.
+
+
+### Contained application shell and semantic status pills
+
+Set `data-rui-scroll="contained"` on a viewport-level `.rui-shell` for a
+stationary navigation rail and workspace chrome. Instead of making the entire
+workspace scroll, place its header in `.rui-workspace-header` and its content
+in a focusable, labeled `.rui-workspace-scroll` region. The region owns vertical
+scrolling; narrow screens retain a separately scrollable horizontal rail.
+Omit the flag for traditional document flow.
+
+`.rui-status` uses capsule geometry and a subtle state-tinted surface.
+Supported states include neutral, ready/success, warning/pending,
+danger/error and active/info. Override `--rui-status-ready`,
+`--rui-status-warning`, `--rui-status-danger`, `--rui-status-neutral` or
+`--rui-status-radius` to customize the material. Always include a text label
+so state does not depend on color alone.

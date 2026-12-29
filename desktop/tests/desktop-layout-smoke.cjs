@@ -32,6 +32,22 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
   await page.waitForFunction(()=>{const app=document.querySelector("#app"),rail=document.querySelector(".workspace-rail");if(!app||!rail)return false;const a=app.getBoundingClientRect(),r=rail.getBoundingClientRect();return a.x>=220&&r.width>=224&&Math.abs(a.x-r.right)<2});
   const frame=await page.locator("#app").evaluate(el=>({x:el.getBoundingClientRect().x,radius:parseFloat(getComputedStyle(el).borderTopLeftRadius),top:el.getBoundingClientRect().top}));
   assert.ok(frame.x>=220&&frame.radius>=12&&frame.top>0,JSON.stringify(frame));
+  // A long library must scroll inside the inset frame, never move the window chrome.
+  const initialGeometry=await page.evaluate(()=>{const box=s=>document.querySelector(s).getBoundingClientRect();return {frame:box("#app").top,header:box(".workspace-header").top,rail:box(".workspace-rail").top}});
+  await page.locator("#app>main").evaluate(el=>{const filler=document.createElement("div");filler.id="qa-scroll-filler";filler.style.height="1800px";el.append(filler)});
+  await page.locator("#app").evaluate(el=>el.scrollTop=350);
+  await page.waitForFunction(()=>document.querySelector("#app").scrollTop>=300);
+  const scrollGeometry=await page.evaluate(()=>{const box=s=>document.querySelector(s).getBoundingClientRect();return {frame:box("#app").top,header:box(".workspace-header").top,rail:box(".workspace-rail").top,document:scrollY,height:document.documentElement.scrollHeight,viewport:innerHeight}});
+  assert.equal(scrollGeometry.frame,initialGeometry.frame,"Inset frame must not move");
+  assert.equal(scrollGeometry.header,initialGeometry.header,"Header must stay pinned");
+  assert.equal(scrollGeometry.rail,initialGeometry.rail,"Sidebar must stay pinned");
+  assert.equal(scrollGeometry.document,0,"Document must not scroll in inset workspace");
+  assert.ok(scrollGeometry.height<=scrollGeometry.viewport+1,JSON.stringify(scrollGeometry));
+  await page.locator(".workspace-header > .mk-depth--workspace:not([hidden])").waitFor();
+  assert.equal(await page.locator(".mk-depth--window").evaluate(el=>el.hidden),true,"Document depth bar should not appear over the shell");
+  await page.locator("#qa-scroll-filler").evaluate(el=>el.remove());
+  await page.locator("#app").evaluate(el=>el.scrollTop=0);
+
   assert.equal(await page.locator(".workspace-rail").evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
   await page.locator(".mk-shell-toggle").click();
   await page.waitForFunction(()=>document.documentElement.dataset.shellRail==="compact"&&document.querySelector(".workspace-rail").getBoundingClientRect().width<70);

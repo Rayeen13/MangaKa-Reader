@@ -108,6 +108,8 @@ module.exports=function apply(html,replaceOne,readText){
  rep('function cardCover(s){return', 'function cardCover(s){const artwork=desktopCoverData(s.sourceCover);if(artwork)return \'<div class="cover relative w-full overflow-hidden rounded-xl">\'+coverPlaceholder()+\'<img class="absolute inset-0 h-full w-full object-cover" src="\'+esc(artwork)+\'" alt="" loading="lazy">\'+sourceBadge(s)+\'</div>\';return');
  rep('s={...s,sourceUrl:s.sourceUrl||listing.url,sourceDomain:sourceDomain(listing.url),updated:Date.now()};','s={...s,sourceUrl:s.sourceUrl||listing.url,sourceDomain:sourceDomain(listing.url),updated:Date.now()};if(!desktopCoverData(s.sourceCover))s.sourceCover=desktopCoverData(savedSources.find(x=>x.url===listing.url)?.coverData)||await desktopCoverThumbnail(desktopCoverUrl(listing.cover));');
  // Route transitions push once; ordinary rerenders update the current snapshot.
+ rep('clearReaderUrls();clearCoverUrls();window.scrollTo(0,0);document.title="MangaKa — Your collection";','clearReaderUrls();clearCoverUrls();mkWorkspaceScrollTo(0);document.title="MangaKa — Your collection";');
+ rep('reader=null;currentSeries=id;window.scrollTo(0,0);','reader=null;currentSeries=id;mkWorkspaceScrollTo(0);');
  rep('function libraryView(){','function libraryView(){desktopNavEnter({key:"library",kind:"library"});');
  rep('function seriesView(id,preferredLang){','function seriesView(id,preferredLang){desktopNavEnter({key:"series:"+id,kind:"series",id,lang:preferredLang});');
  rep('function activityView(tab){','function activityView(tab){desktopNavEnter({key:"activity:"+tab,kind:"activity",tab});');

@@ -69,7 +69,7 @@ function mkDashTile(label,n,kind,value,ico){
 }
 function mkDashEnter(kind){
  if(typeof desktopNavEnter==="function")desktopNavEnter({key:kind+(kind==="saved-filter"?":"+JSON.stringify(mkLibraryFilter):""),kind,scope:mkDashScope,filter:mkLibraryFilter&&{...mkLibraryFilter}});
- if(reader)flushProgress();disconnectReader();reader=null;currentSeries=null;clearReaderUrls();clearCoverUrls();closeEmbedded();workspaceMode="offline";libraryTab=kind;app.ondrop=null;app.ondragover=null;app.ondragleave=null;window.scrollTo(0,0);
+ if(reader)flushProgress();disconnectReader();reader=null;currentSeries=null;clearReaderUrls();clearCoverUrls();closeEmbedded();workspaceMode="offline";libraryTab=kind;app.ondrop=null;app.ondragover=null;app.ondragleave=null;mkWorkspaceScrollTo(0);
 }
 function mkDashboard(){
  mkDashEnter("dashboard");document.title="MangaKa — Dashboard";mkLibraryFilter=null;

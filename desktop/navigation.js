@@ -19,7 +19,7 @@ function desktopNavEnter(route){
  if(route.kind!=="reader"&&typeof desktopTransientPages!=="undefined")desktopTransientPages.clear();
  if(desktopNavRestoring){desktopNavigation.update(route);return}
  if(desktopNavigation.current()?.kind==="reader"&&reader)desktopNavigation.update({id:reader.chapter.id,opts:{mode:reader.mode,dir:reader.dir,edition:reader.edition,page:reader.page}});
- desktopNavigation.enter(route,window.scrollY||0);
+ if(desktopNavigation.enter(route,mkWorkspaceScrollTop()))mkWorkspaceScrollTo(0);
 }
 function desktopNavOnline(){
  desktopNavEnter({key:"online:"+onlineTab+(onlineTab==="series"?":"+onlineURL:""),kind:"online",tab:onlineTab,
@@ -55,7 +55,7 @@ function desktopBack(){
   else if(target.kind==="filtered-library"){mkDashScope="local";mkLibraryFilter=target.filter;libraryView()}
   else {mkDashScope="local";mkLibraryFilter=null;libraryView()}
  }finally{desktopNavRestoring=false}
- requestAnimationFrame(()=>window.scrollTo({top:target.scroll||0,behavior:"instant"}));return true;
+ requestAnimationFrame(()=>mkWorkspaceScrollTo(target.scroll||0));return true;
 }
 // Only explicitly paired themes are toggled; never replace a custom
 // palette with an unrelated color scheme.
