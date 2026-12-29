@@ -59,14 +59,14 @@ function bindDesktopReaderMenu(){
  $("#menu-page").onchange=e=>{closeDialog();goPage(clamp(Number(e.target.value)||1,1,readCount())-1)};
 }
 // Local application dialog, never a website/localhost browser-native alert.
-function desktopConfirmGuestAction({url,intent,sameOrigin,cover}){
+function desktopConfirmGuestAction({url,intent,sameOrigin,cover,metadata}){
  if(!embedOpen)return Promise.resolve();
  if(intent==="app-back"){desktopBack();return Promise.resolve()}
  if(intent==="open-tab"&&sameOrigin){desktopOpenTab(url);return Promise.resolve()}
  const verb={read:"Read in MangaKa",save:"Add to library",download:"Choose chapters","open-tab":"Open new tab","open-tab-script":"Open new tab"}[intent]||"Continue";
  return new Promise(resolve=>{
   let accepted=false;
-  const done=()=>{dialog.removeEventListener("close",done);if(accepted&&embedOpen){if(intent.startsWith("open-tab"))desktopOpenTab(url);else loadOnlineSeries(url,"",intent,cover)}resolve()};
+  const done=()=>{dialog.removeEventListener("close",done);if(accepted&&embedOpen){if(intent.startsWith("open-tab"))desktopOpenTab(url);else loadOnlineSeries(url,"",intent,cover,metadata)}resolve()};
   dialog.addEventListener("close",done,{once:true});
   showDialog(dialogTitle(verb,"Confirm this manga source")+'<div class="space-y-4 p-5"><p class="break-all text-sm text-muted">'+esc(url)+'</p><div class="flex justify-end gap-2"><button type="button" id="guest-cancel" class="btn">Cancel</button><button type="button" id="guest-approve" class="btn btn-primary">'+esc(verb)+'</button></div></div>');
   $("#guest-cancel").onclick=()=>closeDialog();
@@ -189,8 +189,8 @@ async function desktopSaveSeriesReference(item){
  if(index<0)savedSources.unshift(entry);else savedSources[index]=entry;
  saveOnline();if(coverData&&typeof seriesList!=="undefined"){const local=seriesList.find(s=>s.sourceUrl===item.url);if(local&&local.sourceCover!==coverData){local.sourceCover=coverData;await writes([["series",local]]).catch(()=>{})}}say("Saved to your online library. Download chapters for offline reading.");
 }
-function desktopSavedView(){
- return onlineIntro("Saved series","Read online or download selected chapters for offline reading.")+(savedSources.length?'<div class="'+desktopLayoutClass("cards")+'">'+savedSources.map(s=>{
+function desktopSavedView(items=savedSources,showIntro=true){
+ return (showIntro?onlineIntro("Saved series","Read online or download selected chapters for offline reading."):"")+(items.length?'<div class="'+desktopLayoutClass("cards")+'">'+items.map(s=>{
  const data=desktopCoverData(s.coverData),attr='data-url="'+esc(s.url)+'"';
  return '<article class="mk-title card"><button class="mk-cover cover" data-action="catalog-open" '+attr+' aria-label="Open '+esc(s.title)+'">'+coverPlaceholder()+(data?'<img class="mk-saved-cover" src="'+esc(data)+'" alt="" loading="lazy" decoding="async">':"")+'<span class="source-badge mk-card-source-badge">'+esc(s.source)+'</span></button><div class="mk-title-data"><p class="text-xs text-muted"><span class="mk-card-source-label">'+esc(s.source)+'</span>'+(s.updates?.fresh?.length?'<span class="mk-new-tag">'+s.updates.fresh.length+' new</span>':"")+'</p><h2 class="mk-card-name mt-1 font-semibold">'+esc(s.title)+'</h2><div class="mk-actions mk-saved-actions">'+btn("book","Chapters","catalog-open","btn btn-primary",attr+' aria-label="Chapters" title="Chapters"')+btn("globe","","browse-link","icon-btn",attr+' aria-label="Browse source" title="Browse source"')+btn("settings","","series-updates","icon-btn",attr+' aria-label="Updates" title="Updates"')+btn("trash","","online-unsave","icon-btn",attr+' aria-label="Remove saved series" title="Remove saved series"')+'</div></div></article>';
  }).join("")+'</div>':'<div class="empty-state">No saved series yet. Add a series from a catalogue or website.</div>');

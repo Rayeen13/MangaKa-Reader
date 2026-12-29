@@ -8,7 +8,7 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  const page=await browser.newPage({viewport:{width:1920,height:1080}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(({image})=>{
-  const state=new Map(),titles=[{id:'a',title:'First comic',type:'manga'},{id:'b',title:'A very long manga title that deliberately wraps across many more than three lines so the full title is visible in a modern tooltip without changing the position of the cover',type:'manga'}];
+  const state=new Map(),titles=[{id:'a',title:'First comic',type:'manga',genres:['Action','Adventure'],publicationStatus:'ongoing'},{id:'b',title:'A very long manga title that deliberately wraps across many more than three lines so the full title is visible in a modern tooltip without changing the position of the cover',type:'manga',genres:['Adventure'],publicationStatus:'completed'}];
   window.__TAURI__={event:{listen:async()=>()=>{}},core:{invoke:async(name,args)=>{
    switch(name){
     case 'library_status':return {root:'QA/mangas'};
@@ -36,6 +36,17 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
   await page.waitForFunction(()=>document.querySelector(".workspace-rail").getBoundingClientRect().width>=224);
 
  assert.equal(await page.locator('dialog[open] #mk-onboarding').count(),0,'Existing library must not be interrupted');
+ await click("dashboard");await page.getByRole("heading",{name:"Dashboard",exact:true}).waitFor();
+ assert.equal(await page.locator('[data-kind="progress"][data-value="all"] strong').innerText(),"2");
+ assert.equal(await page.locator('[data-kind="progress"][data-value="unread"] strong').innerText(),"2");
+ await click("dash-categories");await page.getByRole("heading",{name:"Categories",exact:true}).waitFor();
+ await page.locator('[data-kind="genre"][data-value="Adventure"]').click();
+ assert.equal(await page.locator("main [data-series]").count(),2);
+ await page.locator("#mk-dash-exact").check();assert.equal(await page.locator("main [data-series]").count(),1);
+ await click("dash-categories");await page.locator('[data-kind="genre"][data-value="Action"]').click();
+ assert.equal(await page.locator("main [data-series]").count(),1);
+ await click("dash-clear");assert.equal(await page.locator("main [data-series]").count(),2);
+
  await click('settings');
  await page.locator("#mk-shell-layout").selectOption("classic");
  assert.equal(await page.locator("html").getAttribute("data-shell-layout"),"classic");

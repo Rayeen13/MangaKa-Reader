@@ -8,11 +8,14 @@ let playwright;try{playwright=require('playwright')}catch{playwright=require('..
   const id='a25cd4ce-cde7-4c85-88c3-9d04a9070c16',other='a9ac0295-0e9a-4965-a2e7-edfdcf81681f';
   const markup=(name,uuid=id)=>`<article id="${name}" style="display:grid;grid-template-columns:80px 1fr;gap:8px;width:400px;margin:8px"><a href="/title/${uuid}"><img width="70" height="100" alt="cover"></a><div class="manga-card"><a href="/title/${uuid}/fixture"><img width="10" height="10" alt="">Fixture</a><p>Chapter 1</p></div></article>`;
   await page.route('https://mangadex.org/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body><section>'+markup('first')+markup('repeat')+markup('other',other)+'</section></body>'}));
+  await page.addInitScript({path:path.resolve(__dirname,'../src-tauri/src/guest-metadata.js')});
   await page.addInitScript({path:path.resolve(__dirname,'../src-tauri/src/guest-addon.js')});
   await page.goto('https://mangadex.org/');
   await page.waitForFunction(()=>document.querySelectorAll('mangaka-actions').length>=3);
   const counts=()=>page.locator('article').evaluateAll(cards=>cards.map(c=>c.querySelectorAll('mangaka-actions').length));
   assert.deepEqual(await counts(),[1,1,1]);
+  const metadata=await page.locator('#first').evaluate(el=>{const span=document.createElement('span');span.innerHTML='<i itemprop="genre">Action, Adventure</i><i data-publication-status="ongoing"></i>';el.append(span);return window.__mangakaReadMetadata(el)});
+  assert.deepEqual(metadata,{genres:['Action','Adventure'],status:'ongoing'});
   const initial=await page.locator('#first mangaka-actions').elementHandle();
   await page.locator('#first p').evaluate(p=>p.textContent='Chapter 2');
   await page.waitForTimeout(350);

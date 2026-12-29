@@ -3,7 +3,7 @@
 //! document never receives the native connector API.
 use crate::{connector::public_web_url, trusted};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{json,Value};
 use std::{collections::HashMap, sync::{Arc,Mutex}};
 use tauri::{AppHandle, Emitter, EventTarget, LogicalPosition, LogicalSize, Manager, State, WebviewUrl,
     webview::{NewWindowResponse, PermissionResponse, Webview, WebviewBuilder}};
@@ -76,6 +76,7 @@ pub async fn guest_open(webview: Webview, app: AppHandle, state: State<'_,GuestS
         .data_directory(guest_dir)
         .initialization_script_for_all_frames(include_str!("guest-dialogs.js"))
         .initialization_script_for_all_frames(format!("(()=>{{{}\n{}\n}})();",include_str!("../../content-filter.js"),include_str!("guest-filter.js")))
+        .initialization_script(include_str!("guest-metadata.js"))
         .initialization_script(include_str!("guest-tools.js"))
         .initialization_script(include_str!("guest-addon.js"))
         .on_navigation(move |url| {
@@ -86,7 +87,8 @@ pub async fn guest_open(webview: Webview, app: AppHandle, state: State<'_,GuestS
                 if ["read","save","download","open-tab","open-tab-script","app-back"].contains(&action) {
                     let target=url.query_pairs().find(|(k,_)|k=="target").and_then(|(_,v)|public_web_url(&v).ok()).map(|u|u.to_string());
                     let cover=url.query_pairs().find(|(k,_)|k=="cover").filter(|(_,v)|v.len()<=1800).and_then(|(_,v)|public_web_url(&v).ok()).map(|u|u.to_string());
-                    let _=nav_app.emit_to(EventTarget::webview("main"),"mangaka:guest-action",json!({"label":callback_label,"intent":action,"target":target,"cover":cover}));
+                    let metadata=url.query_pairs().find(|(k,_)|k=="metadata").filter(|(_,v)|v.len()<=2500).and_then(|(_,v)|serde_json::from_str::<Value>(&v).ok()).filter(|v|v.is_object());
+                    let _=nav_app.emit_to(EventTarget::webview("main"),"mangaka:guest-action",json!({"label":callback_label,"intent":action,"target":target,"cover":cover,"metadata":metadata}));
                 }
                 return false;
             }

@@ -124,3 +124,34 @@ The original v1 offline reader was tested with Chromium desktop and mobile-sized
 Current GitHub Actions validate Chromium archive imports and offline reload, and the real Windows Tauri/WebView2 GUI using controlled synthetic connector fixtures. Live third-party source reliability is not guaranteed. The Chromium mobile viewport is not a physical Android device; iOS/Safari and device-specific storage/install behavior have not been fully tested. Large archives, malformed books, and image codec support vary. The app uses defensive per-import page/entry/expanded-size limits and may ask for smaller batches.
 
 For developer browser tests, install Playwright separately, provide a compatible Chromium binary via CHROMIUM_PATH, and run the test scripts after building. The included synthetic fixtures are for tests only.
+
+## Collection dashboard (beta)
+
+Open **Offline → Dashboard**. Reading progress shows the number of distinct
+local series, all downloaded chapters read, partly read, and not started.
+A completed publication can still be unread, and an ongoing publication can
+have every currently downloaded chapter read. The two classifications are separate.
+
+Select a format or publication status to open the filtered collection. In
+**Categories**, select any category to include every series tagged with it;
+turn on **Only this genre** for titles with that single tag. Uncategorized and
+unknown counts are intentional. Edit an imported series via its **Series**
+dialog; new imports also accept comma-separated categories and publication status.
+The desktop dashboard can switch to saved online series independently, including
+manual metadata editing in the saved series' Updates dialog.
+
+On new online saves/downloads, MangaKa uses explicitly provided catalogue and
+connector metadata, or bounded genre/status/type labels from the clicked card.
+It does not send the content to a classifier, scan unrelated pages, or
+automatically retag existing entries. Missing labels remain unknown; duplicate
+saves do not replace metadata. A manual edit is the way to classify an existing series.
+
+**Settings → Privacy & reading statistics** enables the optional local graph.
+It is off initially. Active reading is estimated in the focused visible reader,
+excluding idle periods after two minutes; a chapter reaching its end counts
+once per local date, with a short dwell for single-spread chapters. Charts show
+7 or 30 days, with up to 365 days retained while recording. Disable to stop
+recording; Clear reading statistics deletes the aggregate history without
+removing library files, bookmarks, or normal chapter progress. The desktop
+stores the aggregate in its local manga library and the hosted PWA uses local
+browser storage. No data is sent to MangaKa servers.

@@ -6,7 +6,7 @@
 
 A lightweight, local-first manga, manhwa and comic reader. Import your own archives, read offline, and organize editions without an account or advertising.
 
-**Desktop 2.6.0-beta.14 · Hosted offline PWA (beta) · Legacy local browser 2.1.0-beta.1**
+**Desktop 2.6.0-beta.15 · Hosted offline PWA (beta) · Legacy local browser 2.1.0-beta.1**
 
 The desktop embedded browser includes per-website visual filters (Allow adult content, Blur, Hide) and editable metadata categories and individual tags. Hide is the default and conceals unclassified media. This is a local cosmetic filter, not an image classifier or guaranteed workplace safety barrier; sites can mislabel or bypass cosmetic rules. The hosted offline PWA does not control external browser tabs. Filter preferences stay on this device; remote websites still receive ordinary browsing requests.
 

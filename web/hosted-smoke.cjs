@@ -37,6 +37,29 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.getByRole("button",{name:"Try sample library"}).click();
   await page.locator('main [data-series="mangaka-original-demo-quiet-orbit"]').waitFor();
   assert.equal(await page.locator("main [data-series]").count(),4);
+  await page.locator('[data-action="dashboard"]:visible').first().click();
+  await page.getByRole("heading",{name:"Dashboard",exact:true}).waitFor();
+  assert.equal(await page.locator('[data-kind="progress"][data-value="all"] strong').innerText(),"4");
+  await page.screenshot({path:path.join(shots,"dashboard.png")});
+  assert.match(await page.locator(".mk-dash-activity").innerText(),/statistics are off/);
+  await page.locator('[data-action="dash-categories"]:visible').first().click();
+  await page.locator('[data-kind="genre"][data-value=""]').click();
+  assert.equal(await page.locator("main [data-series]").count(),4);
+  await page.locator('[data-action="dash-clear"]').click();
+  await page.locator('main [data-series="mangaka-original-demo-quiet-orbit"]').click();
+  await page.locator('[data-action="edit-series"]').click();
+  await page.locator("#mk-edit-genres").fill("Action, Adventure");
+  await page.locator("#mk-edit-publication").selectOption("completed");
+  await page.locator("#series-edit button[type=submit]").click();
+  await page.locator('[data-action="dashboard"]:visible').first().click();
+  await page.locator('[data-action="dash-categories"]').click();
+  await page.locator('[data-kind="genre"][data-value="Adventure"]').click();
+  assert.equal(await page.locator("main [data-series]").count(),1);
+  await page.locator("#mk-dash-exact").check();
+  assert.equal(await page.locator("main [data-series]").count(),0);
+  await page.locator('[data-action="dash-clear"]').click();
+  assert.equal(await page.locator("main [data-series]").count(),4);
+
   await page.waitForFunction(()=>document.querySelectorAll("[data-cover-id] img").length===4);
   await page.locator("[data-cover-id] img").evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
   await page.screenshot({path:path.join(shots,"library-graphite.png")});
@@ -214,8 +237,9 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.locator("#mk-ripple-background-mode").selectOption("inherit");
   await page.locator('[data-action="close-dialog"]').first().click();
   await lens.evaluate(el=>el.removeAttribute("data-mk-ripple"));
-  await page.waitForFunction(()=>!document.querySelector(".mk-adjacent-lens")?.hasAttribute("data-mk-rippling"));
-  await page.mouse.move(15,15);await move();
+  await page.mouse.move(15,15);
+  await page.waitForFunction(()=>!document.querySelector(".mk-adjacent-lens")?.hasAttribute("data-mk-rippling")&&!document.querySelector(".mk-optics-lens")?.hasAttribute("data-mk-rippling"));
+  await move();
   await page.waitForFunction(()=>document.querySelector(".mk-optics-lens")?.dataset.mkRippling==="true");
   const waveState=()=>lens.evaluate(el=>{
    const filter=document.getElementById(el.style.getPropertyValue("--mk-glass-lens").match(/#([^"]+)/)[1]),image=filter.querySelector('[result="waveTexture0"]'),mix=filter.querySelector('[result="waveMixed0"]');

@@ -29,11 +29,12 @@ rep(`<div class="rail-brand">'+brand()+'</div><div class="workspace-switch"`,`<d
 rep(`function navItem(name,label,action,active=false){return btn(name,label,action,"workspace-nav-item"+(active?" is-active":""))}`,`function navItem(name,label,action,active=false){return btn(name,label,action,"workspace-nav-item"+(active?" is-active":""),'aria-label="'+esc(label)+'" title="'+esc(label)+'"')}`);
 rep(`data-action="mode-offline">Offline</button><button class="'+(online?"active":"")+'" data-action="mode-online">Online</button></div><div class="rail-label">`,`data-action="mode-offline" data-short="Off" aria-label="Offline workspace" title="Offline workspace">Offline</button><button class="'+(online?"active":"")+'" data-action="mode-online" data-short="On" aria-label="Online workspace" title="Online workspace">Online</button></div><div class="rail-label">`);
 rep('case"settings":preferences(false);break;','case"shell-rail":mkToggleShellRail();break;case"settings":preferences(false);break;');
+require('../shared/dashboard-patches.cjs')(rep,read,false);
 rep('</head>','<link rel="stylesheet" href="./theme-art.css">\n</head>');
 rep("</body>","<script>"+read("shared/reading-controls.js")+"</script>\n</body>");
 fs.mkdirSync(out,{recursive:true});
 fs.writeFileSync(path.join(out,"index.html"),html);
-const css=["desktop/theme-variants.css","desktop/theme-art.css","web/hosted.css","shared/reading-controls.css","shared/liquid-glass.css","shared/motion.css","shared/collection-layout.css","shared/modal-layout.css","shared/inset-shell.css"].map(read).join("\n");fs.writeFileSync(path.join(out,"theme-art.css"),css);
+const css=["desktop/theme-variants.css","desktop/theme-art.css","web/hosted.css","shared/reading-controls.css","shared/liquid-glass.css","shared/motion.css","shared/collection-layout.css","shared/modal-layout.css","shared/inset-shell.css","shared/library-dashboard.css"].map(read).join("\n");fs.writeFileSync(path.join(out,"theme-art.css"),css);
 fs.cpSync(path.join(root,"desktop/theme-art"),path.join(out,"theme-art"),{recursive:true});
 fs.cpSync(path.join(root,"icons"),path.join(out,"icons"),{recursive:true});
 for(const f of ["manifest.webmanifest","LICENSE","JSZip-LICENSE.txt","PDFjs-LICENSE.txt","libarchive-LICENSE.txt","Tailwind-LICENSE.txt","THIRD_PARTY_NOTICES.md"])fs.copyFileSync(path.join(root,f),path.join(out,f));

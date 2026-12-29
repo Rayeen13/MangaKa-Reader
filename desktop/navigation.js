@@ -49,7 +49,11 @@ function desktopBack(){
   }else if(target.kind==="series")seriesView(target.id,target.lang);
   else if(target.kind==="activity")activityView(target.tab);
   else if(target.kind==="reader")openReader(target.id,target.opts);
-  else libraryView();
+  else if(target.kind==="dashboard"){mkDashScope=target.scope||"local";mkDashboard()}
+  else if(target.kind==="categories"){mkDashScope=target.scope||"local";mkCategories()}
+  else if(target.kind==="saved-filter"){mkDashScope="saved";mkLibraryFilter=target.filter;mkDashSavedResults()}
+  else if(target.kind==="filtered-library"){mkDashScope="local";mkLibraryFilter=target.filter;libraryView()}
+  else {mkDashScope="local";mkLibraryFilter=null;libraryView()}
  }finally{desktopNavRestoring=false}
  requestAnimationFrame(()=>window.scrollTo({top:target.scroll||0,behavior:"instant"}));return true;
 }

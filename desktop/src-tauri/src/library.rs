@@ -182,7 +182,7 @@ impl DiskLibrary{
         self.prune_bookmarks()
     }
     fn json_path(&self,key:&str)->Result<PathBuf>{
-        Ok(self.root.join(match key{"bookmarks"=>"bookmarks/bookmarks.json","readings"=>"library/reading-history.json","saved"=>"library/saved-series.json","preferences"=>"library/preferences.json","sites"=>"library/site-visits.json","enabled"=>"library/enabled-sources.json","custom"=>"library/custom-sources.json",_=>return Err("Invalid library state key.".into())}))
+        Ok(self.root.join(match key{"bookmarks"=>"bookmarks/bookmarks.json","readings"=>"library/reading-history.json","daily-activity"=>"library/daily-activity.json","saved"=>"library/saved-series.json","preferences"=>"library/preferences.json","sites"=>"library/site-visits.json","enabled"=>"library/enabled-sources.json","custom"=>"library/custom-sources.json",_=>return Err("Invalid library state key.".into())}))
     }
     fn state_get(&self,key:&str)->Result<Value>{let path=self.json_path(key)?;if path.is_file(){file_json(&path)}else{Ok(Value::Null)}}
     fn state_put(&self,key:&str,value:Value)->Result<()>{

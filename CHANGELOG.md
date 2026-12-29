@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.15 — private collection dashboard
+
+- Dashboard format, genre, publication status, and local reading-progress counts; genre counts include multi-tag series, with exact-only opt-in. Separate saved online scope.
+- New source metadata from catalogue, listing and user-selected guest card labels; duplicate saves leave existing metadata intact, and manual category/status editing remains available.
+- Optional local 7/30-day activity charts for completed chapters and active reading time, with disable and clear controls. Existing reading progress is independent.
+
 ## 2.6.0-beta.14 — inset workspace and experimental UI primitives
 
 - Default elevated workspace, recessed navigation, compact rail and local layout/radius preferences for desktop and hosted PWA.

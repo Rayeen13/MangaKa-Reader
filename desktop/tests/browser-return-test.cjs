@@ -9,11 +9,12 @@ function block(start,end){
 const code=[
  block('function closeEmbedded(){','\n'),
  block('let desktopTabs=[],desktopActiveTab=null;','function desktopTrackTab('),
+ block('function mkNewSourceMetadata(','function mkDashFilterTitle('),
  block('async function loadOnlineSeries(','async function loadCatalog('),
  block('function browseSite(raw,resume=false,tabId=null){','\nif(desktopAvailable()){'),
  block('async function onlineAction(a,el){','\n}')+'\n}'
 ].join('\n');
-const exercise=new Function('assert','requestedUrl',`
+const exercise=new Function('assert','requestedUrl','mkSourceMetadata','mkSourceFormat',`
  let workspaceMode="online",onlineTab="catalog",embedOpen=true,embeddedURL="https://example.org/search?q=series";
  let onlineListing=null,onlineBusy=false,onlineStage="",onlineError="",onlineURL="",selectedLanguage,selectedGroup,selectedType="manga";
  let events=[],opened=[],apiError=false,modalCount=0,catalogData=null,savedSources=[];
@@ -52,4 +53,4 @@ const exercise=new Function('assert','requestedUrl',`
   assert.equal(onlineTab,"sources");assert.equal(events.at(-1),"dashboard");
  })();
 `);
-exercise(assert,process.env.MANGAKA_TEST_URL||"https://example.org/title").then(()=>console.log('PASS: browser-origin chapter list, error return, no reload, and normal Sources navigation')).catch(e=>{console.error(e);process.exitCode=1});
+exercise(assert,process.env.MANGAKA_TEST_URL||"https://example.org/title",require("../../shared/library-dashboard.js").mkSourceMetadata,require("../../shared/library-dashboard.js").mkSourceFormat).then(()=>console.log('PASS: browser-origin chapter list, error return, no reload, and normal Sources navigation')).catch(e=>{console.error(e);process.exitCode=1});

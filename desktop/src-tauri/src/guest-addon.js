@@ -99,7 +99,7 @@
       button.addEventListener('click',event=>{
         if(!event.isTrusted)return;
         event.preventDefault();event.stopPropagation();
-        const cover=coverFor(card);location.assign('https://mangaka.invalid/__action/'+action+'?target='+encodeURIComponent(host.dataset.mangakaTarget)+(cover?'&cover='+encodeURIComponent(cover):''));
+        const cover=coverFor(card),metadata=window.__mangakaReadMetadata?.(card);location.assign('https://mangaka.invalid/__action/'+action+'?target='+encodeURIComponent(host.dataset.mangakaTarget)+(cover?'&cover='+encodeURIComponent(cover):'')+(metadata?'&metadata='+encodeURIComponent(JSON.stringify(metadata)):''));
       });
       box.append(button);
     }

@@ -1,0 +1,38 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const d=require("../../shared/library-dashboard.js");
+const titles=[{id:"a",type:"manga",genres:["Action","Adventure","action"],publicationStatus:"ongoing"},{id:"b",type:"webtoon",genres:["Adventure"],publicationStatus:"completed"},{id:"c",type:"comic",status:"hiatus"},{id:"d",type:"manhwa",genres:["Romance"],publicationStatus:"cancelled"}];
+const cc=[{seriesId:"a",finished:true},{seriesId:"a",lastRead:10},{seriesId:"b",finished:true},{seriesId:"c",progress:0}];
+const summary=d.mkDashSummary(titles);
+assert.equal(summary.formats.manga,1);assert.equal(summary.statuses.halted,1);assert.equal(summary.statuses.dropped,1);assert.equal(summary.uncategorized,1);
+assert.deepEqual(summary.genres.find(g=>g.name==="Adventure"),{name:"Adventure",count:2,exact:1});
+assert.equal(titles.filter(t=>d.mkDashFilter(t,{kind:"genre",value:"Action"})).length,1);
+assert.equal(titles.filter(t=>d.mkDashFilter(t,{kind:"genre",value:"Adventure"})).length,2);
+assert.equal(titles.filter(t=>d.mkDashFilter(t,{kind:"genre",value:"Adventure",exact:true})).length,1);
+assert.equal(titles.filter(t=>d.mkDashFilter(t,{kind:"genre",value:""})).length,1);
+assert.equal(d.mkReadProgress(titles[0],cc),"reading");assert.equal(d.mkReadProgress(titles[1],cc),"read");assert.equal(d.mkReadProgress(titles[2],cc),"unread");assert.equal(d.mkReadProgress(titles[3],cc),"unread");
+assert.equal(titles.filter(t=>d.mkDashFilter(t,{kind:"progress",value:"reading"},cc)).length,1);
+assert.deepEqual(d.mkSourceMetadata({genres:["Action Adventure","action","<img>"],status:"hiatus"},{tags:[{attributes:{name:{en:"Romance"}}}],status:"ongoing"}),{genres:["Action","Adventure","Romance"],publicationStatus:"halted"});
+const day=d.mkLocalDay(),old="1990-01-01",norm=d.mkStatNormalize({[day]:{seconds:100000,completed:["a","a","b"]},[old]:{seconds:99}});
+assert.deepEqual(norm,{[day]:{seconds:86400,completed:["a","b"]}});assert.equal(d.mkStatDays(Date.now(),30).length,30);
+// Exercise the real generated adapter, including source enrichment only on creation.
+const html=fs.readFileSync(path.join(__dirname,"../frontend/index.html"),"utf8");
+assert.match(html,/if\(previous\)\{say\("Already saved/);
+assert.match(html,/sourceSeries\(listing\)\|\|\{\.\.\.mkNewSourceMetadata\(listing\)/);
+assert.match(html,/case"dash-filter":mkDashSelect\(el\)/);
+assert.match(html,/mkStatsEnabled\(\)\{return settings.readingStatistics===true/);
+assert.match(html,/mkStatsStop\(\);if\(!reader\|\|reader.online\?\.transient\)return/);
+new vm.Script(html.match(/<script>"use strict";([\s\S]*?)<\/script>/)[1]);
+// Run timer and completion logic against a deterministic local-only fake reader.
+let source=fs.readFileSync(path.join(__dirname,"../../shared/library-dashboard.js"),"utf8"),writes=0,time=Date.now();
+const context=vm.createContext({console,settings:{readingStatistics:false},reader:{s:{id:"series"},chapter:{key:"n:1",language:"en"},page:0},dialog:{open:false},document:{visibilityState:"visible",hasFocus:()=>true,querySelector:()=>({}),addEventListener(){}},window:{addEventListener(){}},safeLS:{get:()=>null,set:()=>writes++},readCount:()=>3,spreadLength:()=>1,setInterval:()=>1,clearInterval(){},Date:class extends Date{static now(){return time}},confirm:()=>true,say(){}});
+vm.runInContext(source,context);
+vm.runInContext("mkStatsObserve();mkStatsTick()",context);assert.equal(writes,0);
+vm.runInContext("settings.readingStatistics=true;mkStatsObserve()",context);time+=10000;
+vm.runInContext("mkStatsTick();reader.page=2;mkStatsObserve()",context);
+assert.equal(vm.runInContext("mkStatsLoad()[mkLocalDay()].seconds",context),10);
+assert.equal(vm.runInContext("mkStatsLoad()[mkLocalDay()].completed.length",context),1);
+vm.runInContext("reader.page=0;mkStatsObserve();reader.page=2;mkStatsObserve()",context);
+assert.equal(vm.runInContext("mkStatsLoad()[mkLocalDay()].completed.length",context),1);
+vm.runInContext("mkStatsStop();settings.readingStatistics=false",context);const before=writes;time+=10000;vm.runInContext("mkStatsObserve();mkStatsTick()",context);assert.equal(writes,before);
+vm.runInContext("mkStatsClear()",context);assert.equal(vm.runInContext("Object.keys(mkStatsLoad()).length",context),0);
+console.log("PASS: format, publication and reading counts; multi/exact genre filters; local-only opt-in activity, bounded retention and no duplicate chapter completions.");

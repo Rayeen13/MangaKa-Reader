@@ -47,6 +47,9 @@ pub struct Listing {
     chapters: Vec<Chapter>,
     languages: Value,
     truncated: bool,
+    genres: Vec<String>,
+    status: String,
+    format: String,
 }
 pub struct Connector {
     root: Option<PathBuf>,
@@ -358,9 +361,12 @@ fn parse_listing(src: &Value, url: &Url, lang: &str) -> Result<Listing> {
     }
     let title = text(&src["title"],300);
     let grabber = text(&src["grabber"],100);
+    let genres:Vec<String>=["genres","categories","tags"].iter().flat_map(|key|src[*key].as_array().into_iter().flatten()).filter_map(|v|v.as_str().or_else(||v["name"].as_str())).map(|s|s.chars().take(64).collect::<String>()).filter(|s|!s.is_empty()).take(32).collect();
+    let status=text(&src["status"],64);
+    let format=text(src.get("format").filter(|v|v.is_string()).or_else(||src.get("type")).unwrap_or(&Value::Null),32);
     Ok(Listing { session: Uuid::new_v4().simple().to_string(), url: url.to_string(), title: if title.is_empty() { "Untitled".into() } else { title },
         grabber: if grabber.is_empty() { url.host_str().unwrap_or("Source").into() } else { grabber },
-        chapters: rows, languages: src["languages"].clone(), truncated: chapters.len() > MAX_CHAPTERS })
+        chapters: rows, languages: src["languages"].clone(), truncated: chapters.len() > MAX_CHAPTERS, genres, status, format })
 }
 fn selected_release<'a>(source: &'a Listing, key: &str) -> Result<&'a Chapter> {
     let row = source.chapters.iter().find(|c| c.key == key && !c.locked && !c.unnumbered && c.number.is_some()).ok_or("This release is unavailable, locked, or does not have a chapter number.")?;
@@ -408,7 +414,8 @@ fn parse_catalog(raw:&Value, offset:i64) -> Result<Value> {
         let title = titles.and_then(|t|t.get("en").or_else(||t.values().next())).map(|v|text(v,300)).filter(|s|!s.is_empty()).unwrap_or_else(||"Untitled".into());
         let cover = item["relationships"].as_array().into_iter().flatten().find(|r|r["type"]=="cover_art").and_then(|r|r["attributes"]["fileName"].as_str()).filter(|f|!f.is_empty()&&f.len()<160&&f.bytes().all(|b|b.is_ascii_alphanumeric()||b==b'.'||b==b'-'||b==b'_')).map(|f|format!("https://uploads.mangadex.org/covers/{id}/{f}.256.jpg"));
         let languages:Vec<&str>=a["availableTranslatedLanguages"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(|l|l.len()<=24).collect();
-        items.push(json!({"title":title, "cover":cover, "languages":languages, "originalLanguage":a["originalLanguage"], "description":text(&a["description"]["en"],230),
+        let genres:Vec<String>=a["tags"].as_array().into_iter().flatten().filter(|t| matches!(t["attributes"]["group"].as_str(), Some("genre")|Some("theme"))).map(|t|text(&t["attributes"]["name"]["en"],64)).filter(|t|!t.is_empty()).take(32).collect();
+        items.push(json!({"title":title, "cover":cover, "languages":languages,"genres":genres, "originalLanguage":a["originalLanguage"], "description":text(&a["description"]["en"],230),
             "year":a["year"],"status":a["status"],"url":format!("https://mangadex.org/title/{id}")}));
     }
     Ok(json!({"items":items,"offset":offset,"total":raw["total"].as_u64().unwrap_or(0).min(10000),"limit":24}))
@@ -445,6 +452,10 @@ mod tests {
         assert!(public_web_url("https://mangadex.org/title/123").is_ok());
     }
     #[test] fn icon_types() { assert_eq!(icon_mime(b"\x89PNG\r\n\x1a\n"),Some("image/png")); assert_eq!(icon_mime(b"<svg>"),None); }
+    #[test] fn catalog_genres_are_explicit_and_bounded() {
+        let j=json!({"total":1,"data":[{"id":"a9ac0295-0e9a-4965-a2e7-edfdcf81681f","attributes":{"title":{"en":"Demo"},"status":"ongoing","tags":[{"attributes":{"group":"genre","name":{"en":"Action"}}},{"attributes":{"group":"theme","name":{"en":"Adventure"}}},{"attributes":{"group":"format","name":{"en":"Long Strip"}}}]}}]});
+        let v=parse_catalog(&j,0).unwrap();assert_eq!(v["items"][0]["genres"],json!(["Action","Adventure"]));assert_eq!(v["items"][0]["status"],"ongoing");
+    }
     #[test] fn invalid_catalog_ids_ignored() {
         let j=json!({"total":2,"data":[{"id":"not-an-id"},{"id":"a9ac0295-0e9a-4965-a2e7-edfdcf81681f","attributes":{"title":{"en":"Demo"},"description":{"en":"Hello"}}}]});
         let v=parse_catalog(&j,0).unwrap();assert_eq!(v["items"].as_array().unwrap().len(),1);

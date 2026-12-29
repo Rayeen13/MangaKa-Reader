@@ -51,7 +51,8 @@
   if(action==="save"||action==="download"){
    const raw=document.querySelector('meta[property="og:image"],meta[name="twitter:image"]')?.content;
    let cover="";try{const u=new URL(raw,location.href);if(raw&&/^https?:$/.test(u.protocol)&&!u.username&&!u.password&&u.href.length<=1800)cover=u.href}catch{}
-   location.assign("https://mangaka.invalid/__action/"+action+"?target="+encodeURIComponent(location.href)+(cover?"&cover="+encodeURIComponent(cover):""));
+   const detail=document.querySelector('[itemtype*="ComicSeries"],[itemtype*="Book"],.manga-info,.series-info,.post-title');const metadata=window.__mangakaReadMetadata?.(detail||document.head,true);
+   location.assign("https://mangaka.invalid/__action/"+action+"?target="+encodeURIComponent(location.href)+(cover?"&cover="+encodeURIComponent(cover):"")+(metadata?"&metadata="+encodeURIComponent(JSON.stringify(metadata)):""));
   }
   else if(action==="pick"){clear();picking=true;document.documentElement.style.cursor="crosshair"}
   else if(action==="undo"){clear();rules.pop();persist();apply()}

@@ -122,7 +122,7 @@
       if (event.payload?.label === label) announce(event.payload.url);
     }),
     tauri.event.listen('mangaka:guest-action', async event => {
-      const {label: sender,intent,target,cover} = event.payload||{};
+      const {label: sender,intent,target,cover,metadata} = event.payload||{};
       if (!desired || parked || sender!==label || confirming || !['read','save','download','open-tab','open-tab-script','app-back'].includes(intent)) return;
       confirming=true;
       const current=generation;
@@ -139,7 +139,7 @@
         suspended=true;
         await invoke('guest_visibility',{visible:false});
         if(!desired||sender!==label||generation!==current)return;
-        for(const cb of actionListeners)await cb({url:url.href,intent,sameOrigin,...(cover?{cover}:{})});
+        for(const cb of actionListeners)await cb({url:url.href,intent,sameOrigin,...(cover?{cover}:{}),...(metadata&&typeof metadata==="object"?{metadata}:{})});
       } catch(error){showError(error)}
       finally{
         if(generation===current&&desired&&sender===label&&suspended&&!parked){
