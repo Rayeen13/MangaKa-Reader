@@ -21,6 +21,9 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.goto("http://127.0.0.1:"+server.address().port+prefix);
   await page.getByRole("heading",{name:"Library",exact:true}).waitFor();
   assert.equal(await page.locator("html").getAttribute("data-shell-layout"),"inset");
+  // The initial inset layout animates margin and rail width for 200ms.
+  // Wait for the final geometry rather than sampling the entering frame.
+  await page.waitForFunction(()=>{const app=document.querySelector("#app"),rail=document.querySelector(".workspace-rail");if(!app||!rail)return false;const a=app.getBoundingClientRect(),r=rail.getBoundingClientRect();return a.x>=220&&r.width>=224&&Math.abs(a.x-r.right)<2});
   const frame=await page.locator("#app").evaluate(el=>({x:el.getBoundingClientRect().x,radius:parseFloat(getComputedStyle(el).borderTopLeftRadius),top:el.getBoundingClientRect().top}));
   assert.ok(frame.x>=220&&frame.radius>=12&&frame.top>0,JSON.stringify(frame));
   assert.equal(await page.locator(".workspace-rail").evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
