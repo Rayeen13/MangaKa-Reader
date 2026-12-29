@@ -68,3 +68,54 @@ palette variables to customize the shell. MangaKa persists its own preferences
 via `inset-shell.js`; layout defaults to inset, and classic remains available.
 The material and motion layers are independently opt-in; this is not yet a
 stable published package.
+
+### V6 starter pack — experimental layouts and building blocks
+
+Load `inset-shell.css` and `toolkit-controls.css` in that order. The latter
+provides five layout presets on `.rui-layout` via `data-rui-layout`:
+`framed`, `split`, `command`, `bento`, and `dock`. Add children with
+`.rui-layout-pane`. These layout presets are independent of the existing
+MangaKa shell. `toolkit-controls.js` exposes opt-in `RiyanzeControls`
+initializers for bulk selection (including partial selection), tag editing,
+and step navigation. See the component lab for working markup.
+Button sizes, feedback/empty states, loading indicators, searchable list
+examples and skeletons use the shared semantic palette. The examples are
+local and require no network or analytics. V6's more complex editable grid,
+dual-thumb slider, split-pane drag, scheduling and editor widgets remain
+future work; they are not advertised as implemented.
+
+### User-authored themes and extensions
+
+Light/dark are only sample palettes, not the theme API. Supply arbitrary semantic
+RGB triplets on the document root; use `color-scheme` to choose the appropriate
+native control polarity. Consumers can override public tokens after the base
+styles, or add their own component classes without changing the toolkit:
+
+```css
+:root {
+  color-scheme: dark;
+  --canvas: 16 27 30;
+  --surface: 24 39 42;
+  --raised: 40 56 58;
+  --ink: 239 246 243;
+  --muted: 169 190 184;
+  --accent: 86 221 174;
+  --accent-ink: 12 30 25;
+  --rui-control-radius: 14px;
+  --rui-card-radius: 20px;
+  --rui-pane-radius: 16px;
+  --rui-layout-radius: 22px;
+  --rui-component-gap: 12px;
+  --rui-component-padding: 14px;
+  --rui-control-height: 40px;
+}
+.my-widget { background: var(--rui-card); color: var(--rui-ink);
+  border: 1px solid var(--rui-border); border-radius: var(--rui-card-radius); }
+```
+
+Set `data-motion="reduced|off"` on the root to opt out of motion (the OS
+reduced-motion setting also applies). Keep new widgets aligned to the semantic
+tokens, keyboard focus and control sizing rather than inventing per-widget
+palettes. HTML/custom elements and application-framework wrappers can reuse
+these styles and DOM behaviors, but native platform ports have not yet been
+implemented. Theme export/import and scoped theme inheritance remain future work.

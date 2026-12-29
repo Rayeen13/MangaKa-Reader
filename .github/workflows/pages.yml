@@ -29,6 +29,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test hosted reader and capture real screenshots
         run: |
+          node web/ui-kit-smoke.cjs
           node web/hosted-smoke.cjs
           cp web/gallery.html .pages-dist/gallery.html
       - uses: actions/upload-artifact@v4
