@@ -33,6 +33,7 @@ rep(`function navItem(name,label,action,active=false){return btn(name,label,acti
 rep(`data-action="mode-offline">Offline</button><button class="'+(online?"active":"")+'" data-action="mode-online">Online</button></div><div class="rail-label">`,`data-action="mode-offline" data-short="Off" aria-label="Offline workspace" title="Offline workspace">Offline</button><button class="'+(online?"active":"")+'" data-action="mode-online" data-short="On" aria-label="Online workspace" title="Online workspace">Online</button></div><div class="rail-label">`);
 rep('case"settings":preferences(false);break;','case"shell-rail":mkToggleShellRail();break;case"settings":preferences(false);break;');
 require('../shared/dashboard-patches.cjs')(rep,read,false);
+html=require("../shared/inset-shell-patches.cjs")(html);
 rep('</head>','<link rel="stylesheet" href="./theme-art.css">\n</head>');
 rep("</body>","<script>"+read("shared/reading-controls.js")+"</script>\n</body>");
 fs.mkdirSync(out,{recursive:true});

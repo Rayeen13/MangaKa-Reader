@@ -24,9 +24,6 @@ module.exports=function dashboardPatches(rep,read,desktop){
  if(desktop){
   rep("+'</select><p class=\"mt-1 text-xs text-muted\">Only new chapters in this language are downloaded. Open the chapter list first to discover languages.</p></div><div class=\"text-xs text-muted\">Checks while MangaKa is open.","+'</select><p class=\"mt-1 text-xs text-muted\">Only new chapters in this language are downloaded. Open the chapter list first to discover languages.</p></div>'+mkDashEdit(s)+'<div class=\"text-xs text-muted\">Checks while MangaKa is open.");
   rep('s.autoDownload=$("#mk-auto-download").checked;','mkDashApplyEdit(s);s.autoDownload=$("#mk-auto-download").checked;');
-  rep('const previous=savedSources.find(s=>s.url===item.url);','const previous=savedSources.find(s=>s.url===item.url);if(previous){say("Already saved to your online library.");return}');
-  rep('saveOnline();if(coverData&&typeof seriesList!=="undefined"){const local=seriesList.find(s=>s.sourceUrl===item.url);if(local&&local.sourceCover!==coverData){local.sourceCover=coverData;await writes([["series",local]]).catch(()=>{})}}say(', 'saveOnline();say(');
-  rep('const entry={...savedSources[index],url:item.url,','if(index>=0)return;const entry={...mkNewSourceMetadata(item),type:mkNewSourceMetadata(item).type||"manga",url:item.url,');
   rep('let s=sourceSeries(listing)||{id:uid(),title:listing.title,type,created:Date.now()};','let s=sourceSeries(listing)||{...mkNewSourceMetadata(listing),id:uid(),title:listing.title,type,created:Date.now()};');
   rep('selectedType=desktopSavedEntry(onlineListing.url)?.type||selectedType;', 'selectedType=desktopSavedEntry(onlineListing.url)?.type||mkSourceFormat(onlineListing)||"manga";');
   rep('async function loadOnlineSeries(raw,language="",intent="",coverHint=""){','async function loadOnlineSeries(raw,language="",intent="",coverHint="",metadataHint=null){');

@@ -16,8 +16,6 @@
   }
   .mk-depth--window{position:fixed;top:0;left:0;right:0}
   .mk-depth--workspace{position:absolute;bottom:0;left:0;right:0;width:100%}
-  :root[data-shell-layout=inset] #app:has(>.workspace-header){scrollbar-width:none}
-  :root[data-shell-layout=inset] #app:has(>.workspace-header)::-webkit-scrollbar{display:none;width:0;height:0}
   .mk-depth--dialog{position:sticky;top:0;width:100%;margin-bottom:-3px}
   /* Other locally scrollable areas keep a narrow, non-obtrusive scrollbar. */
   :where(.workspace-nav,.online-main,.reader-panel){scrollbar-width:thin;scrollbar-color:rgb(var(--accent)/.45) transparent}

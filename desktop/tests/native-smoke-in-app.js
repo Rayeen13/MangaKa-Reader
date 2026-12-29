@@ -30,6 +30,11 @@ window.addEventListener("load", async()=>{
   q("#mk-tour-skip").click();
   await until(async()=>!(q("dialog[open]"))&&(await library.stateGet("preferences"))?.desktopOnboarded===true,"persisted welcome dismissal");
   check(!button("install"),"Install button visible in desktop");
+  const frame=q("#app"),chrome=q("#app>.workspace-header"),pane=q("#app>.mk-workspace-scroll");
+  check(frame&&chrome&&pane&&!pane.contains(chrome),"Inset header must be outside the scroll region");
+  check(Math.abs(chrome.getBoundingClientRect().top-frame.getBoundingClientRect().top)<=2,"Inset header must start flush with the frame");
+  check(getComputedStyle(pane).overscrollBehaviorY==="none","Workspace must disable elastic overscroll");
+  results.push("Native inset frame and header are independent of scrolling");
   results.push("Native window, real IPC, isolated disk library");
   const origin=window.__mangakaQaOrigin,series=origin+"/qa-fixture/title/mangaka-qa";
   const shelf=intent=>origin+"/qa-fixture/shelf?click="+intent;

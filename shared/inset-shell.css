@@ -163,7 +163,7 @@
  grid-template-rows:minmax(0,1fr);overflow:hidden;
 }
 .rui-shell[data-rui-scroll=contained]>.rui-rail{
- min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ min-height:0;overflow:auto;overscroll-behavior:none;scrollbar-width:thin;
 }
 .rui-shell[data-rui-scroll=contained]>.rui-workspace{
  min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
@@ -175,7 +175,7 @@
 .rui-shell[data-rui-scroll=contained] .rui-workspace-scroll{
  display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-content:start;
  min-width:0;min-height:0;padding:0 26px 26px;overflow:auto;
- overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgb(var(--ink,244 244 245)/.23) transparent;
+ overscroll-behavior:none;scrollbar-width:thin;scrollbar-color:rgb(var(--ink,244 244 245)/.23) transparent;
 }
 .rui-workspace-scroll:focus-visible{outline:2px solid var(--rui-accent);outline-offset:-2px}
 @media(max-width:800px){
@@ -191,20 +191,29 @@
 }
 
 
-/* MangaKa adapter: inset frame is viewport chrome, not part of the document scroll.
-   Scope to workspace screens only; comic reading and classic mode keep document flow. */
-:root[data-shell-layout=inset]:has(#app>.workspace-header){overflow:hidden}
+/* MangaKa adapter: inset frame and header are not scroll containers.
+   The content pane is the only scroll owner. "none" disables the local
+   elastic overscroll affordance as well as scroll chaining. */
+.mk-workspace-scroll{display:contents}
+:root[data-shell-layout=inset]:has(#app>.workspace-header){overflow:hidden;overscroll-behavior:none}
 :root[data-shell-layout=inset] body:has(#app>.workspace-header){
- display:flow-root;height:100vh;height:100dvh;overflow:hidden;
+ display:flow-root;height:100vh;height:100dvh;min-height:0;overflow:hidden;overscroll-behavior:none;
 }
 :root[data-shell-layout=inset] #app:has(>.workspace-header){
  height:calc(100vh - 2 * var(--rui-gap));height:calc(100dvh - 2 * var(--rui-gap));
- min-height:0;overflow:auto;overscroll-behavior:contain;
- scrollbar-width:thin;scrollbar-color:rgb(var(--ink)/.23) transparent;
+ min-height:0;overflow:hidden;overscroll-behavior:none;
+}
+:root[data-shell-layout=inset] #app:has(>.mk-workspace-scroll){
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
 }
 :root[data-shell-layout=inset] #app:has(>.workspace-header)>.workspace-header{
- top:0;
+ position:relative;top:0;min-width:0;grid-row:1;
 }
+:root[data-shell-layout=inset] #app>.mk-workspace-scroll{
+ display:block;grid-row:2;min-width:0;min-height:0;overflow:auto;overscroll-behavior:none;
+ scrollbar-width:thin;scrollbar-color:rgb(var(--ink)/.23) transparent;
+}
+:root[data-shell-layout=inset] #app>.mk-workspace-scroll:focus-visible{outline:2px solid var(--rui-accent);outline-offset:-2px}
 :root[data-shell-layout=inset] #app:has(>.embedded-shell){overflow:hidden}
 @media(max-width:800px){
  :root[data-shell-layout=inset] #app:has(>.workspace-header){height:calc(100dvh - 12px)}
@@ -213,6 +222,10 @@
  :root[data-shell-layout=inset]:has(#app>.workspace-header),
  :root[data-shell-layout=inset] body:has(#app>.workspace-header),
  :root[data-shell-layout=inset] #app:has(>.workspace-header){height:auto;overflow:visible}
+ :root[data-shell-layout=inset] #app:has(>.mk-workspace-scroll){display:block}
+ :root[data-shell-layout=inset] #app>.mk-workspace-scroll{overflow:visible}
 }
-
-@media (forced-colors:none){:root[data-shell-layout=inset] #app:has(>.workspace-header){scrollbar-width:none}}
+@media (forced-colors:none){
+ :root[data-shell-layout=inset] #app>.mk-workspace-scroll{scrollbar-width:none}
+ :root[data-shell-layout=inset] #app>.mk-workspace-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+}

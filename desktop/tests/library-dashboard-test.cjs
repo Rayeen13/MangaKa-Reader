@@ -16,7 +16,7 @@ const day=d.mkLocalDay(),old="1990-01-01",norm=d.mkStatNormalize({[day]:{seconds
 assert.deepEqual(norm,{[day]:{seconds:86400,completed:["a","b"]}});assert.equal(d.mkStatDays(Date.now(),30).length,30);
 // Exercise the real generated adapter, including source enrichment only on creation.
 const html=fs.readFileSync(path.join(__dirname,"../frontend/index.html"),"utf8");
-assert.match(html,/if\(previous\)\{say\("Already saved/);
+assert.match(html,/if\(savedSources.some\(s=>s.url===item.url\)\)/);
 assert.match(html,/sourceSeries\(listing\)\|\|\{\.\.\.mkNewSourceMetadata\(listing\)/);
 assert.match(html,/case"dash-filter":mkDashSelect\(el\)/);
 assert.match(html,/mkStatsEnabled\(\)\{return settings.readingStatistics===true/);

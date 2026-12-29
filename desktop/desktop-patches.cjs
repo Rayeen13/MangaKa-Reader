@@ -51,7 +51,7 @@ module.exports=function apply(html,replaceOne,readText){
  rep(html.slice(cbzStart,cbzEnd),'  if(/\\.cbz$/i.test(name)){g.key=forced.key;g.label=forced.label;}');
 
  rep('const safeLS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};',
- 'let nativeReady=false,nativeLibraryPath="";const nativeKeys={"koma-settings":"preferences","mangaka-bookmarks":"bookmarks","mangaka-readings":"readings","mangaka-online-saved":"saved","mangaka-site-visits":"sites","mangaka-enabled-sources":"enabled","mangaka-custom-sources":"custom"};const safeLS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}if(nativeReady&&nativeKeys[k])window.MangaKaDesktop.library.statePut(nativeKeys[k],JSON.parse(v)).catch(()=>{})}};');
+ 'let nativeReady=false,nativeLibraryPath="";const nativeKeys={"koma-settings":"preferences","mangaka-bookmarks":"bookmarks","mangaka-readings":"readings","mangaka-online-saved":"saved","mangaka-site-visits":"sites","mangaka-enabled-sources":"enabled","mangaka-custom-sources":"custom"};const safeLS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}if(nativeReady&&nativeKeys[k]){const task=window.MangaKaDesktop.library.statePut(nativeKeys[k],JSON.parse(v));task.catch(()=>{});return task}}};');
  rep('async function all(store){return db?', 'async function all(store){if(window.MangaKaDesktop?.library)return window.MangaKaDesktop.library.all(store);return db?');
  rep('async function get(store,id){return db?', 'async function get(store,id){if(window.MangaKaDesktop?.library)return window.MangaKaDesktop.library.get(store,id);return db?');
  rep('async function writes(entries){','async function writes(entries){if(window.MangaKaDesktop?.library)return window.MangaKaDesktop.library.writes(entries);');
@@ -90,6 +90,7 @@ module.exports=function apply(html,replaceOne,readText){
  if(pager<0)throw Error("Catalogue pager missing");
  rep(html.slice(start,pager),"d?desktopCatalogResults(d)+'");
  rep('function bindOnline(){','function bindOnline(){desktopBindChapterSelection();if($("#desktop-catalog-layout"))$("#desktop-catalog-layout").onchange=e=>{settings.catalogLayout=e.target.value;saveSettings();onlineView()};if($("#desktop-catalog-language"))$("#desktop-catalog-language").onchange=e=>{settings.catalogLanguage=e.target.value;saveSettings();onlineView()};');
+ rep('function saveOnline(){safeLS.set("mangaka-online-saved",JSON.stringify(savedSources))}','function saveOnline(){return safeLS.set("mangaka-online-saved",JSON.stringify(savedSources))}');
  // Retain actual source covers in native saved references.
  const saveStart=html.indexOf('function saveSeriesReference(item){');
  const saveEnd=html.indexOf('function isSaved(',saveStart);
@@ -102,8 +103,8 @@ module.exports=function apply(html,replaceOne,readText){
  rep('async function loadOnlineSeries(raw,language="",intent=""){','async function loadOnlineSeries(raw,language="",intent="",coverHint=""){');
  rep('onlineListing=await api("list",{url,language});','onlineListing=await api("list",{url,language});onlineListing.cover=desktopCoverUrl(coverHint)||desktopCoverUrl(catalogData?.items?.find(x=>x.url===url)?.cover)||desktopCoverUrl(savedSources.find(x=>x.url===url)?.coverUrl);');
  rep('if(intent==="save")saveSeriesReference(onlineListing);','if(intent==="save")await saveSeriesReference(onlineListing);');
- rep('case"catalog-save":saveSeriesReference({url:el.dataset.url,title:el.dataset.title});onlineView();return true;','case"catalog-save":await saveSeriesReference({url:el.dataset.url,title:el.dataset.title,cover:catalogData?.items?.find(x=>x.url===el.dataset.url)?.cover});onlineView();return true;');
- rep('case"online-save":saveSeriesReference(onlineListing);onlineView();return true;','case"online-save":await saveSeriesReference(onlineListing);onlineView();return true;');
+ rep('case"catalog-save":saveSeriesReference({url:el.dataset.url,title:el.dataset.title});onlineView();return true;','case"catalog-save":await saveSeriesReference({url:el.dataset.url,title:el.dataset.title,cover:catalogData?.items?.find(x=>x.url===el.dataset.url)?.cover});return true;');
+ rep('case"online-save":saveSeriesReference(onlineListing);onlineView();return true;','case"online-save":await saveSeriesReference(onlineListing);return true;');
  // Downloaded series use the same saved cover instead of a chapter page when available.
  rep('function cardCover(s){return', 'function cardCover(s){const artwork=desktopCoverData(s.sourceCover);if(artwork)return \'<div class="cover relative w-full overflow-hidden rounded-xl">\'+coverPlaceholder()+\'<img class="absolute inset-0 h-full w-full object-cover" src="\'+esc(artwork)+\'" alt="" loading="lazy">\'+sourceBadge(s)+\'</div>\';return');
  rep('s={...s,sourceUrl:s.sourceUrl||listing.url,sourceDomain:sourceDomain(listing.url),updated:Date.now()};','s={...s,sourceUrl:s.sourceUrl||listing.url,sourceDomain:sourceDomain(listing.url),updated:Date.now()};if(!desktopCoverData(s.sourceCover))s.sourceCover=desktopCoverData(savedSources.find(x=>x.url===listing.url)?.coverData)||await desktopCoverThumbnail(desktopCoverUrl(listing.cover));');

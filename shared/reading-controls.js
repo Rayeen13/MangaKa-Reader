@@ -22,11 +22,11 @@
     pending=false;
     const scroll=document.scrollingElement;
     const modal=document.querySelector("dialog.dialog[open]");
-    const workspace=document.documentElement.dataset.shellLayout==="inset"&&document.querySelector("#app:has(>.workspace-header)");
+    const workspace=document.documentElement.dataset.shellLayout==="inset"&&document.querySelector("#app > .mk-workspace-scroll");
     const reader=document.querySelector(".reader-shell");
     // Keep workspace progress inside its own stationary header; the reader has its own progress.
     updateIndicator(root,workspace||modal||reader||!scroll?null:depth(scroll.scrollTop,scroll.scrollHeight,scroll.clientHeight));
-    const header=workspace&&workspace.querySelector(":scope > .workspace-header");
+    const header=workspace&&document.querySelector("#app > .workspace-header");
     if(header){
       let indicator=header.querySelector(":scope > .mk-depth--workspace");
       if(!indicator){indicator=makeIndicator("workspace");header.append(indicator)}

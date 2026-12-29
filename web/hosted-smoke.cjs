@@ -28,9 +28,18 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   assert.ok(frame.x>=220&&frame.radius>=12&&frame.top>0,JSON.stringify(frame));
   // A long library must scroll inside the inset frame, never move the window chrome.
   const initialGeometry=await page.evaluate(()=>{const box=s=>document.querySelector(s).getBoundingClientRect();return {frame:box("#app").top,header:box(".workspace-header").top,rail:box(".workspace-rail").top}});
-  await page.locator("#app>main").evaluate(el=>{const filler=document.createElement("div");filler.id="qa-scroll-filler";filler.style.height="1800px";el.append(filler)});
-  await page.locator("#app").evaluate(el=>el.scrollTop=350);
-  await page.waitForFunction(()=>document.querySelector("#app").scrollTop>=300);
+  assert.ok(Math.abs(initialGeometry.header-initialGeometry.frame)<=2,"Header must start flush with frame");
+  assert.equal(await page.locator(".mk-workspace-scroll").evaluate(el=>getComputedStyle(el).overscrollBehaviorY),"none");
+  assert.equal(await page.locator(".workspace-header").evaluate(el=>el.parentElement.querySelector(".mk-workspace-scroll").contains(el)),false);
+  const contentBounds=await page.locator(".mk-workspace-scroll").boundingBox();
+  await page.mouse.move(contentBounds.x+Math.min(100,contentBounds.width/2),contentBounds.y+100);
+  await page.mouse.wheel(0,-700);
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator(".workspace-header").evaluate(el=>el.getBoundingClientRect().top),initialGeometry.header,"Upward scroll at top must not pull header down");
+
+  await page.locator("#app>.mk-workspace-scroll>main").evaluate(el=>{const filler=document.createElement("div");filler.id="qa-scroll-filler";filler.style.height="1800px";el.append(filler)});
+  await page.locator(".mk-workspace-scroll").evaluate(el=>el.scrollTop=350);
+  await page.waitForFunction(()=>document.querySelector(".mk-workspace-scroll").scrollTop>=300);
   const scrollGeometry=await page.evaluate(()=>{const box=s=>document.querySelector(s).getBoundingClientRect();return {frame:box("#app").top,header:box(".workspace-header").top,rail:box(".workspace-rail").top,document:scrollY,height:document.documentElement.scrollHeight,viewport:innerHeight}});
   assert.equal(scrollGeometry.frame,initialGeometry.frame,"Inset frame must not move");
   assert.equal(scrollGeometry.header,initialGeometry.header,"Header must stay pinned");
@@ -40,7 +49,7 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.locator(".workspace-header > .mk-depth--workspace:not([hidden])").waitFor();
   assert.equal(await page.locator(".mk-depth--window").evaluate(el=>el.hidden),true,"Document depth bar should not appear over the shell");
   await page.locator("#qa-scroll-filler").evaluate(el=>el.remove());
-  await page.locator("#app").evaluate(el=>el.scrollTop=0);
+  await page.locator(".mk-workspace-scroll").evaluate(el=>el.scrollTop=0);
 
   assert.equal(await page.locator(".workspace-rail").evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
   await page.locator(".mk-shell-toggle").click();

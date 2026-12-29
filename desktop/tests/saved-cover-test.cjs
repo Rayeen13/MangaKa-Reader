@@ -6,13 +6,21 @@ const test=new Function('assert',`
  const sourceDomain=value=>new URL(value).hostname;
  const esc=value=>String(value).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
  const onlineIntro=()=>'',desktopLayoutClass=()=> 'mk-collection mk-cards',coverPlaceholder=()=>'<span>placeholder</span>',btn=()=>'',say=()=>{};
- let savedSources=[],calls=0;
- const saveOnline=()=>calls++;
+ let savedSources=[],calls=0,fail=false;
+ const saveOnline=()=>{calls++;return fail?Promise.reject(Error("disk failure")):Promise.resolve()};
  ${code}
  return (async()=>{
   const url='https://example.org/title/a',cover='https://cdn.example.org/art.jpg',thumbnail='data:image/jpeg;base64,AAAA';
-  desktopCoverThumbnail=async value=>value===cover?thumbnail:'';
-  await desktopSaveSeriesReference({url,title:'A',cover});
+  let releaseCover;
+  desktopCoverThumbnail=value=>new Promise(resolve=>{releaseCover=()=>resolve(value===cover?thumbnail:"")});
+  const saving=desktopSaveSeriesReference({url,title:'A',cover});
+  assert.equal(savedSources.length,1,"optimistic insertion before persistence completes");
+  assert.equal(desktopPendingSaves.has(url),true);
+  assert.equal(savedSources[0].coverData,"");
+  assert.equal(await desktopSaveSeriesReference({url,title:'duplicate'}),false);
+  assert.equal(await saving,true,"save does not await cover fetch");
+  assert.equal(desktopPendingSaves.has(url),false);
+  releaseCover();await desktopSavedCoverTasks.get(url);
   assert.equal(savedSources[0].coverData,thumbnail);
   assert.equal(savedSources[0].coverUrl,cover);
   assert.match(desktopSavedView(),/class="mk-saved-cover"/);
@@ -25,6 +33,13 @@ const test=new Function('assert',`
   assert.equal(desktopCoverUrl('https://user:pass@example.org/a'),null);
   assert.equal(desktopCoverData('data:image/svg+xml;base64,AAAA'),'');
   assert.equal(calls,3);
+  fail=true;
+  const bad='https://other.example.org/title/b';
+  const failed=desktopSaveSeriesReference({url:bad,title:'B'});
+  assert.ok(savedSources.some(x=>x.url===bad));
+  assert.equal(await failed,false);
+  assert.ok(!savedSources.some(x=>x.url===bad));
+  assert.equal(desktopPendingSaves.has(bad),false);
  })();
 `);
 test(assert).then(()=>console.log('PASS: saved source cover persistence, thumbnail rendering, safe fallback and separate source identities')).catch(e=>{console.error(e);process.exitCode=1});

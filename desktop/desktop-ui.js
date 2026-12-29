@@ -4,8 +4,8 @@ function desktopLayoutClass(layout){return "mk-collection mk-"+(["cards","list",
 function desktopLanguageBadges(langs,limit=6){const unique=[...new Set(langs||[])];return '<span class="mk-language-row">'+unique.slice(0,limit).map(l=>'<span class="mk-language" title="'+esc(langLabel(l))+'">'+esc(langLabel(l))+'</span>').join("")+(unique.length>limit?'<span class="mk-language" title="'+esc(unique.slice(limit).map(langLabel).join(", "))+'">+'+(unique.length-limit)+'</span>':"")+'</span>'}
 function desktopLayoutPicker(id,value){return '<select class="field w-auto" id="'+id+'" aria-label="Collection layout">'+desktopLayoutOptions(value)+'</select>'}
 function desktopSaveButton(url,detail=false,title=""){
- const saved=isSaved(url);
- const label=saved?"Saved to library":"Add to library";return btn(saved?"check":"plus",detail?label:"",detail?"online-save":"catalog-save",(detail?"btn":"icon-btn")+(saved?" mk-state-active":""),'data-url="'+esc(url)+'" data-title="'+esc(title)+'" data-saved="'+saved+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+saved+'"');
+ const saved=isSaved(url),pending=desktopPendingSaves.has(url);
+ const label=pending?"Saving…":saved?"Saved to library":"Add to library";return btn(saved?"check":"plus",detail?label:"",detail?"online-save":"catalog-save",(detail?"btn":"icon-btn")+(saved?" mk-state-active":""),'data-url="'+esc(url)+'" data-title="'+esc(title)+'" data-saved="'+saved+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+saved+'"'+(pending?' aria-busy="true" disabled':''));
 }
 function desktopCatalogCard(x){
  const coverUrl=desktopCoverUrl(x.cover);
@@ -178,16 +178,52 @@ async function desktopFetchCoverThumbnail(url){
   return desktopCoverData(canvas.toDataURL("image/jpeg",0.72))||desktopCoverData(canvas.toDataURL("image/jpeg",0.45));
  }catch{return ""}
 }
+const desktopPendingSaves=new Set(),desktopSavedCoverTasks=new Map();
+function desktopRefreshSaveControls(url){
+ if(typeof document==="undefined")return;
+ for(const button of document.querySelectorAll('[data-action="catalog-save"],[data-action="online-save"]')){
+  if(button.dataset.url!==url)continue;
+  const detail=button.dataset.action==="online-save",focused=document.activeElement===button;
+  const template=document.createElement("template");template.innerHTML=desktopSaveButton(url,detail,button.dataset.title);
+  const replacement=template.content.firstElementChild;button.replaceWith(replacement);
+  if(focused&&!replacement.disabled)replacement.focus({preventScroll:true});
+  if(detail&&isSaved(url)&&!desktopPendingSaves.has(url)&&!replacement.parentElement.querySelector('[data-action="series-updates"]')){
+   replacement.insertAdjacentHTML("afterend",btn("settings","Updates","series-updates","btn",'data-url="'+esc(url)+'"'));
+  }
+ }
+}
+async function desktopEnrichSavedCover(entry){
+ const data=await desktopCoverThumbnail(entry.coverUrl);
+ if(!data||!savedSources.includes(entry))return;
+ entry.coverData=data;
+ try{await saveOnline()}catch{entry.coverData="";return}
+ if(!savedSources.includes(entry)||typeof document==="undefined")return;
+ for(const cover of document.querySelectorAll('.mk-title .mk-cover[data-action="catalog-open"]')){
+  if(cover.dataset.url!==entry.url||!cover.closest(".mk-title").querySelector(".mk-saved-actions")||cover.querySelector(".mk-saved-cover"))continue;
+  const img=document.createElement("img");img.className="mk-saved-cover";img.src=data;img.alt="";img.decoding="async";cover.insertBefore(img,cover.querySelector(".source-badge"));
+ }
+}
 async function desktopSaveSeriesReference(item){
- if(!item||!safeWebUrl(item.url))return;
- const previous=savedSources.find(s=>s.url===item.url);
- const coverUrl=desktopCoverUrl(item.cover)||desktopCoverUrl(previous?.coverUrl);
- const coverData=(coverUrl===previous?.coverUrl?desktopCoverData(previous?.coverData):"")||await desktopCoverThumbnail(coverUrl)||desktopCoverData(previous?.coverData);
- const index=savedSources.findIndex(s=>s.url===item.url);
- const entry={...savedSources[index],url:item.url,title:item.title||previous?.title||sourceDomain(item.url),source:item.grabber||previous?.source||sourceDomain(item.url),savedAt:Date.now(),coverUrl,coverData};
- if(item.chapters){entry.type=typeof selectedType!=="undefined"?selectedType:entry.type||"manga";entry.updates=desktopUpdateState(entry.updates,item);entry.availableLanguages=[...new Set(desktopAvailableRows(item).map(r=>r.language||"und"))]}
- if(index<0)savedSources.unshift(entry);else savedSources[index]=entry;
- saveOnline();if(coverData&&typeof seriesList!=="undefined"){const local=seriesList.find(s=>s.sourceUrl===item.url);if(local&&local.sourceCover!==coverData){local.sourceCover=coverData;await writes([["series",local]]).catch(()=>{})}}say("Saved to your online library. Download chapters for offline reading.");
+ if(!item||!safeWebUrl(item.url))return false;
+ if(savedSources.some(s=>s.url===item.url)){if(!desktopPendingSaves.has(item.url))say("Already saved to your online library.");return false}
+ const metadata=typeof mkNewSourceMetadata==="function"?mkNewSourceMetadata(item):{};
+ const entry={...metadata,type:metadata.type||"manga",url:item.url,title:item.title||sourceDomain(item.url),source:item.grabber||sourceDomain(item.url),savedAt:Date.now(),coverUrl:desktopCoverUrl(item.cover),coverData:""};
+ if(item.chapters){entry.type=typeof selectedType!=="undefined"?selectedType:entry.type;entry.updates=desktopUpdateState(entry.updates,item);entry.availableLanguages=[...new Set(desktopAvailableRows(item).map(r=>r.language||"und"))]}
+ desktopPendingSaves.add(entry.url);savedSources.unshift(entry);desktopRefreshSaveControls(entry.url);
+ try{await saveOnline()}catch{
+  savedSources=savedSources.filter(s=>s!==entry);desktopPendingSaves.delete(entry.url);desktopRefreshSaveControls(entry.url);
+  try{await saveOnline()}catch{}
+  if(typeof workspaceMode!=="undefined"&&workspaceMode==="online"&&onlineTab==="saved")onlineView();
+  say("Could not save this series. Please try again.");return false;
+ }
+ desktopPendingSaves.delete(entry.url);desktopRefreshSaveControls(entry.url);
+ if(!savedSources.includes(entry))return false;
+ say("Saved to your online library. Download chapters for offline reading.");
+ if(entry.coverUrl){
+  const task=desktopEnrichSavedCover(entry).catch(()=>{}).finally(()=>{if(desktopSavedCoverTasks.get(entry.url)===task)desktopSavedCoverTasks.delete(entry.url)});
+  desktopSavedCoverTasks.set(entry.url,task);
+ }
+ return true;
 }
 function desktopSavedView(items=savedSources,showIntro=true){
  return (showIntro?onlineIntro("Saved series","Read online or download selected chapters for offline reading."):"")+(items.length?'<div class="'+desktopLayoutClass("cards")+'">'+items.map(s=>{

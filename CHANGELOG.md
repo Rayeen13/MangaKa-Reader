@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.17 — contained scrolling and optimistic saves
+
+- Separate the inset workspace header and content scroll region; disable elastic overscroll and scroll chaining on the app shell.
+- Immediately reflect online series saves, prevent duplicates during persistence, roll back failed saves, and load optional cover thumbnails in the background.
+- Add regression coverage for upward scroll at the upper boundary and failed optimistic saves.
+
 ## 2.6.0-beta.16 — stationary inset workspace and component lab
 
 - Keep the desktop and hosted inset frame stationary while workspace content scrolls; preserve document scrolling in classic layout and chapter reading.

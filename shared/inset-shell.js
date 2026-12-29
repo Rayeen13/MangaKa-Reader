@@ -5,7 +5,7 @@ function ruiShellPreferences(raw={}){
 }
 function mkWorkspaceScrollElement(){
  const root=document.documentElement,app=document.querySelector("#app");
- return root.dataset.shellLayout==="inset"&&app?.querySelector(":scope > .workspace-header")?app:null;
+ return root.dataset.shellLayout==="inset"?app?.querySelector(":scope > .mk-workspace-scroll")||null:null;
 }
 function mkWorkspaceScrollTop(){return mkWorkspaceScrollElement()?.scrollTop??window.scrollY??0}
 function mkWorkspaceScrollTo(top=0){

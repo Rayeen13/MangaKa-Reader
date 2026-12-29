@@ -48,6 +48,7 @@ replaceOne('case"embedded-download":loadOnlineSeries(embeddedURL,"","download");
   'case"embedded-download":window.MangaKaDesktop.tool("download");return true;');
 require("./desktop-patches.cjs")(html,replaceOne,readText);
 require("../shared/dashboard-patches.cjs")(replaceOne,p=>readText(path.join(root,p)),true);
+html=require("../shared/inset-shell-patches.cjs")(html);
 replaceOne("</head>",'<link rel="stylesheet" href="./desktop-ui.css">\n</head>');
 replaceOne("</body>",'<script>'+readText(path.join(root,"shared/reading-controls.js"))+'</script>\n</body>');
 fs.mkdirSync(dist,{recursive:true});
