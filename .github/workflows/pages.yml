@@ -21,6 +21,7 @@ jobs:
         run: |
           node web/prepare-pages.cjs
           node web/hosted-shortcut-test.cjs
+          node web/ui-theme-test.cjs
       - name: Install test dependencies
         working-directory: source-project
         run: |

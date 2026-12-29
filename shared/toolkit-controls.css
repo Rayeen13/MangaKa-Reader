@@ -65,3 +65,28 @@
 
 :root[data-motion=off] .rui-shell *{animation:none!important;transition:none!important}
 :root[data-motion=reduced] .rui-shell *{animation:none!important;transition-property:background-color,border-color,color,box-shadow}
+
+/* Avoid grid min-content overflow; tables scroll inside their own region. */
+.rui-workspace,.rui-card{min-width:0;grid-template-columns:minmax(0,1fr)}
+.rui-workspace>*,.rui-card>*,.rui-bento>*{min-width:0;max-width:100%}
+.rui-layout-swatch{grid-template-columns:repeat(auto-fit,minmax(min(117px,100%),1fr))}
+.rui-table-scroll{min-width:0;max-width:100%;overflow:auto;border:1px solid var(--rui-border);border-radius:var(--rui-pane-radius)}
+.rui-data-grid .rui-table{min-width:480px}
+.rui-data-grid .rui-field{width:100%;min-width:84px}
+.rui-data-grid :is(th,td){vertical-align:middle}
+.rui-data-grid [data-sort]{background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;padding:3px 0}
+.rui-data-grid [aria-sort=ascending] [data-sort]::after{content:" ▲"}
+.rui-data-grid [aria-sort=descending] [data-sort]::after{content:" ▼"}
+.rui-data-grid [data-detail-row] td{background:var(--rui-panel);color:var(--rui-muted);white-space:normal}
+.rui-data-grid input[type=checkbox]{accent-color:var(--rui-accent)}
+.rui-data-grid [data-sort]:focus-visible,.rui-split-handle:focus-visible{outline:2px solid var(--rui-accent);outline-offset:2px}
+.rui-split{--rui-split-position:50%;display:grid;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr);grid-template-columns:minmax(0,calc(var(--rui-split-position) - 7px)) 14px minmax(0,1fr);min-height:180px;min-width:0}
+.rui-split>*{min-width:0;overflow-wrap:anywhere}
+.rui-split-handle{appearance:none;display:grid;place-items:center;border:0;border-radius:var(--rui-control-radius);background:transparent;color:var(--rui-muted);cursor:col-resize;touch-action:none;user-select:none}
+.rui-split-handle::before{content:"";width:3px;height:42px;border-radius:999px;background:var(--rui-border)}
+.rui-split-handle:hover::before,.rui-split-handle:focus-visible::before{background:var(--rui-accent)}
+.rui-theme-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:var(--rui-component-gap)}
+.rui-theme-fields label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid var(--rui-border);border-radius:var(--rui-control-radius)}
+.rui-theme-fields input[type=color]{flex:none;width:40px;height:32px;border:0;background:transparent;cursor:pointer}
+.rui-shell{font-family:var(--rui-font,system-ui,sans-serif)}
+@media(max-width:480px){.rui-split{min-height:160px}.rui-split .rui-layout-pane{padding:7px;font-size:12px}}

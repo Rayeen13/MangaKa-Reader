@@ -80,9 +80,8 @@ initializers for bulk selection (including partial selection), tag editing,
 and step navigation. See the component lab for working markup.
 Button sizes, feedback/empty states, loading indicators, searchable list
 examples and skeletons use the shared semantic palette. The examples are
-local and require no network or analytics. V6's more complex editable grid,
-dual-thumb slider, split-pane drag, scheduling and editor widgets remain
-future work; they are not advertised as implemented.
+local and require no network or analytics. V6's dual-thumb slider, scheduling and rich editor widgets remain future work.
+The editable grid and split-pane controls are now experimental APIs described below.
 
 ### User-authored themes and extensions
 
@@ -118,4 +117,34 @@ reduced-motion setting also applies). Keep new widgets aligned to the semantic
 tokens, keyboard focus and control sizing rather than inventing per-widget
 palettes. HTML/custom elements and application-framework wrappers can reuse
 these styles and DOM behaviors, but native platform ports have not yet been
-implemented. Theme export/import and scoped theme inheritance remain future work.
+implemented. Theme export/import is available through the V1 data contract below; scoped theme inheritance remains future work.
+
+### Theme studio and V1 theme data contract
+
+Load `toolkit-themes.js` after the CSS for portable theme authoring.
+`RiyanzeThemes.capture(document.documentElement, "My theme")` returns a
+versioned data-only theme, and `serialize(theme)` exports JSON.
+`apply(element, parse(json))` validates the entire document before applying
+semantic palette, geometry, typography, native color scheme and motion tokens.
+The studio uses local file download or pasted JSON; it does not upload or
+persist anything automatically. Unknown fonts, invalid colors, unsupported
+versions, out-of-range geometry and malformed JSON are rejected.
+CSS overrides remain available for values outside the portable schema.
+Arbitrary author-chosen palettes should be checked for contrast; the studio
+does not guarantee WCAG compliance for all combinations.
+
+### Advanced controls
+
+- `RiyanzeControls.setupSplit(container, {initial:50,min:20,max:80})`
+  expects two panes around a focusable `role="separator"` with vertical
+  orientation and an accessible label. Drag via pointer or use Arrow keys,
+  Home, End (Shift accelerates). Emits `rui-resize`; exposes `set`, `value`
+  and `destroy`.
+- `RiyanzeControls.setupDataGrid(container,{columns,rows})` expects a native
+  table, searchable field, selection checkbox and output as shown in the
+  component lab. Columns have key, label and optional editable flag; rows
+  have unique IDs and optional details. Provides locale-aware sorting,
+  filtering, selected IDs, inline input editing, expandable details and
+  `rui-grid-edit` events. It is an in-memory small-data grid, not a virtualized
+  enterprise grid; persistence, server pagination and validation belong to
+  consumers. Call `destroy` before removing a control.
