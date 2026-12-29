@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Riyanze UI · Component lab</title>
+<link rel="stylesheet" href="./inset-shell.css">
+<style>
+:root{color-scheme:dark;--canvas:15 15 19;--surface:22 22 28;--raised:40 40 50;--ink:241 240 245;--muted:161 160 173;--accent:174 164 250;--accent-ink:24 20 48}
+:root[data-mode=light]{color-scheme:light;--canvas:241 240 246;--surface:255 255 255;--raised:222 220 234;--ink:30 28 43;--muted:98 95 116;--accent:94 70 184;--accent-ink:255 255 255}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif;color:var(--rui-ink)}button,input,select{font:inherit}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1.1px}h2{font-size:17px;margin-bottom:12px}h3{font-size:14px}p,small{color:var(--rui-muted)}a{color:var(--rui-accent)}.brand{font-size:18px;font-weight:750;display:flex;gap:9px;align-items:center;padding:6px}.brand i{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--rui-accent);color:var(--rui-accent-ink);font-style:normal}.rail-end{margin-top:auto}.rui-workspace{display:grid;align-content:start;gap:24px}.rui-card{display:grid;align-content:start;gap:12px}.rui-toolbar{margin-bottom:4px}.controls{display:flex;gap:8px;flex-wrap:wrap}.rui-field{max-width:100%}.rui-nav{width:100%}.rui-nav b{font-weight:500;width:20px;text-align:center;flex:none}.rui-rail a{text-decoration:none}.rui-table{min-width:350px}.table-wrap{overflow:auto}.rui-card input[type=range]{width:100%;accent-color:var(--rui-accent)}.rui-card .rui-field{width:100%}.rui-dialog{box-sizing:border-box}.rui-command{margin-top:12px}.rui-command .rui-field{width:100%}.status-note{min-height:1.5em}.rui-workspace section{scroll-margin-top:16px}.rui-button,.rui-nav,.rui-card{transition:background .18s,border-color .18s,box-shadow .18s}.sample-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}@media(max-width:800px){.rui-rail{align-items:center}.rui-rail .rui-nav{width:auto;white-space:nowrap}.rail-end{margin:0}.rui-workspace{padding:16px}.brand{white-space:nowrap}}
+</style></head><body>
+<div class="rui-shell" id="shell">
+<aside class="rui-rail" aria-label="Navigation">
+<div class="brand"><i>R</i><span data-rui-label>Riyanze UI</span></div>
+<button class="rui-nav" id="rail" aria-label="Toggle compact sidebar" title="Toggle compact sidebar"><b>☰</b><span data-rui-label>Collapse sidebar</span></button>
+<a class="rui-nav" href="#components" aria-current="page"><b>▦</b><span data-rui-label>Components</span></a>
+<a class="rui-nav" href="#appearance"><b>◐</b><span data-rui-label>Appearance</span></a>
+<a class="rui-nav" href="#foundations"><b>▤</b><span data-rui-label>Foundations</span></a>
+<div class="rail-end"><a class="rui-nav" href="./"><b>↗</b><span data-rui-label>MangaKa Reader</span></a></div>
+</aside>
+<main class="rui-workspace">
+<header class="rui-toolbar"><div><h1>Component lab</h1><p>Inset workspace · experimental web primitives</p></div><button class="rui-button" id="command">Search components <small>Ctrl K</small></button></header>
+<section id="components"><h2>Controls</h2><div class="rui-bento">
+<article class="rui-card"><h3>Buttons</h3><div class="controls"><button class="rui-button rui-button--primary" data-reply="Primary action">Primary</button><button class="rui-button" data-reply="Secondary action">Secondary</button><button class="rui-button rui-button--quiet" data-reply="Quiet action">Quiet</button><button class="rui-button" disabled>Disabled</button></div><p id="feedback" class="status-note" role="status">Select an action to test feedback.</p></article>
+<article class="rui-card"><h3>Fields &amp; selection</h3><label for="field">Workspace name</label><input class="rui-field" id="field" placeholder="Enter a name"><label for="select">View</label><select class="rui-field" id="select"><option>Grid</option><option>List</option><option>Compact</option></select></article>
+<article class="rui-card"><h3>Switch &amp; status</h3><label class="rui-switch">Local notifications<input type="checkbox" id="notify" checked></label><div class="sample-row"><span class="rui-status" data-state="ready" id="status">Enabled</span><span class="rui-status" data-state="warning">Pending</span></div><button class="rui-button" id="modal">Open dialog</button></article></div></section>
+<section id="appearance"><h2>Appearance</h2><div class="rui-bento"><article class="rui-card"><h3>Palette</h3><div class="rui-segment" aria-label="Palette"><button data-mode="dark" aria-pressed="true">Dark</button><button data-mode="light" aria-pressed="false">Light</button></div><p>Same controls, different semantic palette.</p></article><article class="rui-card"><h3>Corner radius</h3><label for="curve">Workspace curve <output id="curve-value">28px</output></label><input type="range" id="curve" min="12" max="36" value="28"></article><article class="rui-card"><h3>Density</h3><div class="rui-segment" aria-label="Density"><button data-density="normal" aria-pressed="true">Comfortable</button><button data-density="compact" aria-pressed="false">Compact</button></div><label class="rui-switch">Compact navigation<input type="checkbox" id="compact"></label></article></div></section>
+<section id="foundations"><h2>Foundations</h2><article class="rui-card table-wrap"><table class="rui-table"><thead><tr><th>Primitive</th><th>Purpose</th><th>Status</th></tr></thead><tbody><tr><td>Shell / rail</td><td>Recessed navigation, elevated workspace</td><td><span class="rui-status" data-state="ready">Experimental</span></td></tr><tr><td>Cards / controls</td><td>Semantic palette and accessible focus</td><td><span class="rui-status" data-state="ready">Experimental</span></td></tr><tr><td>Dialog / command search</td><td>Keyboard navigation and native modal focus</td><td><span class="rui-status" data-state="ready">Experimental</span></td></tr></tbody></table></article></section>
+</main></div>
+<dialog class="rui-dialog" id="dialog"><form method="dialog"><h2>Workspace preferences</h2><p>Native modal focus, rounded surface and keyboard dismissal.</p><div class="controls" style="margin-top:20px"><button class="rui-button rui-button--primary">Done</button></div></form></dialog>
+<dialog class="rui-dialog" id="palette"><form method="dialog" class="rui-toolbar"><h2>Find a component</h2><button class="rui-button" aria-label="Close search">×</button></form><div class="rui-command"><input class="rui-field" type="search" id="query" placeholder="Search components" aria-label="Search components"><button class="rui-button" data-target="components">Buttons, inputs, switches</button><button class="rui-button" data-target="appearance">Palette, radius, density</button><button class="rui-button" data-target="foundations">Shell, cards, table, dialog</button></div></dialog>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function compact(on){$('#shell').dataset.rail=on?'compact':'wide';$('#compact').checked=on;$('#rail').setAttribute('aria-pressed',String(on))}
+$('#rail').onclick=()=>compact($('#shell').dataset.rail!=='compact');$('#compact').onchange=e=>compact(e.target.checked);
+$$('[data-mode]').forEach(b=>b.onclick=()=>{document.documentElement.dataset.mode=b.dataset.mode;$$('button[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+$$('[data-density]').forEach(b=>b.onclick=()=>{$('#shell').classList.toggle('rui-compact',b.dataset.density==='compact');$$('[data-density]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+$('#curve').oninput=e=>{document.documentElement.style.setProperty('--rui-curve',e.target.value+'px');$('#curve-value').textContent=e.target.value+'px'};
+$$('[data-reply]').forEach(b=>b.onclick=()=>$('#feedback').textContent=b.dataset.reply+' selected.');
+$('#notify').onchange=e=>{$('#status').textContent=e.target.checked?'Enabled':'Disabled';$('#status').dataset.state=e.target.checked?'ready':'warning'};
+$('#modal').onclick=()=>$('#dialog').showModal();
+function search(){if(!$('#palette').open){$('#palette').showModal();$('#query').value='';$('#query').dispatchEvent(new Event('input'));$('#query').focus()}}
+$('#command').onclick=search;document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search()}});
+$('#query').oninput=e=>$$('[data-target]').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(e.target.value.toLowerCase()));
+$$('[data-target]').forEach(b=>b.onclick=()=>{$('#palette').close();document.getElementById(b.dataset.target).scrollIntoView({block:'start'})});
+$$('.rui-rail a[href^="#"]').forEach(a=>a.onclick=()=>{$$('.rui-rail a[aria-current]').forEach(x=>x.removeAttribute('aria-current'));a.setAttribute('aria-current','page')});
+</script></body></html>

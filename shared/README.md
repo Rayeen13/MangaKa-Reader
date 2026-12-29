@@ -44,3 +44,27 @@ preferences migrate to the enabled global default without rewriting data.
 The workspace background is a separate, noninteractive artwork plane that
 uses the same wave primitive with a foreground-only filter. No app subtree,
 comic page or native web content is filtered.
+
+### Inset workspace and controls
+
+`inset-shell.css` is a palette-driven, framework-independent starter layer based on
+Riyan's supplied Riyanze Dark Dashboard V3 reference. No remote fonts, CSS or
+scripts are required. The hosted [component lab](https://rayeen13.github.io/MangaKa-Reader/ui-kit.html)
+exercises the shell, compact rail, cards, buttons, fields, segmented controls,
+switches, status indicators, table, dialog and command search.
+
+```html
+<div class="rui-shell">
+  <aside class="rui-rail"><button class="rui-nav" aria-current="page">Library</button></aside>
+  <main class="rui-workspace">
+    <div class="rui-bento"><article class="rui-card">Content</article></div>
+  </main>
+</div>
+```
+
+Set `data-rail="compact"` on the wrapper and hide secondary labels using
+`data-rui-label` (retain accessible names). Set `--rui-curve` and semantic
+palette variables to customize the shell. MangaKa persists its own preferences
+via `inset-shell.js`; layout defaults to inset, and classic remains available.
+The material and motion layers are independently opt-in; this is not yet a
+stable published package.

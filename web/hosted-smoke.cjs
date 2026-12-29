@@ -20,6 +20,15 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   page.on("request",r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith("http://127.0.0.1:"))external.push(r.url())});
   await page.goto("http://127.0.0.1:"+server.address().port+prefix);
   await page.getByRole("heading",{name:"Library",exact:true}).waitFor();
+  assert.equal(await page.locator("html").getAttribute("data-shell-layout"),"inset");
+  const frame=await page.locator("#app").evaluate(el=>({x:el.getBoundingClientRect().x,radius:parseFloat(getComputedStyle(el).borderTopLeftRadius),top:el.getBoundingClientRect().top}));
+  assert.ok(frame.x>=220&&frame.radius>=12&&frame.top>0,JSON.stringify(frame));
+  assert.equal(await page.locator(".workspace-rail").evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
+  await page.locator(".mk-shell-toggle").click();
+  await page.waitForFunction(()=>document.documentElement.dataset.shellRail==="compact"&&document.querySelector(".workspace-rail").getBoundingClientRect().width<70);
+  await page.locator(".mk-shell-toggle").click();
+  await page.waitForFunction(()=>document.querySelector(".workspace-rail").getBoundingClientRect().width>=224);
+
   const shots=path.join(dist,"screenshots");fs.mkdirSync(shots,{recursive:true});
   await page.getByRole("button",{name:"Import",exact:true}).click();
   await page.locator("#files").setInputFiles({name:"tiny.png",mimeType:"image/png",buffer:Buffer.alloc(4)});

@@ -6,9 +6,9 @@ function rep(before,after){const i=html.indexOf(before);if(i<0||html.indexOf(bef
 // Keep the original local browser build intact, with an explicitly offline hosted variant.
 const themeLine=read("desktop/desktop-patches.cjs").split("\n").find(l=>l.includes("const THEMES={dark:"));
 const names=themeLine.match(/'const THEMES=\{[^']*\};'/g);rep(names[0].slice(1,-1),names[1].slice(1,-1));
-rep("function libraryView(){",read("desktop/theme-art.js")+"\n"+read("desktop/navigation.js").split("const desktopThemePairs=")[1].split("// Desktop reader shortcuts")[0].replace(/^/,"const desktopThemePairs=")+"\n"+read("shared/motion-settings.js")+"\n"+read("desktop/tooltips.js")+"\n"+read("shared/card-preferences.js")+"\n"+read("shared/glass-material.js")+"\n"+read("shared/modal-layout.js")+"\n"+read("web/sample.js")+"\n"+read("web/theme-shortcut.js")+"\nfunction libraryView(){");
+rep("function libraryView(){",read("desktop/theme-art.js")+"\n"+read("desktop/navigation.js").split("const desktopThemePairs=")[1].split("// Desktop reader shortcuts")[0].replace(/^/,"const desktopThemePairs=")+"\n"+read("shared/motion-settings.js")+"\n"+read("desktop/tooltips.js")+"\n"+read("shared/card-preferences.js")+"\n"+read("shared/glass-material.js")+"\n"+read("shared/modal-layout.js")+"\n"+read("shared/inset-shell.js")+"\n"+read("web/sample.js")+"\n"+read("web/theme-shortcut.js")+"\nfunction libraryView(){");
 rep('function showDialog(html){dialog.innerHTML=html;if(!dialog.open)dialog.showModal();}','function showDialog(html){mkDialogShow(html)}');
-rep("document.documentElement.dataset.theme=settings.theme;","document.documentElement.dataset.theme=settings.theme;desktopApplyArt();mkApplyMotion();mkApplyGlass();mkApplyCardPreferences();");
+rep("document.documentElement.dataset.theme=settings.theme;","document.documentElement.dataset.theme=settings.theme;desktopApplyArt();mkApplyMotion();mkApplyGlass();mkApplyCardPreferences();mkApplyShell();");
 rep('const humanSize=n=>!Number.isFinite(n)?"Unknown":n<1024*1024?(n/1024).toFixed(0)+" KB":n<1024**3?(n/1024**2).toFixed(1)+" MB":(n/1024**3).toFixed(2)+" GB";',read("web/file-size.js").trim());
 rep('dialogFiles.length?dialogFiles.length+" selected · "+humanSize(dialogFiles.reduce((a,f)=>a+f.size,0)):"No files selected"','fileSelectionSummary(dialogFiles)');
 rep('textContent=dialogFiles.length+" selected · "+humanSize(dialogFiles.reduce((a,f)=>a+f.size,0))','textContent=fileSelectionSummary(dialogFiles)');
@@ -16,8 +16,8 @@ rep('btn("folder","Import folder","folder","btn")','btn("folder","Import folder"
 rep('case"import":importDialog();break;','case"sample-library":await loadSampleLibrary();break;case"import":importDialog();break;');
 rep("'+storageBanner()+'<div class=\"mb-8", "'+storageBanner()+'<div class=\"mk-hosted-notice\">Hosted offline edition · Files stay on this device. <a href=\"https://github.com/Rayeen13/MangaKa-Reader/releases\">Desktop downloads</a></div><div class=\"mb-8");
 rep('function enterOnline(tab="sources"){','function enterOnline(tab="sources"){say("Online sources require the desktop or local connector.");return;');
-rep('(!readerOnly?\'<div><label class="label" for="theme">Theme</label><select id="theme" class="field">\'+Object.entries(THEMES).map(([k,v])=>option(k,v,settings.theme)).join("")+\'</select></div>\':"")','(\'<div><label class="label" for="theme">Theme</label><select id="theme" class="field">\'+Object.entries(THEMES).map(([k,v])=>option(k,v,settings.theme)).join("")+\'</select></div>\'+desktopArtPicker("mk-web-art",settings.theme,settings.themeArt)+mkGlassPicker()+mkCardPreferencesPicker()+mkMotionPicker())');
-rep('if($("#theme"))$("#theme").onchange=e=>{settings.theme=e.target.value;saveSettings()};','const bindArt=()=>desktopBindArt("mk-web-art",settings.theme,mode=>{settings.themeArt=mode;saveSettings()});bindArt();mkBindGlass();mkBindMotion();mkBindCardPreferences();if($("#theme"))$("#theme").onchange=e=>{settings.theme=e.target.value;saveSettings();bindArt();mkBindGlass()};');
+rep('(!readerOnly?\'<div><label class="label" for="theme">Theme</label><select id="theme" class="field">\'+Object.entries(THEMES).map(([k,v])=>option(k,v,settings.theme)).join("")+\'</select></div>\':"")','(\'<div><label class="label" for="theme">Theme</label><select id="theme" class="field">\'+Object.entries(THEMES).map(([k,v])=>option(k,v,settings.theme)).join("")+\'</select></div>\'+desktopArtPicker("mk-web-art",settings.theme,settings.themeArt)+mkGlassPicker()+mkCardPreferencesPicker()+mkMotionPicker()+mkShellPicker())');
+rep('if($("#theme"))$("#theme").onchange=e=>{settings.theme=e.target.value;saveSettings()};','const bindArt=()=>desktopBindArt("mk-web-art",settings.theme,mode=>{settings.themeArt=mode;saveSettings()});bindArt();mkBindGlass();mkBindMotion();mkBindCardPreferences();mkBindShell();if($("#theme"))$("#theme").onchange=e=>{settings.theme=e.target.value;saveSettings();bindArt();mkBindGlass()};');
 rep('function readerBookmark(){',read("shared/bookmark-state.js")+"\nfunction readerBookmark(){");
 rep('case"bookmark-page":readerBookmark();return true;','case"bookmark-page":readerBookmark();refreshPageBookmark();return true;');
 rep('reader.page=p;\n $("#page-label")','reader.page=p;refreshPageBookmark();\n $("#page-label")');
@@ -25,16 +25,22 @@ rep('btn("heart",bookmarks.series.includes(s.id)?"Bookmarked":"Bookmark","bookma
 rep('class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 xl:grid-cols-5"','class="mk-collection mk-grid"');
 rep('class="group min-w-0 text-left"><div class="relative overflow-hidden rounded-xl ring-1 ring-stroke transition group-hover:ring-accent/70">','class="mk-offline-card group min-w-0 text-left"><div class="relative overflow-hidden rounded-xl ring-1 ring-stroke transition group-hover:ring-accent/70">');
 rep('class="mt-2.5 break-words text-sm font-semibold leading-snug">','class="mk-card-name mt-2.5 break-words text-sm font-semibold leading-snug">');
+rep(`<div class="rail-brand">'+brand()+'</div><div class="workspace-switch"`,`<div class="mk-shell-brand-row"><div class="rail-brand">'+brand()+'</div>'+mkShellToggleMarkup()+'</div><div class="workspace-switch"`);
+rep(`function navItem(name,label,action,active=false){return btn(name,label,action,"workspace-nav-item"+(active?" is-active":""))}`,`function navItem(name,label,action,active=false){return btn(name,label,action,"workspace-nav-item"+(active?" is-active":""),'aria-label="'+esc(label)+'" title="'+esc(label)+'"')}`);
+rep(`data-action="mode-offline">Offline</button><button class="'+(online?"active":"")+'" data-action="mode-online">Online</button></div><div class="rail-label">`,`data-action="mode-offline" data-short="Off" aria-label="Offline workspace" title="Offline workspace">Offline</button><button class="'+(online?"active":"")+'" data-action="mode-online" data-short="On" aria-label="Online workspace" title="Online workspace">Online</button></div><div class="rail-label">`);
+rep('case"settings":preferences(false);break;','case"shell-rail":mkToggleShellRail();break;case"settings":preferences(false);break;');
 rep('</head>','<link rel="stylesheet" href="./theme-art.css">\n</head>');
 rep("</body>","<script>"+read("shared/reading-controls.js")+"</script>\n</body>");
 fs.mkdirSync(out,{recursive:true});
 fs.writeFileSync(path.join(out,"index.html"),html);
-const css=["desktop/theme-variants.css","desktop/theme-art.css","web/hosted.css","shared/reading-controls.css","shared/liquid-glass.css","shared/motion.css","shared/collection-layout.css","shared/modal-layout.css"].map(read).join("\n");fs.writeFileSync(path.join(out,"theme-art.css"),css);
+const css=["desktop/theme-variants.css","desktop/theme-art.css","web/hosted.css","shared/reading-controls.css","shared/liquid-glass.css","shared/motion.css","shared/collection-layout.css","shared/modal-layout.css","shared/inset-shell.css"].map(read).join("\n");fs.writeFileSync(path.join(out,"theme-art.css"),css);
 fs.cpSync(path.join(root,"desktop/theme-art"),path.join(out,"theme-art"),{recursive:true});
 fs.cpSync(path.join(root,"icons"),path.join(out,"icons"),{recursive:true});
 for(const f of ["manifest.webmanifest","LICENSE","JSZip-LICENSE.txt","PDFjs-LICENSE.txt","libarchive-LICENSE.txt","Tailwind-LICENSE.txt","THIRD_PARTY_NOTICES.md"])fs.copyFileSync(path.join(root,f),path.join(out,f));
-const assets=["./","./index.html","./manifest.webmanifest","./theme-art.css",...fs.readdirSync(path.join(out,"icons")).map(f=>"./icons/"+f),...fs.readdirSync(path.join(out,"theme-art")).map(f=>"./theme-art/"+f)];
-const version=crypto.createHash("sha256").update(html+css+JSON.stringify(assets)+assets.filter(a=>a.startsWith("./theme-art/")).map(a=>fs.readFileSync(path.join(out,a))).join("")).digest("hex").slice(0,12);
+fs.copyFileSync(path.join(root,"web/ui-kit.html"),path.join(out,"ui-kit.html"));
+fs.copyFileSync(path.join(root,"shared/inset-shell.css"),path.join(out,"inset-shell.css"));
+const assets=["./ui-kit.html","./inset-shell.css","./","./index.html","./manifest.webmanifest","./theme-art.css",...fs.readdirSync(path.join(out,"icons")).map(f=>"./icons/"+f),...fs.readdirSync(path.join(out,"theme-art")).map(f=>"./theme-art/"+f)];
+const version=crypto.createHash("sha256").update(html+css+read("web/ui-kit.html")+JSON.stringify(assets)+assets.filter(a=>a.startsWith("./theme-art/")).map(a=>fs.readFileSync(path.join(out,a))).join("")).digest("hex").slice(0,12);
 fs.writeFileSync(path.join(out,"sw.js"),read("web/sw.js").replace("__VERSION__",version).replace("/*ASSETS*/",JSON.stringify(assets)));
 fs.writeFileSync(path.join(out,".nojekyll"),"");
 console.log("Hosted offline PWA generated:",version);

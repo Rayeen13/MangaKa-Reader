@@ -10,7 +10,7 @@ function desktopAvatar(p){
 }
 function desktopProfileButton(){
  const p=desktopProfileValue();
- return '<button class="mk-profile-button" data-action="local-profile">'+desktopAvatar(p)+'<span><strong>'+esc(p.name||"Reader")+'</strong><small>Local profile</small></span>'+icon("right")+'</button>';
+ return '<button class="mk-profile-button" data-action="local-profile" aria-label="Local profile" title="Local profile">'+desktopAvatar(p)+'<span><strong>'+esc(p.name||"Reader")+'</strong><small>Local profile</small></span>'+icon("right")+'</button>';
 }
 function desktopProfileFields(p){
  return '<div class="mk-profile-edit"><label class="label" for="mk-profile-name">Display name (optional)</label><input id="mk-profile-name" class="field" maxlength="48" placeholder="Reader" value="'+esc(p.name)+'"><label class="label" id="mk-avatar-label">Avatar (optional)</label><div id="mk-avatar-options" class="mk-avatar-options" role="group" aria-labelledby="mk-avatar-label"></div><label class="label" for="mk-avatar-file">Or choose a photo from this device</label><input type="file" id="mk-avatar-file" class="field" accept="image/*"><p id="mk-avatar-status" class="text-xs text-muted" role="status">Photos are resized locally and never uploaded.</p></div>';

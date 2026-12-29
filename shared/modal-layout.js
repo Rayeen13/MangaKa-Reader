@@ -38,7 +38,7 @@ function mkDialogLayout(){
  for(const node of nodes){
   if(node===glass)continue;
   if(node.matches('[data-action="close-dialog"]')){node.classList.add("mk-settings-done");continue}
-  if(node.querySelector("#theme")||node.matches(".mk-art-picker")||node.querySelector("#mk-card-ratio")||node.querySelector("#mk-motion-off"))appearance.append(node);
+  if(node.querySelector("#theme")||node.matches(".mk-art-picker")||node.querySelector("#mk-card-ratio")||node.querySelector("#mk-motion-off")||node.querySelector("#mk-shell-layout"))appearance.append(node);
   else reading.append(node);
  }
  glass.classList.add("mk-settings-glass");settingsBody.classList.add("mk-settings-columns");

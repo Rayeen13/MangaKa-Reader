@@ -26,8 +26,22 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await page.goto(pathToFileURL(path.resolve(__dirname,'../frontend/index.html')).href);
  const click=action=>page.locator('[data-action="'+action+'"]:visible').first().click();
  await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
+  assert.equal(await page.locator("html").getAttribute("data-shell-layout"),"inset");
+  const frame=await page.locator("#app").evaluate(el=>({x:el.getBoundingClientRect().x,radius:parseFloat(getComputedStyle(el).borderTopLeftRadius),top:el.getBoundingClientRect().top}));
+  assert.ok(frame.x>=220&&frame.radius>=12&&frame.top>0,JSON.stringify(frame));
+  assert.equal(await page.locator(".workspace-rail").evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
+  await page.locator(".mk-shell-toggle").click();
+  await page.waitForFunction(()=>document.documentElement.dataset.shellRail==="compact"&&document.querySelector(".workspace-rail").getBoundingClientRect().width<70);
+  await page.locator(".mk-shell-toggle").click();
+  await page.waitForFunction(()=>document.querySelector(".workspace-rail").getBoundingClientRect().width>=224);
+
  assert.equal(await page.locator('dialog[open] #mk-onboarding').count(),0,'Existing library must not be interrupted');
  await click('settings');
+ await page.locator("#mk-shell-layout").selectOption("classic");
+ assert.equal(await page.locator("html").getAttribute("data-shell-layout"),"classic");
+ await page.locator("#mk-shell-layout").selectOption("inset");
+ assert.equal(await page.locator("html").getAttribute("data-shell-layout"),"inset");
+
  const modal=await page.locator('dialog[open]').boundingBox();assert.ok(modal.width>modal.height,JSON.stringify(modal));
  await page.locator('dialog [data-action="storage"]').click();await page.getByRole('button',{name:'Back to previous settings screen'}).click();
  assert.ok(await page.locator('.mk-theme-carousel').isVisible());

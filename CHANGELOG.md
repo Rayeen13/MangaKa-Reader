@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.14 — inset workspace and experimental UI primitives
+
+- Default elevated workspace, recessed navigation, compact rail and local layout/radius preferences for desktop and hosted PWA.
+- Palette-driven standalone shell, cards, controls, table, dialog and command palette demonstration.
+- Keep existing theme art, glass, motion and reader behavior; classic layout remains available.
+
 ## 2.6.0-beta.13 — local website visual filters and retained tabs
 
 - Add always-visible browser controls for Allow adult content, Blur and Hide, with per-host settings and ten configurable categories with 69 individually switchable labels. Untagged media is concealed by default; users can opt out for a known site. The filter uses DOM metadata, not image recognition, and is not guaranteed against mislabeled or adversarial pages.

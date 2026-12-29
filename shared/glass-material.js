@@ -217,7 +217,7 @@ function mkGlassPriority(el){
 function mkGlassRefresh(){
  const root=document.documentElement,enabled=root.dataset.glass==="on"&&root.dataset.glassEngine==="lens"&&!matchMedia("(prefers-reduced-transparency: reduce)").matches;
  mkRippleBackground(root,enabled);
- const items=enabled?[...document.querySelectorAll(mkGlassTargets)].filter(el=>{const b=el.getBoundingClientRect();return b.width>8&&b.height>8&&b.bottom>=-100&&b.top<=innerHeight+100&&b.right>0&&b.left<innerWidth}).sort((a,b)=>mkGlassPriority(b)-mkGlassPriority(a)).slice(0,72):[];
+ const items=enabled?[...document.querySelectorAll(mkGlassTargets)].filter(el=>{if(root.dataset.shellLayout==="inset"&&el.matches(".workspace-rail"))return false;const b=el.getBoundingClientRect();return b.width>8&&b.height>8&&b.bottom>=-100&&b.top<=innerHeight+100&&b.right>0&&b.left<innerWidth}).sort((a,b)=>mkGlassPriority(b)-mkGlassPriority(a)).slice(0,72):[];
  const keep=new Set(items);
  for(const [el,record] of mkGlassNodes)if(!keep.has(el)){mkRippleDetach(el);record.filter.remove();el.style.removeProperty("--mk-glass-lens");el.style.removeProperty("backdrop-filter");el.removeAttribute("data-mk-lens");mkGlassResize?.unobserve(el);mkGlassNodes.delete(el)}
  if(!items.length)return;

@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'../..');
+const {ruiShellPreferences}=require('../../shared/inset-shell.js');
+assert.deepEqual(ruiShellPreferences(),{layout:'inset',rail:'wide',curve:28});
+assert.deepEqual(ruiShellPreferences({shellLayout:'classic',shellRail:'compact',shellCurve:999}),{layout:'classic',rail:'compact',curve:36});
+assert.equal(ruiShellPreferences({shellCurve:-9}).curve,12);
+const html=fs.readFileSync(path.join(root,'desktop/frontend/index.html'),'utf8');
+assert.match(html,/mk-shell-brand-row/);
+assert.match(html,/case"shell-rail":mkToggleShellRail\(\)/);
+assert.match(html,/mkBindShell\(\)/);
+const code=html.match(/<script>"use strict";([\s\S]*?)<\/script>/)[1];
+new vm.Script(code);
+const css=fs.readFileSync(path.join(root,'shared/inset-shell.css'),'utf8');
+assert.match(css,/\.rui-workspace/);assert.match(css,/\.rui-dialog/);assert.match(css,/data-shell-rail=compact/);
+console.log('Inset shell preferences and generated frontend passed');

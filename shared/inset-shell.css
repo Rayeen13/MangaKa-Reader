@@ -1,0 +1,143 @@
+/* Riyanze inset workspace primitives — standalone, palette-driven, no CDN.
+   Consumer palettes expose semantic RGB triplets. Defaults match the reference's
+   restrained dark chrome; MangaKa supplies its own theme tokens. */
+:root {
+  --rui-rail-width:225px;
+  --rui-gap:8px;
+  --rui-curve:28px;
+  --rui-chrome:color-mix(in srgb,rgb(var(--canvas,18 19 21)) 68%,#000);
+  --rui-panel:color-mix(in srgb,rgb(var(--canvas,18 19 21)) 72%,rgb(var(--surface,26 28 31)));
+  --rui-card:rgb(var(--surface,26 28 31));
+  --rui-border:rgb(var(--ink,244 244 245)/.10);
+  --rui-highlight:inset 1px 1px 0 rgb(255 255 255/.055);
+  --rui-shadow:-12px 3px 38px -18px rgb(0 0 0/.52);
+  --rui-ink:rgb(var(--ink,244 244 245));
+  --rui-muted:rgb(var(--muted,160 160 170));
+  --rui-accent:rgb(var(--accent,99 102 241));
+  --rui-accent-ink:rgb(var(--accent-ink,255 255 255));
+}
+@supports(color:light-dark(white,black)){
+ :root{--rui-chrome:light-dark(color-mix(in srgb,rgb(var(--canvas,245 245 247)) 91%,#555),color-mix(in srgb,rgb(var(--canvas,18 19 21)) 68%,#000));
+ --rui-highlight:inset 1px 1px 0 light-dark(rgb(255 255 255/.7),rgb(255 255 255/.055));
+ --rui-shadow: -12px 3px 38px -18px light-dark(rgb(0 0 0/.23),rgb(0 0 0/.52))}
+}
+.rui-shell{display:grid;grid-template-columns:var(--rui-rail-width) minmax(0,1fr);min-height:100dvh;background:var(--rui-chrome);color:var(--rui-ink)}
+.rui-rail{min-width:0;display:flex;flex-direction:column;gap:10px;padding:18px 14px;background:transparent}
+.rui-workspace,:root[data-shell-layout=inset] #app:has(>.workspace-header){
+ background-color:var(--rui-panel);margin-block:var(--rui-gap);border:1px solid var(--rui-border);border-right:0;
+ border-radius:var(--rui-curve) 0 0 var(--rui-curve);box-shadow:var(--rui-highlight),var(--rui-shadow);
+ min-width:0;min-height:calc(100dvh - 2 * var(--rui-gap));
+}
+.rui-workspace{padding:26px;position:relative}
+.rui-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rui-bento{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.rui-card{padding:16px;border:1px solid var(--rui-border);border-radius:16px;background:var(--rui-card);box-shadow:var(--rui-highlight)}
+.rui-card:hover{border-color:rgb(var(--ink,244 244 245)/.18)}
+.rui-nav{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 12px;border-radius:10px;text-align:left;color:var(--rui-muted);position:relative;border:0;background:transparent;cursor:pointer}
+.rui-nav:hover,.rui-nav[aria-current=page],.rui-nav[aria-pressed=true]{color:var(--rui-ink);background:rgb(var(--ink,244 244 245)/.055)}
+.rui-nav[aria-current=page]::before,.rui-nav[aria-pressed=true]::before{content:"";position:absolute;left:0;top:22%;height:56%;width:3px;border-radius:0 3px 3px 0;background:var(--rui-accent)}
+.rui-button,.rui-field{box-sizing:border-box;font:inherit;min-height:36px;color:var(--rui-ink);background:var(--rui-card);border:1px solid var(--rui-border);border-radius:10px;padding:7px 12px}
+.rui-button{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.rui-button:hover{border-color:rgb(var(--ink,244 244 245)/.22)}
+.rui-button[disabled]{opacity:.45;cursor:not-allowed}
+.rui-button--primary{background:var(--rui-accent);color:var(--rui-accent-ink);border-color:transparent}
+.rui-button--quiet{background:transparent;border-color:transparent}
+.rui-segment{display:inline-flex;flex-wrap:wrap;gap:3px;padding:3px;border:1px solid var(--rui-border);background:var(--rui-chrome);border-radius:12px}
+.rui-segment>button{font:inherit;font-size:12px;font-weight:600;padding:6px 11px;border:0;border-radius:8px;color:var(--rui-muted);background:transparent;cursor:pointer}
+.rui-segment>button[aria-pressed=true]{background:var(--rui-card);color:var(--rui-ink);box-shadow:var(--rui-highlight)}
+.rui-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--rui-ink);cursor:pointer}
+.rui-switch input{appearance:none;position:relative;width:36px;height:21px;border:1px solid var(--rui-border);border-radius:999px;background:rgb(var(--raised,53 53 60));margin:0;flex:none;cursor:pointer}
+.rui-switch input::before{content:"";position:absolute;top:3px;left:3px;width:13px;height:13px;border-radius:50%;background:var(--rui-muted)}
+.rui-switch input:checked{background:var(--rui-accent)}
+.rui-switch input:checked::before{left:18px;background:var(--rui-accent-ink)}
+.rui-status{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rui-border);padding:4px 8px;border-radius:8px;font-size:12px;color:var(--rui-muted)}
+.rui-status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--rui-accent)}
+.rui-status[data-state=ready]::before{background:#39b980}
+.rui-status[data-state=warning]::before{background:#e1a955}
+.rui-table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+.rui-table :is(th,td){padding:11px 9px;border-bottom:1px solid var(--rui-border)}
+.rui-table th{color:var(--rui-muted);font-weight:500}
+.rui-table tr:last-child td{border:0}
+.rui-dialog{width:min(560px,calc(100vw - 24px));max-height:80dvh;overflow:auto;background:var(--rui-card);color:var(--rui-ink);border:1px solid var(--rui-border);border-radius:20px;padding:22px;box-shadow:0 20px 70px #0005}
+.rui-dialog::backdrop{background:#0006}
+.rui-command{display:grid;gap:5px}
+.rui-command button{width:100%;justify-content:flex-start}.rui-command button[hidden]{display:none}
+.rui-compact .rui-card{padding:11px}
+.rui-compact .rui-bento{gap:8px}
+:is(.rui-button,.rui-field,.rui-nav,.rui-segment button,.rui-switch input):focus-visible{outline:2px solid var(--rui-accent);outline-offset:2px}
+/* MangaKa adapter: the existing document scroll, reader and native webview
+   geometry remain intact. The frame is visual, never a transformed ancestor. */
+:root[data-shell-layout=inset] body:has(#app>.workspace-header){background:var(--rui-chrome) fixed}
+:root[data-shell-layout=inset] #app:has(>.workspace-header){margin-left:var(--rui-rail-width)}
+:root[data-shell-layout=inset] .workspace-rail{
+ width:var(--rui-rail-width);background:transparent!important;background-image:none!important;
+ border:0;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ padding:20px 13px;gap:12px;
+}
+:root[data-shell-layout=inset] .workspace-header{
+ top:var(--rui-gap);border-radius:calc(var(--rui-curve) - 1px) 0 0 0;
+ box-shadow:none;border-color:var(--rui-border);
+ background-color:rgb(var(--surface)/.92);
+}
+:root[data-shell-layout=inset][data-glass=on] .workspace-header{background-color:rgb(var(--surface)/.72);box-shadow:none}
+:root[data-shell-layout=inset] .workspace-header::after{border-radius:inherit}
+:root[data-shell-layout=inset] .workspace-nav-item{border-radius:10px;min-height:40px;padding:9px 11px}
+:root[data-shell-layout=inset] .workspace-nav-item:hover{background:rgb(var(--ink)/.055)}
+:root[data-shell-layout=inset] .workspace-nav-item.is-active{background:rgb(var(--ink)/.065);color:rgb(var(--accent));box-shadow:inset 3px 0 rgb(var(--accent))}
+:root[data-shell-layout=inset] .workspace-switch{border-color:var(--rui-border);border-radius:12px}
+:root[data-shell-layout=inset] #mk-ripple-background{
+ inset:var(--rui-gap) 0 var(--rui-gap) var(--rui-rail-width);
+ border-radius:var(--rui-curve) 0 0 var(--rui-curve);
+}
+:root[data-shell-layout=inset] .embedded-shell{height:auto;min-height:0;flex:1;overflow:hidden;border-radius:0 0 0 var(--rui-curve)}
+:root[data-shell-layout=inset] #app:has(>.embedded-shell){height:calc(100dvh - 2 * var(--rui-gap));display:flex;flex-direction:column;overflow:hidden}
+:root[data-shell-layout=inset] .embedded-slot{min-height:0;margin:0 10px 10px}
+.mk-shell-toggle{display:none}
+:root[data-shell-layout=inset] .mk-shell-toggle{display:flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;border-radius:9px;color:var(--rui-muted);background:transparent;border:1px solid var(--rui-border);cursor:pointer}
+.mk-shell-toggle:hover{color:var(--rui-ink);background:rgb(var(--ink)/.06)}
+.mk-shell-toggle:focus-visible{outline:2px solid var(--rui-accent);outline-offset:2px}
+.mk-shell-brand-row{display:flex;align-items:center;gap:5px}
+.mk-shell-brand-row>.rail-brand{flex:1;min-width:0}
+.mk-shell-settings{display:grid;gap:8px}
+.mk-shell-settings label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.mk-shell-settings input[type=range]{min-width:0;max-width:58%}
+@media(min-width:801px){
+ :root[data-shell-layout=inset][data-shell-rail=compact]{--rui-rail-width:68px}
+ :root[data-shell-layout=inset][data-shell-rail=compact] .workspace-rail{padding-inline:9px}
+ :root[data-shell-layout=inset][data-shell-rail=compact] .mk-shell-brand-row{flex-direction:column;gap:8px}
+ :root[data-shell-layout=inset][data-shell-rail=compact] .rail-brand{padding:0;background-image:none!important}
+ :root[data-shell-layout=inset][data-shell-rail=compact] .rail-brand .logo-mark+div,
+ :root[data-shell-layout=inset][data-shell-rail=compact] .rail-label,
+ :root[data-shell-layout=inset][data-shell-rail=compact] .workspace-nav-item>span,
+ :root[data-shell-layout=inset][data-shell-rail=compact] .mk-profile-button>span:nth-child(2),
+ :root[data-shell-layout=inset][data-shell-rail=compact] .mk-profile-button>.k-icon{display:none}
+ :root[data-shell-layout=inset][data-shell-rail=compact] .workspace-nav-item{justify-content:center;min-height:42px;padding:8px}
+ :root[data-shell-layout=inset][data-shell-rail=compact] .workspace-switch{flex-direction:column}
+ :root[data-shell-layout=inset][data-shell-rail=compact] .workspace-switch button{font-size:0;padding:7px 4px}
+ :root[data-shell-layout=inset][data-shell-rail=compact] .workspace-switch button::after{font-size:11px;content:attr(data-short)}
+ :root[data-shell-layout=inset][data-shell-rail=compact] .mk-profile-button{padding:5px;justify-content:center}
+ :root[data-motion=normal][data-shell-layout=inset] #app:has(>.workspace-header):not(:has(>.embedded-shell)),:root[data-motion=normal][data-shell-layout=inset] .workspace-rail{transition:margin-left 200ms cubic-bezier(.22,1,.36,1),width 200ms cubic-bezier(.22,1,.36,1)}
+}
+@media(max-width:800px){
+ .rui-shell{grid-template-columns:minmax(0,1fr)}
+ .rui-rail{flex-direction:row;overflow:auto;padding:8px}
+ .rui-workspace,:root[data-shell-layout=inset] #app:has(>.workspace-header){margin:6px;min-height:calc(100dvh - 12px);border:1px solid var(--rui-border);border-radius:min(var(--rui-curve),20px)}
+ :root[data-shell-layout=inset] .workspace-header{top:6px;border-radius:min(var(--rui-curve),20px) min(var(--rui-curve),20px) 0 0}
+ :root[data-shell-layout=inset] #mk-ripple-background{inset:6px;border-radius:min(var(--rui-curve),20px)}
+ :root[data-shell-layout=inset] #app:has(>.embedded-shell){height:calc(100dvh - 12px)}
+ :root[data-shell-layout=inset] .embedded-shell{border-radius:0 0 18px 18px}
+}
+@media(prefers-reduced-motion:reduce){.rui-shell *{transition:none!important;animation:none!important}}
+@media print{
+ :root[data-shell-layout=inset] #app:has(>.workspace-header){box-shadow:none;border:0;margin:0;background:none}
+}
+
+/* Standalone compact rail, with labels available via the control's accessible name. */
+@media(min-width:801px){
+ .rui-shell[data-rail=compact]{--rui-rail-width:68px}
+ .rui-shell[data-rail=compact] .rui-rail{padding-inline:8px}
+ .rui-shell[data-rail=compact] .rui-nav{justify-content:center}
+ .rui-shell[data-rail=compact] [data-rui-label]{display:none}
+}
+:root[data-shell-layout=inset] .workspace-rail::before,:root[data-shell-layout=inset] .workspace-rail::after{display:none!important}
+:root[data-shell-layout=inset] .rail-brand{background-image:none!important}
