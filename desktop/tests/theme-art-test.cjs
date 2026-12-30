@@ -1,6 +1,11 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const dir=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(dir,'theme-art.js'),'utf8');
 const css=fs.readFileSync(path.join(dir,'theme-art.css'),'utf8');
+assert.match(css,/--mk-header-art-size:auto 300%/);
+assert.match(css,/background-repeat:no-repeat,no-repeat,repeat-x/);
+assert.match(css,/\.mk-art-sample:is[^{}]+span\{\s*background-image:var\(--mk-header-art-light\),var\(--mk-header-art-shade\),var\(--mk-motif\)/);
+assert.doesNotMatch(css,/min\(520px,72vw\)|background-size:150px auto/);
+
 const check=new Function('assert','fs','path','dir','css',source+`
  const settings={theme:"dark"},document={documentElement:{dataset:{}}};
  desktopApplyArt();assert.deepEqual(document.documentElement.dataset,{themeArt:"plain",motif:"graphite"});

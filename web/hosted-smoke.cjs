@@ -244,6 +244,12 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await settings();await page.locator('[data-theme-choice="sakura-dark"]').click();
   await page.locator("#mk-glass-enabled").check();
   await page.locator('#mk-web-art input[value="illustrated"]').check();
+  const headerArt=await page.evaluate(()=>{
+   const read=el=>{const s=getComputedStyle(el);return [s.backgroundImage,s.backgroundSize,s.backgroundPosition,s.backgroundRepeat]};
+   return {actual:read(document.querySelector(".workspace-header")),sample:read(document.querySelector('.mk-art-sample[data-art-sample="illustrated"] span'))};
+  });
+  assert.deepEqual(headerArt.actual,headerArt.sample,"Hosted illustrated header must match its preview with glass enabled");
+  assert.match(headerArt.actual[3],/repeat-x/);
   await page.locator('[data-action="close-dialog"]').first().click();
   await page.waitForFunction(()=>document.querySelector("#mk-ripple-background")?.dataset.mkLens==="true");
   assert.match(await bg.evaluate(el=>getComputedStyle(el).backgroundImage),/sakura\.svg/);

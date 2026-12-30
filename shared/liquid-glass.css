@@ -50,9 +50,7 @@
 :root[data-glass=on][data-theme-art=illustrated] #app:has(.workspace-header){
  background-image:linear-gradient(rgb(var(--canvas)/.32),rgb(var(--canvas)/.32)),var(--mk-motif),var(--mk-motif);
 }
-:root[data-glass=on]:is([data-theme-art=illustrated],[data-theme-art=header]) :is(.workspace-header,.reader-chrome,.rail-brand){
- background-image:var(--glass-lighting),var(--mk-motif);
-}
+/* Header artwork and glass lighting are composed by the shared theme-art rules. */
 :root[data-theme=liquid-glass-light] .online-badge{color:#4c3a99}
 :root[data-theme=liquid-glass-light] .offline-badge{color:#1d684d}
 .mk-glass-preview{min-height:72px;position:relative;border:1px solid rgb(var(--stroke))}

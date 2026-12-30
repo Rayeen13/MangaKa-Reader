@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.20 — full-width header artwork
+
+- Render a continuous, clipped, height-scaled art band across the title bar, including wide and resized workspaces.
+- Make the artwork selector and real header share the same SVG crop, scrim and glass lighting. Keep plain mode and the reader page surface undecorated.
+- Add regression checks for matching artwork geometry with glass on and off.
+
 ## 2.6.0-beta.19 — reversible saved-series actions
 
 - Toggle saved references from catalogue cards and series details; remove from Saved series without deleting downloaded chapters.

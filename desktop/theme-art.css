@@ -11,13 +11,26 @@
 [data-motif=sakura]{--mk-motif:url("./theme-art/sakura.svg")}
 [data-motif=frost]{--mk-motif:url("./theme-art/frost.svg")}
 [data-motif=liquid-glass]{--mk-motif:url("./theme-art/liquid-glass.svg")}
-/* The gradients protect text/buttons, not overlay the actual interactive content. */
-:root:is([data-theme-art=header],[data-theme-art=illustrated]) :is(.workspace-header,.reader-chrome,.rail-brand){
- background-image:linear-gradient(90deg,rgb(var(--surface)) 10%,rgb(var(--surface)/.74) 55%,rgb(var(--surface)/.55)),var(--mk-motif);
- background-size:100% 100%,min(520px,72vw) auto;
- background-position:center,right 36%;background-repeat:no-repeat;
+/* The header is a clipped, horizontally continuous decorative band.
+   Scale relative to header height, not viewport width: thumbnails and
+   full-size headers use the exact same crop and preserve the SVG aspect ratio.
+   The palette scrim protects foreground text; glass adds its own lighting. */
+:root{
+ --mk-header-art-size:auto 300%;
+ --mk-header-art-position:right 40%;
+ --mk-header-art-shade:linear-gradient(90deg,rgb(var(--surface)/.55),rgb(var(--surface)/.16) 40%,rgb(var(--surface)/.24) 65%,rgb(var(--surface)/.46));
+ --mk-header-art-light:linear-gradient(transparent,transparent);
 }
-:root:is([data-theme-art=header],[data-theme-art=illustrated]) .rail-brand{background-size:100% 100%,230px auto;background-position:center,right center;border-radius:10px}
+:root[data-glass=on]{--mk-header-art-light:var(--glass-lighting,linear-gradient(transparent,transparent))}
+:root:is([data-theme-art=header],[data-theme-art=illustrated]) :is(.workspace-header,.reader-chrome,.rail-brand),
+:root[data-glass=on]:is([data-theme-art=header],[data-theme-art=illustrated]) :is(.workspace-header,.reader-chrome,.rail-brand),
+.mk-art-sample:is([data-art-sample=header],[data-art-sample=illustrated]) span{
+ background-image:var(--mk-header-art-light),var(--mk-header-art-shade),var(--mk-motif);
+ background-size:100% 100%,100% 100%,var(--mk-header-art-size);
+ background-position:center,center,var(--mk-header-art-position);
+ background-repeat:no-repeat,no-repeat,repeat-x;
+}
+:root:is([data-theme-art=header],[data-theme-art=illustrated]) .rail-brand{border-radius:10px}
 :root[data-theme-art=illustrated] #app:has(.workspace-header){
  min-height:100dvh;
  background-image:linear-gradient(rgb(var(--canvas)/.87),rgb(var(--canvas)/.87)),var(--mk-motif),var(--mk-motif);
@@ -27,7 +40,6 @@
 /* Do not decorate page surfaces, native web content, or printable reference. */
 :root[data-theme-art=illustrated] #app:has(.reader-shell){background-image:none}
 @media(max-width:800px){
- :root:is([data-theme-art=header],[data-theme-art=illustrated]) .workspace-header{background-size:100% 100%,min(380px,90vw) auto}
  :root[data-theme-art=illustrated] #app:has(.workspace-header){background-position:center,right 150px,left bottom}
 }
 @media print{
@@ -42,6 +54,5 @@
 .mk-art-sample{position:relative;display:grid;grid-template-columns:repeat(2,1fr);gap:5px;align-content:start;overflow:hidden;min-height:76px;padding:0 6px 6px;border:1px solid rgb(var(--stroke));border-radius:6px;background-color:rgb(var(--canvas))}
 .mk-art-sample span{display:block;grid-column:1/-1;height:25px;margin:0 -6px;background-color:rgb(var(--surface));border-bottom:1px solid rgb(var(--stroke))}
 .mk-art-sample i{height:34px;background:rgb(var(--surface)/.82);border:1px solid rgb(var(--stroke));border-radius:4px}
-.mk-art-sample:is([data-art-sample=header],[data-art-sample=illustrated]) span{background-image:var(--mk-motif);background-size:150px auto;background-position:right 40%;background-repeat:no-repeat}
 .mk-art-sample[data-art-sample=illustrated]{background-image:linear-gradient(rgb(var(--canvas)/.35),rgb(var(--canvas)/.35)),var(--mk-motif);background-size:100% 100%,170px auto;background-position:center,right bottom;background-repeat:no-repeat}
 @media(max-width:375px){.mk-art-choices{grid-template-columns:1fr}.mk-art-choice{display:grid;grid-template-columns:90px 1fr;align-items:center}.mk-art-sample{grid-row:span 2}}

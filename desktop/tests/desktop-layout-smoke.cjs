@@ -181,6 +181,26 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  const background=selector=>page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage);
  assert.match(await background('.workspace-header'),/sakura\.svg/);
  assert.doesNotMatch(await background('#app'),/sakura\.svg/);
+ // Compare the actual painted band against the selected miniature,
+ // not merely whether an SVG URL appears in the header.
+ const checkHeaderArt=async()=>{
+  const checks=await page.evaluate(()=>{
+   const header=document.querySelector(".workspace-header"),preview=document.querySelector('.mk-art-sample[data-art-sample="header"] span');
+   const style=el=>{const c=getComputedStyle(el);return {size:c.backgroundSize,position:c.backgroundPosition,repeat:c.backgroundRepeat,image:c.backgroundImage}};
+   return {header:style(header),preview:style(preview),width:header.clientWidth};
+  });
+  assert.deepEqual(checks.header,checks.preview,"Header and miniature must share the same crop, layers and tiling");
+  assert.match(checks.header.size,/auto 300%/);
+  assert.match(checks.header.repeat,/repeat-x/);
+ };
+ await checkHeaderArt();
+ const artGlass=page.locator("#mk-glass-enabled");
+ const previousGlass=await artGlass.isChecked();
+ await artGlass.check();await checkHeaderArt();
+ await page.setViewportSize({width:1322,height:900});await checkHeaderArt();
+ await page.setViewportSize({width:1920,height:1080});
+ if(!previousGlass)await artGlass.uncheck();
+
  await page.locator('#mk-settings-art input[value=illustrated]').check();
  assert.match(await background('#app'),/sakura\.svg/);
  assert.equal(await page.locator('html').getAttribute('data-theme-art'),'illustrated');
