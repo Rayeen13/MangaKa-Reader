@@ -1,6 +1,11 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'../..');
 const {ruiShellPreferences}=require('../../shared/inset-shell.js');
+const {ruiOverlayBounds}=require('../../shared/workspace-overlays.js');
+assert.deepEqual(ruiOverlayBounds({left:225,top:8,right:1920,bottom:1040},1920,1048),{left:225,top:8,right:0,bottom:8,width:1695,height:1032,center:1072.5});
+assert.equal(ruiOverlayBounds({left:68,top:8,right:1322,bottom:892},1322,900).center,695);
+assert.deepEqual(ruiOverlayBounds(null,390,844),{left:0,top:0,right:0,bottom:0,width:390,height:844,center:195});
+assert.equal(ruiOverlayBounds({left:225,top:-100,right:1920,bottom:1800},1920,1048).height,1048);
 assert.deepEqual(ruiShellPreferences(),{layout:'inset',rail:'wide',curve:28});
 assert.deepEqual(ruiShellPreferences({shellLayout:'classic',shellRail:'compact',shellCurve:999}),{layout:'classic',rail:'compact',curve:36});
 assert.equal(ruiShellPreferences({shellCurve:-9}).curve,12);

@@ -57,6 +57,7 @@ function mkDialogShow(html){
   const header=dialog.querySelector("h2")?.parentElement;
   if(header){const back=document.createElement("button");back.type="button";back.className="btn mk-dialog-back";back.innerHTML=icon("arrow")+"Back";back.setAttribute("aria-label","Back to previous settings screen");back.onclick=mkDialogBack;header.prepend(back)}
  }
+ window.MangaKaWorkspaceOverlays?.sync();
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;
 }

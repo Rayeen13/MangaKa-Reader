@@ -84,15 +84,34 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await click("dash-categories");await page.locator('[data-kind="genre"][data-value="Action"]').click();
  assert.equal(await page.locator("main [data-series]").count(),1);
  await click("dash-clear");assert.equal(await page.locator("main [data-series]").count(),2);
+ await page.evaluate(()=>say("Workspace feedback",4000));
+ await page.waitForFunction(()=>{const f=document.querySelector("#app").getBoundingClientRect(),t=document.querySelector("#toast").getBoundingClientRect();return t.width>0&&Math.abs((f.left+f.right-t.left-t.right)/2)<2});
 
+
+ const assertWorkspaceModal=async()=>{
+  await page.waitForFunction(()=>{
+   const d=document.querySelector("dialog[open]"),a=document.querySelector("#app");if(!d||!a)return false;
+   const b=d.getBoundingClientRect(),f=a.getBoundingClientRect(),l=Math.max(0,f.left),r=Math.min(document.documentElement.clientWidth,f.right),t=Math.max(0,f.top),bottom=Math.min(document.documentElement.clientHeight,f.bottom);
+   return Math.abs((b.left+b.right-l-r)/2)<2&&Math.abs((b.top+b.bottom-t-bottom)/2)<2&&b.left>=l-1&&b.right<=r+1&&b.top>=t-1&&b.bottom<=bottom+1;
+  },{},{timeout:5000});
+ };
  await click('settings');
+ await assertWorkspaceModal();
+ await page.locator("#mk-shell-compact").check();
+ await assertWorkspaceModal();
+ await page.setViewportSize({width:1322,height:900});
+ await assertWorkspaceModal();
+ await page.locator("#mk-shell-compact").uncheck();
+ await assertWorkspaceModal();
+ await page.setViewportSize({width:1920,height:1080});
+ await assertWorkspaceModal();
  await page.locator("#mk-shell-layout").selectOption("classic");
  assert.equal(await page.locator("html").getAttribute("data-shell-layout"),"classic");
  await page.locator("#mk-shell-layout").selectOption("inset");
  assert.equal(await page.locator("html").getAttribute("data-shell-layout"),"inset");
 
  const modal=await page.locator('dialog[open]').boundingBox();assert.ok(modal.width>modal.height,JSON.stringify(modal));
- await page.locator('dialog [data-action="storage"]').click();await page.getByRole('button',{name:'Back to previous settings screen'}).click();
+ await page.locator('dialog [data-action="storage"]').click();await assertWorkspaceModal();await page.getByRole('button',{name:'Back to previous settings screen'}).click();await assertWorkspaceModal();
  assert.ok(await page.locator('.mk-theme-carousel').isVisible());
  await click('welcome-tour');
  assert.match(await page.locator('#mk-onboarding').innerText(),/does not collect personal information/);

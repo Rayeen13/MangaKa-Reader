@@ -92,7 +92,17 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.locator("[data-cover-id] img").evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
   await page.screenshot({path:path.join(shots,"library-graphite.png")});
   const settings=()=>page.locator('[data-action="settings"]:visible').first().click();
+ const assertWorkspaceModal=async()=>{
+  await page.waitForFunction(()=>{
+   const d=document.querySelector("dialog[open]"),a=document.querySelector("#app");if(!d||!a)return false;
+   const b=d.getBoundingClientRect(),f=a.getBoundingClientRect(),l=Math.max(0,f.left),r=Math.min(document.documentElement.clientWidth,f.right),t=Math.max(0,f.top),bottom=Math.min(document.documentElement.clientHeight,f.bottom);
+   return Math.abs((b.left+b.right-l-r)/2)<2&&Math.abs((b.top+b.bottom-t-bottom)/2)<2&&b.left>=l-1&&b.right<=r+1&&b.top>=t-1&&b.bottom<=bottom+1;
+  },{},{timeout:5000});
+ };
   await settings();await page.locator('[data-theme-choice="'+"sakura"+'"]').click();
+  await assertWorkspaceModal();
+  await page.locator("#mk-shell-compact").check();await assertWorkspaceModal();
+  await page.locator("#mk-shell-compact").uncheck();await assertWorkspaceModal();
   const dimensions=await page.locator("dialog[open]").boundingBox();assert.ok(dimensions.width>dimensions.height,JSON.stringify(dimensions));
   await page.locator('dialog [data-action="storage"]').click();
   await page.getByRole("heading",{name:"Storage & offline"}).waitFor();
@@ -103,6 +113,7 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.keyboard.press("Escape");await page.locator(".mk-theme-carousel").waitFor();
   // Check overflow on a compact viewport, without removing native scrolling.
   await page.setViewportSize({width:850,height:550});
+  await assertWorkspaceModal();
   await page.waitForFunction(()=>{const d=document.querySelector("dialog[open]");return d&&d.scrollHeight>d.clientHeight+1&&d.querySelector(".mk-depth--dialog:not([hidden])")});
   assert.equal(await page.locator("dialog[open]").evaluate(d=>getComputedStyle(d).scrollbarWidth),"none");
   await page.locator("dialog[open]").evaluate(d=>d.scrollTop=d.scrollHeight);

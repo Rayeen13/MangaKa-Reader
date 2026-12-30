@@ -34,6 +34,10 @@ window.addEventListener("load", async()=>{
   check(frame&&chrome&&pane&&!pane.contains(chrome),"Inset header must be outside the scroll region");
   check(Math.abs(chrome.getBoundingClientRect().top-frame.getBoundingClientRect().top)<=2,"Inset header must start flush with the frame");
   check(getComputedStyle(pane).overscrollBehaviorY==="none","Workspace must disable elastic overscroll");
+  click("settings");
+  await until(()=>{const d=q("dialog[open]");if(!d)return false;const a=frame.getBoundingClientRect(),b=d.getBoundingClientRect();return Math.abs((a.left+a.right-b.left-b.right)/2)<2&&Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<2},"native workspace-centered modal");
+  click("close-dialog");
+  results.push("Native modal centered within inset workspace");
   results.push("Native inset frame and header are independent of scrolling");
   results.push("Native window, real IPC, isolated disk library");
   const origin=window.__mangakaQaOrigin,series=origin+"/qa-fixture/title/mangaka-qa";
@@ -88,6 +92,7 @@ window.addEventListener("load", async()=>{
   q("#embedded-url").value=shelf("download");click("embedded-go");
   await confirmGuest("Choose chapters");
   await until(()=>q("dialog[open] #batch-form"),"website Download button opens chapter chooser",90000);
+  await until(()=>{const a=q("#app").getBoundingClientRect(),b=q("dialog[open]").getBoundingClientRect();return Math.abs((a.left+a.right-b.left-b.right)/2)<2&&Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<2},"download chooser centered in online workspace");
   const first=[...q("#batch-form").querySelectorAll("input[name=batch-row]")].find(e=>e.closest("label").textContent.includes("Chapter 1 ·"));
   check(first,"Chapter 1 unavailable in chooser");first.click();
   q("#batch-form button[type=submit]").click();

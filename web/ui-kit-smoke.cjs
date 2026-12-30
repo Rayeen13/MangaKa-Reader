@@ -20,6 +20,13 @@ const {chromium}=require('../source-project/node_modules/playwright');
   assert.equal(await page.locator('.rui-rail a[href="#theme-studio"]').getAttribute('aria-current'),'page');
   await page.locator('#workspace-scroll').evaluate(el=>el.scrollTop=0);
   await page.waitForFunction(()=>document.querySelector('.rui-rail a[href="#components"]').getAttribute('aria-current')==='page');
+  const checkOverlay=async()=>{
+   await page.waitForFunction(()=>{const f=document.querySelector(".rui-workspace").getBoundingClientRect(),d=document.querySelector("dialog[open]").getBoundingClientRect();return Math.abs((f.left+f.right-d.left-d.right)/2)<2&&Math.abs((f.top+f.bottom-d.top-d.bottom)/2)<2&&d.left>=f.left-1&&d.right<=f.right+1&&d.top>=f.top-1&&d.bottom<=f.bottom+1});
+  };
+  await page.locator("#command").click();await checkOverlay();await page.keyboard.press("Escape");
+  await page.locator("#rail").click();
+  await page.locator("#command").click();await checkOverlay();await page.keyboard.press("Escape");
+  await page.locator("#rail").click();
   assert.equal(await page.locator('#status').evaluate(el=>getComputedStyle(el).borderRadius),'999px');
   assert.notEqual(await page.locator('#status').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
   for(const key of ['framed','split','command','bento','dock']){
@@ -83,6 +90,7 @@ const {chromium}=require('../source-project/node_modules/playwright');
   assert.equal(await page.locator('[data-theme-color=accent]').inputValue(),'#121234');
   await page.locator('#theme-font').selectOption('system');
   await page.setViewportSize({width:390,height:844});
+  await page.locator("#command").click();await checkOverlay();await page.keyboard.press("Escape");
   await page.locator('.rui-rail a[href="#theme-studio"]').click();
   assert.ok(await page.locator('#workspace-scroll').evaluate(el=>el.scrollTop>100));
   assert.equal(await page.evaluate(()=>scrollY),0);

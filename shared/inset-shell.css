@@ -229,3 +229,28 @@
  :root[data-shell-layout=inset] #app>.mk-workspace-scroll{scrollbar-width:none}
  :root[data-shell-layout=inset] #app>.mk-workspace-scroll::-webkit-scrollbar{display:none;width:0;height:0}
 }
+
+/* Top-layer modals and fixed feedback share the actual visible workspace
+   bounds, even when the rail changes width. Native dialog modality, focus
+   trapping and Escape remain intact. An explicitly window-scoped dialog
+   can opt out; reader/full-window views automatically use native centering. */
+:root[data-rui-overlay-scope=workspace] :is(dialog.dialog,dialog.rui-dialog):not([data-rui-overlay=window]){
+ position:fixed;
+ inset:var(--rui-overlay-top) var(--rui-overlay-right) var(--rui-overlay-bottom) var(--rui-overlay-left);
+ margin:auto;
+ width:min(var(--rui-modal-width,560px),max(0px,calc(var(--rui-overlay-width) - var(--rui-modal-gutter,24px))));
+ max-width:none;
+ max-height:min(var(--rui-modal-height,80dvh),max(0px,calc(var(--rui-overlay-height) - var(--rui-modal-gutter,24px))));
+}
+:root[data-rui-overlay-scope=workspace] :is(dialog.dialog,dialog.rui-dialog):not([data-rui-overlay=window])::backdrop{
+ inset:var(--rui-overlay-top) var(--rui-overlay-right) var(--rui-overlay-bottom) var(--rui-overlay-left);
+ border-radius:var(--rui-curve) 0 0 var(--rui-curve);
+}
+:root[data-rui-overlay-scope=workspace] #toast{
+ left:var(--rui-overlay-center);
+ bottom:calc(var(--rui-overlay-bottom) + 20px);
+ max-width:min(calc(var(--rui-overlay-width) - 32px),calc(100% - 32px));
+}
+@media(max-width:800px){
+ :root[data-rui-overlay-scope=workspace] :is(dialog.dialog,dialog.rui-dialog):not([data-rui-overlay=window])::backdrop{border-radius:min(var(--rui-curve),20px)}
+}

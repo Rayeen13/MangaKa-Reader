@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.18 — workspace-relative overlays
+
+- Center modal dialogs, their backdrop and status toasts within the visible workspace rather than the full application window.
+- Adapt overlay sizing to sidebar collapse, viewport changes and narrow workspaces; preserve native modal focus and reader-window behavior.
+- Share the overlay geometry primitive with the Riyanze UI component lab.
+
 ## 2.6.0-beta.17 — contained scrolling and optimistic saves
 
 - Separate the inset workspace header and content scroll region; disable elastic overscroll and scroll chaining on the app shell.

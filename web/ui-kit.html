@@ -47,6 +47,8 @@
 <dialog class="rui-dialog" id="palette"><form method="dialog" class="rui-toolbar"><h2>Find a component</h2><button class="rui-button" aria-label="Close search">×</button></form><div class="rui-command"><input class="rui-field" type="search" id="query" placeholder="Search components" aria-label="Search components"><button class="rui-button" data-target="components">Buttons, inputs, switches</button><button class="rui-button" data-target="layouts">Workspace layout presets</button><button class="rui-button" data-target="building-blocks">Tags, bulk selection, steps, loading, search, feedback</button><button class="rui-button" data-target="advanced">Resizable workspace, sortable editable data grid</button><button class="rui-button" data-target="theme-studio">Theme studio, custom palettes, import and export</button><button class="rui-button" data-target="appearance">Palette, radius, density</button><button class="rui-button" data-target="foundations">Shell, cards, table, dialog</button></div></dialog>
 <script src="./toolkit-controls.js"></script>
 <script src="./toolkit-themes.js"></script>
+<script src="./workspace-overlays.js"></script>
+<script>RuiWorkspaceOverlays.attach(".rui-shell > .rui-workspace");</script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function compact(on){$('#shell').dataset.rail=on?'compact':'wide';$('#compact').checked=on;$('#rail').setAttribute('aria-pressed',String(on))}

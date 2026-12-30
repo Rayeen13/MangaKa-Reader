@@ -70,3 +70,20 @@ dialog.dialog.mk-settings-dialog{width:min(calc(100% - 48px),1360px);max-height:
 .mk-settings-column,.mk-settings-glass{grid-template-columns:minmax(0,1fr)}
 .mk-settings-column>*,.mk-settings-glass>*,.mk-theme-picker,.mk-theme-carousel,.mk-glass-presets{min-width:0;max-width:100%}
 .mk-theme-carousel,.mk-glass-presets{width:100%}
+
+/* Sizing tokens for the shared workspace-relative overlay primitive. */
+dialog.dialog{--rui-modal-width:780px;--rui-modal-height:min(84dvh,780px);--rui-modal-gutter:32px}
+dialog.dialog.mk-settings-dialog{--rui-modal-width:1360px;--rui-modal-height:88dvh;--rui-modal-gutter:48px;container-type:inline-size}
+@media(max-width:720px){
+ dialog.dialog,dialog.dialog.mk-settings-dialog{--rui-modal-height:90dvh;--rui-modal-gutter:20px}
+}
+/* Use the modal's actual width, not just window width, when the rail is open. */
+@container (max-width:1060px){
+ .mk-settings-columns{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}
+ .mk-settings-glass{grid-column:2;grid-row:1/span 2;border-right:0}
+ .mk-settings-reading{grid-column:1}
+}
+@container (max-width:680px){
+ .mk-settings-columns{grid-template-columns:minmax(0,1fr);gap:14px;padding:12px!important}
+ .mk-settings-glass,.mk-settings-reading{grid-column:auto;grid-row:auto;border:0;padding-inline:0}
+}
