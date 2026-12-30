@@ -23,7 +23,7 @@ function desktopNavEnter(route){
 }
 function desktopNavOnline(){
  desktopNavEnter({key:"online:"+onlineTab+(onlineTab==="series"?":"+onlineURL:""),kind:"online",tab:onlineTab,
-  catalogData,catalogPage,catalogQuery,sourcePage,sourceQuery,sourceScope,onlineListing,onlineURL,selectedLanguage,selectedGroup,selectedType,onlineError});
+  catalogData,catalogPage,catalogQuery,desktopSearchScope,sourcePage,sourceQuery,sourceScope,onlineListing,onlineURL,selectedLanguage,selectedGroup,selectedType,onlineError});
 }
 function desktopBackButton(){
  return btn("arrow","Back","desktop-back","btn btn-quiet",'aria-label="Go back one screen" title="Go back (Backspace or Alt+Left)" '+(desktopNavigation.canBack()?"":"disabled"));
@@ -43,7 +43,7 @@ function desktopBack(){
    if(reader)flushProgress();disconnectReader();reader=null;currentSeries=null;clearReaderUrls();clearCoverUrls();
    if(embedOpen)closeEmbedded();
    workspaceMode="online";onlineTab=target.tab;onlineListing=target.onlineListing;onlineURL=target.onlineURL;
-   catalogData=target.catalogData;catalogPage=target.catalogPage;catalogQuery=target.catalogQuery;sourcePage=target.sourcePage;sourceQuery=target.sourceQuery;sourceScope=target.sourceScope;
+   catalogData=target.catalogData;catalogPage=target.catalogPage;catalogQuery=target.catalogQuery;desktopSearchScope=target.desktopSearchScope??"mangadex.org";sourcePage=target.sourcePage;sourceQuery=target.sourceQuery;sourceScope=target.sourceScope;
    selectedLanguage=target.selectedLanguage;selectedGroup=target.selectedGroup;selectedType=target.selectedType;onlineError=target.onlineError||"";onlineStage="";
    onlineView();
   }else if(target.kind==="series")seriesView(target.id,target.lang);

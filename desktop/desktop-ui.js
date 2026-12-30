@@ -1,4 +1,51 @@
 // Desktop collection components. Reusable independently of the native transport.
+// One selected search scope controls the label, submit action and result type.
+let desktopSearchScope="mangadex.org";
+function desktopSearchChoices(){
+ const choices=new Map([["mangadex.org","MangaDex · catalogue"],["","Any website · web"]]);
+ for(const source of allSources().filter(s=>enabledSources.includes(s.domain))){
+  const host=sourceDomain(source.url);
+  if(host&&!choices.has(host))choices.set(host,source.domain);
+ }
+ return choices;
+}
+function desktopSearchOptions(){
+ const choices=desktopSearchChoices();
+ if(!choices.has(desktopSearchScope))desktopSearchScope="mangadex.org";
+ return [...choices].map(([value,label])=>option(value,label,desktopSearchScope)).join("");
+}
+function desktopSearchLabel(scope=desktopSearchScope){
+ return scope==="mangadex.org"?"Search MangaDex":scope?"Search "+scope:"Search web";
+}
+function desktopSearchDescription(){
+ return desktopSearchScope==="mangadex.org"?"Search MangaDex’s public catalogue, or select a website for a web search.":desktopSearchScope?"Search "+desktopSearchScope+" via the web index in the embedded browser.":"Search across websites in the embedded browser.";
+}
+function desktopSearchPlan(scope,query){
+ const q=String(query||"").trim();
+ if(scope==="mangadex.org")return {kind:"catalogue",query:q};
+ if(!q)return {kind:"empty"};
+ return {kind:"browser",url:"https://www.google.com/search?q="+encodeURIComponent(q+" manga"+(scope?" site:"+scope:""))};
+}
+function desktopBindSearch(){
+ const scope=$("#search-provider"),form=$("#catalog-form");if(!scope||!form)return;
+ scope.onchange=()=>{
+  if(!desktopSearchChoices().has(scope.value))return;
+  catalogQuery=$("#catalog-search").value;desktopSearchScope=scope.value;catalogData=null;catalogPage=0;onlineError="";
+  if(onlineTab==="popular"&&desktopSearchScope!=="mangadex.org")onlineTab="catalog";
+  onlineView();
+ };
+ form.onsubmit=e=>{e.preventDefault();desktopSubmitSearch()};
+}
+function desktopSubmitSearch(){
+ const scope=$("#search-provider")?.value??desktopSearchScope;
+ if(!desktopSearchChoices().has(scope)){say("Choose an enabled search source.");return}
+ desktopSearchScope=scope;catalogQuery=$("#catalog-search")?.value.trim()||"";
+ const plan=desktopSearchPlan(scope,catalogQuery);
+ if(plan.kind==="empty"){say("Enter a title.");return}
+ if(plan.kind==="catalogue"){loadCatalog(0);return}
+ // Keep the selected provider and query in application navigation history.
+ desktopNavOnline();browseSite(plan.url);
+}
 function desktopLayoutOptions(value){return [["cards","Cards"],["list","List"],["grid","Grid"],["fluid","Fluid"]].map(([v,l])=>option(v,l,value)).join("")}
 function desktopLayoutClass(layout){return "mk-collection mk-"+(["cards","list","grid","fluid"].includes(layout)?layout:"grid")}
 function desktopLanguageBadges(langs,limit=6){const unique=[...new Set(langs||[])];return '<span class="mk-language-row">'+unique.slice(0,limit).map(l=>'<span class="mk-language" title="'+esc(langLabel(l))+'">'+esc(langLabel(l))+'</span>').join("")+(unique.length>limit?'<span class="mk-language" title="'+esc(unique.slice(limit).map(langLabel).join(", "))+'">+'+(unique.length-limit)+'</span>':"")+'</span>'}

@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.21 — source-aware title search
+
+- One search button and Enter dispatch according to the selected source: native MangaDex catalogue or site-restricted web search in the embedded browser.
+- Preserve the selected source and query in navigation history; clear stale catalogue cards when switching providers.
+- Keep Popular titles explicitly MangaDex-ranked; choosing another website switches to Find titles.
+
 ## 2.6.0-beta.20 — full-width header artwork
 
 - Render a continuous, clipped, height-scaled art band across the title bar, including wide and resized workspaces.

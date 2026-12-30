@@ -89,6 +89,14 @@ module.exports=function apply(html,replaceOne,readText){
  const pager=html.indexOf('<div class="mt-5 flex justify-center gap-2">\'+btn("arrow","Previous","catalog-prev"',start);
  if(pager<0)throw Error("Catalogue pager missing");
  rep(html.slice(start,pager),"d?desktopCatalogResults(d)+'");
+ rep('function catalogView(){const d=catalogData;','function catalogView(){const options=desktopSearchOptions(),d=desktopSearchScope==="mangadex.org"?catalogData:null;');
+ rep('"Search MangaDex’s public catalogue, or search the web from the embedded browser."','desktopSearchDescription()');
+ rep("+icon(\"search\")+'Search MangaDex</button>'+btn(\"globe\",\"Search web\",\"web-search\",\"btn\",'type=\"button\"')+'<select class=\"field w-auto\" id=\"search-provider\" aria-label=\"Scope web search\"><option value=\"\">Any website</option>'+allSources().filter(s=>enabledSources.includes(s.domain)).map(s=>option(sourceDomain(s.url),s.domain,\"\")).join(\"\")+'</select>'","+icon(\"search\")+esc(desktopSearchLabel())+'</button><select class=\"field w-auto\" id=\"search-provider\" aria-label=\"Search source\">'+options+'</select>'");
+ rep("Search a title to load its catalogue results.","'+esc(desktopSearchScope===\"mangadex.org\"?\"Search a title to load its catalogue results.\":\"Search a title to open results in the embedded browser.\")+'");
+ rep('if($("#catalog-form"))$("#catalog-form").onsubmit=e=>{e.preventDefault();catalogQuery=$("#catalog-search").value;loadCatalog(0)};','desktopBindSearch();');
+ rep('async function loadCatalog(offset=0){if(onlineBusy)return;','async function loadCatalog(offset=0){if(onlineBusy||desktopSearchScope!=="mangadex.org")return;');
+ rep('case"online-popular":onlineError="";catalogQuery="";enterOnline("popular");loadCatalog(0);return true;','case"online-popular":desktopSearchScope="mangadex.org";onlineError="";catalogQuery="";enterOnline("popular");loadCatalog(0);return true;');
+
  rep('function bindOnline(){','function bindOnline(){desktopBindChapterSelection();if($("#desktop-catalog-layout"))$("#desktop-catalog-layout").onchange=e=>{settings.catalogLayout=e.target.value;saveSettings();onlineView()};if($("#desktop-catalog-language"))$("#desktop-catalog-language").onchange=e=>{settings.catalogLanguage=e.target.value;saveSettings();onlineView()};');
  rep('function saveOnline(){safeLS.set("mangaka-online-saved",JSON.stringify(savedSources))}','function saveOnline(){return safeLS.set("mangaka-online-saved",JSON.stringify(savedSources))}');
  // Retain actual source covers in native saved references.

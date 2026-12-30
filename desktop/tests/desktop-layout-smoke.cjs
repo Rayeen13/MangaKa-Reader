@@ -16,7 +16,9 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
     case 'library_state_get':return state.get(args.key)||null;
     case 'library_state_put':state.set(args.key,args.value);return null;
     case 'connector_status':return {version:'2.0',ready:window.__mkConnectorReady!==false};
-    case 'connector_catalog':return {total:2,offset:0,limit:24,items:titles.map(t=>({...t,url:'https://example.org/title/'+t.id,cover:'https://example.org/art/'+t.id+'.png',languages:['en'],description:'Original fixture',status:'ongoing'}))};
+    case 'guest_open':window.__mkGuestSearchURL=args.url;return 'qa-browser';
+    case 'guest_url':return window.__mkGuestSearchURL||null;
+    case 'connector_catalog':window.__mkCatalogueCalls=(window.__mkCatalogueCalls||0)+1;return {total:2,offset:0,limit:24,items:titles.map(t=>({...t,url:'https://example.org/title/'+t.id,cover:'https://example.org/art/'+t.id+'.png',languages:['en'],description:'Original fixture',status:'ongoing'}))};
     case 'connector_list':return {url:args.url,title:'First comic',grabber:'Fixture',chapters:[{number:"1",language:"en",group:"QA"}],languages:{values:["en"],all:true}};
     case 'connector_cover':return {cover:'data:image/png;base64,'+image};
     default:return null;
@@ -371,6 +373,26 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await click('desktop-back');await page.getByRole('heading',{name:'Find titles',exact:true}).waitFor();
  await click('desktop-back');await page.getByRole('heading',{name:'Sources',exact:true}).waitFor();
  await click('desktop-back');await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
+ // Regression: a non-MangaDex provider must not dispatch to the MangaDex catalogue.
+ await click('mode-online');await click('online-popular');
+ await page.waitForFunction(()=>document.querySelectorAll('.mk-catalog-art').length===2);
+ const calls=await page.evaluate(()=>window.__mkCatalogueCalls);
+ await page.locator('#catalog-search').fill('mieruko');
+ await page.locator('#search-provider').selectOption('arenascan.com');
+ await page.getByRole('heading',{name:'Find titles',exact:true}).waitFor();
+ assert.equal(await page.locator('.mk-catalog-art').count(),0);
+ assert.match(await page.locator('#catalog-form button[type=submit]').innerText(),/Search arenascan.com/);
+ await page.locator('#catalog-search').press('Enter');
+ await page.waitForFunction(()=>!!window.__mkGuestSearchURL);
+ assert.equal(new URL(await page.evaluate(()=>window.__mkGuestSearchURL)).searchParams.get('q'),'mieruko manga site:arenascan.com');
+ assert.equal(await page.evaluate(()=>window.__mkCatalogueCalls),calls);
+ await click('desktop-back');await page.getByRole('heading',{name:'Find titles',exact:true}).waitFor();
+ assert.equal(await page.locator('#search-provider').inputValue(),'arenascan.com');
+ assert.equal(await page.locator('#catalog-search').inputValue(),'mieruko');
+ await page.locator('#search-provider').selectOption('mangadex.org');
+ await page.locator('#catalog-form button[type=submit]').click();
+ await page.waitForFunction(()=>document.querySelectorAll('.mk-catalog-art').length===2);
+ assert.equal(await page.evaluate(()=>window.__mkCatalogueCalls),calls+1);
  assert.deepEqual(errors,[]);
  console.log('PASS: real Chromium catalogue/saved covers, aligned portrait covers, fixed two-line title slots, hover/focus tooltips, six-column compact card geometry at 1920/1320/768, keyboard and button navigation');
  }finally{await browser.close()}

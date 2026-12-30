@@ -44,3 +44,25 @@ new Function("assert",`
  assert.equal(writes,expectedWrites);assert.deepEqual(notices,["Current theme doesn’t have a light variation.","Current theme doesn’t have a dark variation."]);
 `)(assert);
 console.log("PASS: only explicitly paired themes toggle");
+
+// One form action for both Enter and the search button, respecting the selected site.
+const ui=fs.readFileSync(path.join(__dirname,'../desktop-ui.js'),'utf8');
+new Function("assert",`
+ const sources=[{domain:"mgeko.cc",url:"https://mgeko.cc/"},{domain:"mangadex.org",url:"https://mangadex.org/"},{domain:"disabled.example",url:"https://disabled.example/"}];
+ const allSources=()=>sources,enabledSources=["mgeko.cc","mangadex.org"],sourceDomain=url=>new URL(url).hostname,option=(value,label,selected)=>({value,label,selected});
+ let catalogQuery="",catalogData={items:[1]},catalogPage=24,onlineTab="popular",onlineError="",calls=[];
+ const controls={"#search-provider":{value:"mgeko.cc"},"#catalog-form":{},"#catalog-search":{value:"mieruko"}};
+ const $=id=>controls[id],onlineView=()=>calls.push("view"),say=m=>calls.push(m),desktopNavOnline=()=>calls.push(["route",desktopSearchScope,catalogQuery]),browseSite=url=>calls.push(["browser",url]),loadCatalog=n=>calls.push(["catalogue",n]);
+ ${ui.slice(ui.indexOf('let desktopSearchScope'),ui.indexOf('function desktopLayoutOptions'))}
+ assert.deepEqual([...desktopSearchChoices().keys()],["mangadex.org","","mgeko.cc"]);
+ desktopBindSearch();controls["#search-provider"].onchange();
+ assert.equal(onlineTab,"catalog");assert.equal(catalogPage,0);assert.equal(catalogData,null);assert.equal(catalogQuery,"mieruko");assert.equal(desktopSearchLabel(),"Search mgeko.cc");
+ let prevented=false;controls["#catalog-form"].onsubmit({preventDefault:()=>prevented=true});
+ assert.ok(prevented);assert.deepEqual(calls.slice(-2),[["route","mgeko.cc","mieruko"],["browser","https://www.google.com/search?q=mieruko%20manga%20site%3Amgeko.cc"]]);
+ assert.deepEqual(desktopSearchPlan("","one piece"),{kind:"browser",url:"https://www.google.com/search?q=one%20piece%20manga"});
+ assert.deepEqual(desktopSearchPlan("mgeko.cc"," "),{kind:"empty"});
+ controls["#search-provider"].value="mangadex.org";controls["#search-provider"].onchange();controls["#catalog-form"].onsubmit({preventDefault(){}});
+ assert.deepEqual(calls.at(-1),["catalogue",0]);
+ controls["#search-provider"].value="disabled.example";desktopSubmitSearch();assert.equal(calls.at(-1),"Choose an enabled search source.");
+`)(assert);
+console.log("PASS: selected source dispatch, stale catalogue cleared, source-scoped web search, MangaDex and empty/disabled source behavior");
