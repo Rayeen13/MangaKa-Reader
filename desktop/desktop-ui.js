@@ -5,7 +5,9 @@ function desktopLanguageBadges(langs,limit=6){const unique=[...new Set(langs||[]
 function desktopLayoutPicker(id,value){return '<select class="field w-auto" id="'+id+'" aria-label="Collection layout">'+desktopLayoutOptions(value)+'</select>'}
 function desktopSaveButton(url,detail=false,title=""){
  const saved=isSaved(url),pending=desktopPendingSaves.has(url);
- const label=pending?"Saving…":saved?"Saved to library":"Add to library";return btn(saved?"check":"plus",detail?label:"",detail?"online-save":"catalog-save",(detail?"btn":"icon-btn")+(saved?" mk-state-active":""),'data-url="'+esc(url)+'" data-title="'+esc(title)+'" data-saved="'+saved+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+saved+'"'+(pending?' aria-busy="true" disabled':''));
+ const label=pending?(saved?"Saving…":"Removing…"):saved?"Saved · Remove":"Add to library";
+ const actionLabel=pending?label:saved?"Remove from saved series":"Add to library";
+ return btn(saved?"check":"plus",detail?label:"",detail?"online-save":"catalog-save",(detail?"btn":"icon-btn")+(saved?" mk-state-active":""),'data-url="'+esc(url)+'" data-title="'+esc(title)+'" data-saved="'+saved+'" aria-label="'+actionLabel+'" title="'+actionLabel+'" aria-pressed="'+saved+'"'+(pending?' aria-busy="true" disabled':''));
 }
 function desktopCatalogCard(x){
  const coverUrl=desktopCoverUrl(x.cover);
@@ -187,7 +189,9 @@ function desktopRefreshSaveControls(url){
   const template=document.createElement("template");template.innerHTML=desktopSaveButton(url,detail,button.dataset.title);
   const replacement=template.content.firstElementChild;button.replaceWith(replacement);
   if(focused&&!replacement.disabled)replacement.focus({preventScroll:true});
-  if(detail&&isSaved(url)&&!desktopPendingSaves.has(url)&&!replacement.parentElement.querySelector('[data-action="series-updates"]')){
+  const updates=detail&&replacement.parentElement.querySelector('[data-action="series-updates"]');
+  if(updates&&!isSaved(url))updates.remove();
+  if(detail&&isSaved(url)&&!desktopPendingSaves.has(url)&&!updates){
    replacement.insertAdjacentHTML("afterend",btn("settings","Updates","series-updates","btn",'data-url="'+esc(url)+'"'));
   }
  }
@@ -204,7 +208,7 @@ async function desktopEnrichSavedCover(entry){
  }
 }
 async function desktopSaveSeriesReference(item){
- if(!item||!safeWebUrl(item.url))return false;
+ if(!item||!safeWebUrl(item.url)||desktopPendingSaves.has(item.url))return false;
  if(savedSources.some(s=>s.url===item.url)){if(!desktopPendingSaves.has(item.url))say("Already saved to your online library.");return false}
  const metadata=typeof mkNewSourceMetadata==="function"?mkNewSourceMetadata(item):{};
  const entry={...metadata,type:metadata.type||"manga",url:item.url,title:item.title||sourceDomain(item.url),source:item.grabber||sourceDomain(item.url),savedAt:Date.now(),coverUrl:desktopCoverUrl(item.cover),coverData:""};
@@ -224,6 +228,38 @@ async function desktopSaveSeriesReference(item){
   desktopSavedCoverTasks.set(entry.url,task);
  }
  return true;
+}
+// Removing a reference never deletes a local series, chapter or reading history.
+// Keep the same view and scroll position, including dashboard-filtered lists.
+function desktopRefreshSavedCollection(){
+ if(typeof workspaceMode==="undefined")return;
+ const savedView=workspaceMode==="online"&&onlineTab==="saved";
+ const dashboardView=workspaceMode==="offline"&&typeof libraryTab!=="undefined"&&libraryTab==="saved-filter";
+ if(!savedView&&!dashboardView)return;
+ const top=mkWorkspaceScrollTop();
+ if(savedView)onlineView();else mkDashSavedResults();
+ mkWorkspaceScrollTo(top);
+}
+async function desktopRemoveSavedReference(url){
+ if(!url||desktopPendingSaves.has(url))return false;
+ const index=savedSources.findIndex(s=>s.url===url);
+ if(index<0)return false;
+ const entry=savedSources[index],next=savedSources[index+1],previous=savedSources[index-1];
+ desktopPendingSaves.add(url);savedSources.splice(index,1);
+ desktopRefreshSaveControls(url);desktopRefreshSavedCollection();
+ try{await saveOnline()}catch{
+  const nextIndex=savedSources.indexOf(next),previousIndex=savedSources.indexOf(previous);
+  savedSources.splice(nextIndex>=0?nextIndex:previousIndex>=0?previousIndex+1:Math.min(index,savedSources.length),0,entry);
+  desktopPendingSaves.delete(url);desktopRefreshSaveControls(url);desktopRefreshSavedCollection();
+  try{await saveOnline()}catch{}
+  say("Could not remove this saved series. Please try again.");return false;
+ }
+ desktopPendingSaves.delete(url);desktopRefreshSaveControls(url);
+ say("Removed from saved series. Downloaded chapters remain offline.");return true;
+}
+async function desktopToggleSavedReference(item){
+ if(!item||!safeWebUrl(item.url)||desktopPendingSaves.has(item.url))return false;
+ return savedSources.some(s=>s.url===item.url)?desktopRemoveSavedReference(item.url):desktopSaveSeriesReference(item);
 }
 function desktopSavedView(items=savedSources,showIntro=true){
  return (showIntro?onlineIntro("Saved series","Read online or download selected chapters for offline reading."):"")+(items.length?'<div class="'+desktopLayoutClass("cards")+'">'+items.map(s=>{

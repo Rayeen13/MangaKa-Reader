@@ -124,6 +124,15 @@ window.addEventListener("load", async()=>{
   check((await library.status()).chapters===2,"Online reading must not persist chapter pages");
   key("Escape");await until(()=>heading("MangaKa QA Fixture")&&!q(".mk-new-tag"),"New badge removed after reading");
   results.push("Online subscription refresh, New badge, online-only read without disk cache");
+  const savedButton=()=>q('[data-action="online-save"]');
+  click("online-save");
+  await until(async()=>savedButton()?.dataset.saved==="false"&&!savedButton().disabled&&!(await library.stateGet("saved")).some(x=>x.url===series),"remove saved reference from series detail");
+  check(!button("series-updates"),"Updates button must disappear after unsaving");
+  check((await library.status()).chapters===2,"Unsaving must preserve downloaded chapters");
+  click("online-save");
+  await until(async()=>savedButton()?.dataset.saved==="true"&&!savedButton().disabled&&(await library.stateGet("saved")).some(x=>x.url===series),"re-save reference from series detail");
+  check((await library.status()).chapters===2,"Re-saving must not duplicate offline chapters");
+  results.push("Native reversible save toggle, persisted removal and offline chapters preserved");
   click("mode-offline");
   await until(()=>[...document.querySelectorAll("[data-series]")].some(visible),"offline series card");
   [...document.querySelectorAll("[data-series]")].find(visible).click();

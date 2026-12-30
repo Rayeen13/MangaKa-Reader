@@ -40,6 +40,18 @@ const test=new Function('assert',`
   assert.equal(await failed,false);
   assert.ok(!savedSources.some(x=>x.url===bad));
   assert.equal(desktopPendingSaves.has(bad),false);
+  const original=savedSources.find(s=>s.url===url);
+  const failedRemoval=desktopToggleSavedReference({url});
+  assert.ok(!savedSources.includes(original),"unsave is optimistic");
+  assert.equal(desktopPendingSaves.has(url),true);
+  assert.equal(await failedRemoval,false);
+  assert.ok(savedSources.includes(original),"failed removal restores exact metadata");
+  fail=false;
+  assert.equal(await desktopToggleSavedReference({url}),true);
+  assert.ok(!savedSources.some(s=>s.url===url));
+  assert.equal(await desktopToggleSavedReference({url,title:'A'}),true);
+  assert.equal(savedSources.filter(s=>s.url===url).length,1);
+
  })();
 `);
 test(assert).then(()=>console.log('PASS: saved source cover persistence, thumbnail rendering, safe fallback and separate source identities')).catch(e=>{console.error(e);process.exitCode=1});

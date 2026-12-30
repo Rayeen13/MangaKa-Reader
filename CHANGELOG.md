@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.19 — reversible saved-series actions
+
+- Toggle saved references from catalogue cards and series details; remove from Saved series without deleting downloaded chapters.
+- Immediately reflect removals, restore the exact reference on persistence failure, and synchronize the Updates control.
+- Test save/remove/re-save and check toast alignment through a real UI action.
+
 ## 2.6.0-beta.18 — workspace-relative overlays
 
 - Center modal dialogs, their backdrop and status toasts within the visible workspace rather than the full application window.

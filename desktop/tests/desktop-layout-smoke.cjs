@@ -84,8 +84,6 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await click("dash-categories");await page.locator('[data-kind="genre"][data-value="Action"]').click();
  assert.equal(await page.locator("main [data-series]").count(),1);
  await click("dash-clear");assert.equal(await page.locator("main [data-series]").count(),2);
- await page.evaluate(()=>say("Workspace feedback",4000));
- await page.waitForFunction(()=>{const f=document.querySelector("#app").getBoundingClientRect(),t=document.querySelector("#toast").getBoundingClientRect();return t.width>0&&Math.abs((f.left+f.right-t.left-t.right)/2)<2});
 
 
  const assertWorkspaceModal=async()=>{
@@ -304,6 +302,13 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  const before=await page.locator('[data-action="catalog-save"]').first().evaluate(el=>getComputedStyle(el).backgroundColor);
  await click('catalog-save');
  await page.locator('[data-action="catalog-save"][data-saved="true"].mk-state-active').waitFor();
+ await page.locator('[data-action="catalog-save"][data-saved="true"]:not([disabled])').waitFor();
+ await page.waitForFunction(()=>{const f=document.querySelector("#app").getBoundingClientRect(),t=document.querySelector("#toast").getBoundingClientRect();return t.width>0&&Math.abs((f.left+f.right-t.left-t.right)/2)<2});
+ await page.locator('[data-action="catalog-save"][data-saved="true"]').click();
+ await page.locator('[data-action="catalog-save"][data-saved="false"]:not([disabled])').first().waitFor();
+ assert.equal(await page.locator('[data-action="catalog-save"][data-saved="true"]').count(),0);
+ await click('catalog-save');await page.locator('[data-action="catalog-save"][data-saved="true"]:not([disabled])').waitFor();
+
  assert.notEqual(await page.locator('[data-action="catalog-save"][data-saved="true"]').evaluate(el=>getComputedStyle(el).backgroundColor),before);
  await click('online-popular');await page.getByRole('heading',{name:'Popular titles',exact:true}).waitFor();
  await page.waitForFunction(()=>document.querySelectorAll('.mk-catalog-art').length===2);
@@ -320,6 +325,13 @@ const image=fs.readFileSync(path.join(__dirname,'../../source-project/tests/Fold
  await page.mouse.move(2,2);await page.locator('#mk-card-tooltip').waitFor({state:'detached'});
  await click('catalog-open');
  await page.locator('[data-action="online-save"][data-saved="true"].mk-state-active').waitFor();
+ await page.locator('[data-action="online-save"]').click();
+ await page.locator('[data-action="online-save"][data-saved="false"]:not([disabled])').waitFor();
+ assert.equal(await page.locator('[data-action="series-updates"]').count(),0);
+ await page.locator('[data-action="online-save"]').click();
+ await page.locator('[data-action="online-save"][data-saved="true"]:not([disabled])').waitFor();
+ await page.locator('[data-action="series-updates"]').waitFor();
+
  await click('desktop-back');
  await page.getByRole('heading',{name:'Popular titles',exact:true}).waitFor();
  await click('online-saved');await page.waitForFunction(()=>document.querySelector('.mk-saved-cover')?.naturalWidth>0);
