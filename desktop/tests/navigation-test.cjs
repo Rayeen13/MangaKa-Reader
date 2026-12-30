@@ -58,8 +58,8 @@ new Function("assert",`
  desktopBindSearch();controls["#search-provider"].onchange();
  assert.equal(onlineTab,"catalog");assert.equal(catalogPage,0);assert.equal(catalogData,null);assert.equal(catalogQuery,"mieruko");assert.equal(desktopSearchLabel(),"Search mgeko.cc");
  let prevented=false;controls["#catalog-form"].onsubmit({preventDefault:()=>prevented=true});
- assert.ok(prevented);assert.deepEqual(calls.slice(-2),[["route","mgeko.cc","mieruko"],["browser","https://www.google.com/search?q=mieruko%20manga%20site%3Amgeko.cc"]]);
- assert.deepEqual(desktopSearchPlan("","one piece"),{kind:"browser",url:"https://www.google.com/search?q=one%20piece%20manga"});
+ assert.ok(prevented);assert.deepEqual(calls.slice(-2),[["route","mgeko.cc","mieruko"],["browser","https://duckduckgo.com/?q=mieruko%20manga%20site%3Amgeko.cc"]]);
+ assert.deepEqual(desktopSearchPlan("","one piece"),{kind:"browser",url:"https://duckduckgo.com/?q=one%20piece%20manga"});
  assert.deepEqual(desktopSearchPlan("mgeko.cc"," "),{kind:"empty"});
  controls["#search-provider"].value="mangadex.org";controls["#search-provider"].onchange();controls["#catalog-form"].onsubmit({preventDefault(){}});
  assert.deepEqual(calls.at(-1),["catalogue",0]);

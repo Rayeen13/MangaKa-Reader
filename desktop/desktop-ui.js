@@ -18,13 +18,14 @@ function desktopSearchLabel(scope=desktopSearchScope){
  return scope==="mangadex.org"?"Search MangaDex":scope?"Search "+scope:"Search web";
 }
 function desktopSearchDescription(){
- return desktopSearchScope==="mangadex.org"?"Search MangaDex’s public catalogue, or select a website for a web search.":desktopSearchScope?"Search "+desktopSearchScope+" via the web index in the embedded browser.":"Search across websites in the embedded browser.";
+ return desktopSearchScope==="mangadex.org"?"Search MangaDex’s public catalogue, or select a website for a web search.":desktopSearchScope?"Search "+desktopSearchScope+" via DuckDuckGo in the embedded browser.":"Search across websites via DuckDuckGo in the embedded browser.";
 }
+function desktopWebSearchURL(query){return "https://duckduckgo.com/?q="+encodeURIComponent(query)}
 function desktopSearchPlan(scope,query){
  const q=String(query||"").trim();
  if(scope==="mangadex.org")return {kind:"catalogue",query:q};
  if(!q)return {kind:"empty"};
- return {kind:"browser",url:"https://www.google.com/search?q="+encodeURIComponent(q+" manga"+(scope?" site:"+scope:""))};
+ return {kind:"browser",url:desktopWebSearchURL(q+" manga"+(scope?" site:"+scope:""))};
 }
 function desktopBindSearch(){
  const scope=$("#search-provider"),form=$("#catalog-form");if(!scope||!form)return;

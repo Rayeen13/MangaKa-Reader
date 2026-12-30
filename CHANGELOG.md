@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.22 — real header coverage and web search
+
+- Fix the Liquid Glass background-layer mismatch that rendered the header motif as a tiny centered illustration. Use a larger, clipped, horizontally repeated banner with matching preview.
+- Verify actual painted pixels in both outer thirds of the illustrated Sakura header, not merely CSS equality.
+- Use DuckDuckGo for site-restricted title and alternative-edition web searches instead of Google; MangaDex native catalogue stays unchanged.
+
 ## 2.6.0-beta.21 — source-aware title search
 
 - One search button and Enter dispatch according to the selected source: native MangaDex catalogue or site-restricted web search in the embedded browser.

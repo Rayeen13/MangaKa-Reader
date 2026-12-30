@@ -249,6 +249,8 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
    return {actual:read(document.querySelector(".workspace-header")),sample:read(document.querySelector('.mk-art-sample[data-art-sample="illustrated"] span'))};
   });
   assert.deepEqual(headerArt.actual,headerArt.sample,"Hosted illustrated header must match its preview with glass enabled");
+  assert.deepEqual(headerArt.actual[1].split(", "),["100% 100%","100% 100%","auto 480%"]);
+  assert.equal((headerArt.actual[0].match(/gradient\(/g)||[]).length,2,"Glass must not shift the motif into an unconfigured fourth layer");
   assert.match(headerArt.actual[3],/repeat-x/);
   await page.locator('[data-action="close-dialog"]').first().click();
   await page.waitForFunction(()=>document.querySelector("#mk-ripple-background")?.dataset.mkLens==="true");
@@ -256,6 +258,20 @@ const mime={".html":"text/html",".js":"application/javascript",".css":"text/css"
   await page.mouse.move(10,10);
   await page.waitForFunction(()=>!document.querySelector("#mk-ripple-background")?.hasAttribute("data-mk-rippling"));
   await page.screenshot({path:path.join(shots,"library-sakura-dark-ripple.png"),animations:"disabled"});
+  // Compare painted pixels in the OUTER thirds, not just a CSS URL or centre.
+  const header=page.locator(".workspace-header");
+  const headerPaint=await header.screenshot({animations:"disabled"});
+  await header.evaluate(el=>el.style.setProperty("--mk-motif","linear-gradient(transparent,transparent)"));
+  const headerFlat=await header.screenshot({animations:"disabled"});
+  await header.evaluate(el=>el.style.removeProperty("--mk-motif"));
+  const headerCoverage=await page.evaluate(async ([a,b])=>{
+   async function pixels(src){const i=new Image();i.src="data:image/png;base64,"+src;await i.decode();const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const g=c.getContext("2d");g.drawImage(i,0,0);return g.getImageData(0,0,c.width,c.height)}
+   const x=await pixels(a),y=await pixels(b),changed=[0,0,0],total=[0,0,0];
+   for(let row=0;row<x.height;row++)for(let col=0;col<x.width;col++){const n=(row*x.width+col)*4,k=Math.min(2,Math.floor(col*3/x.width));total[k]++;if(Math.abs(x.data[n]-y.data[n])+Math.abs(x.data[n+1]-y.data[n+1])+Math.abs(x.data[n+2]-y.data[n+2])>30)changed[k]++}
+   return changed.map((n,i)=>n/total[i]);
+  },[headerPaint.toString("base64"),headerFlat.toString("base64")]);
+  assert.ok(headerCoverage[0]>.015&&headerCoverage[2]>.015,"Artwork must visibly paint both outer thirds of the header: "+JSON.stringify(headerCoverage));
+
   const blossomClip={x:1000,y:100,width:380,height:260};
   const blossom=await page.screenshot({clip:blossomClip});
   await bg.evaluate(el=>el.style.setProperty("--mk-motif","linear-gradient(transparent,transparent)"));

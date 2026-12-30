@@ -1,7 +1,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const dir=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(dir,'theme-art.js'),'utf8');
 const css=fs.readFileSync(path.join(dir,'theme-art.css'),'utf8');
-assert.match(css,/--mk-header-art-size:auto 300%/);
+assert.match(css,/--mk-header-art-size:auto 480%/);
+assert.doesNotMatch(css,/--mk-header-art-light:var\(--glass-lighting/);
 assert.match(css,/background-repeat:no-repeat,no-repeat,repeat-x/);
 assert.match(css,/\.mk-art-sample:is[^{}]+span\{\s*background-image:var\(--mk-header-art-light\),var\(--mk-header-art-shade\),var\(--mk-motif\)/);
 assert.doesNotMatch(css,/min\(520px,72vw\)|background-size:150px auto/);

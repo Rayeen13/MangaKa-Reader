@@ -16,12 +16,15 @@
    full-size headers use the exact same crop and preserve the SVG aspect ratio.
    The palette scrim protects foreground text; glass adds its own lighting. */
 :root{
- --mk-header-art-size:auto 300%;
- --mk-header-art-position:right 40%;
+ --mk-header-art-size:auto 480%;
+ --mk-header-art-position:center 35%;
  --mk-header-art-shade:linear-gradient(90deg,rgb(var(--surface)/.55),rgb(var(--surface)/.16) 40%,rgb(var(--surface)/.24) 65%,rgb(var(--surface)/.46));
  --mk-header-art-light:linear-gradient(transparent,transparent);
 }
-:root[data-glass=on]{--mk-header-art-light:var(--glass-lighting,linear-gradient(transparent,transparent))}
+/* Exactly one image per token. The general-purpose glass-lighting token
+   expands to TWO gradients, which used to shift the motif into a fourth
+   layer and cycle its size/repeat back to 100% 100% / no-repeat. */
+:root[data-glass=on]{--mk-header-art-light:linear-gradient(155deg,rgb(255 255 255/.13),transparent 58%,rgb(255 255 255/.035))}
 :root:is([data-theme-art=header],[data-theme-art=illustrated]) :is(.workspace-header,.reader-chrome,.rail-brand),
 :root[data-glass=on]:is([data-theme-art=header],[data-theme-art=illustrated]) :is(.workspace-header,.reader-chrome,.rail-brand),
 .mk-art-sample:is([data-art-sample=header],[data-art-sample=illustrated]) span{
