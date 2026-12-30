@@ -3,7 +3,7 @@
 let desktopSearchScope="mangadex.org";
 function desktopSearchChoices(){
  const choices=new Map([["mangadex.org","MangaDex · catalogue"],["","Any website · web"]]);
- for(const source of allSources().filter(s=>enabledSources.includes(s.domain))){
+ for(const source of allSources().filter(s=>!desktopBrowserOnly(s.url)&&enabledSources.includes(s.domain))){
   const host=sourceDomain(source.url);
   if(host&&!choices.has(host))choices.set(host,source.domain);
  }
@@ -111,6 +111,7 @@ function bindDesktopReaderMenu(){
 // Local application dialog, never a website/localhost browser-native alert.
 function desktopConfirmGuestAction({url,intent,sameOrigin,cover,metadata}){
  if(!embedOpen)return Promise.resolve();
+ if(["read","save","download"].includes(intent)&&(desktopBrowserOnly(embeddedURL)||desktopBrowserOnly(url))){say("Read on this website. Native chapter access is not available.");return Promise.resolve()}
  if(intent==="app-back"){desktopBack();return Promise.resolve()}
  if(intent==="open-tab"&&sameOrigin){desktopOpenTab(url);return Promise.resolve()}
  const verb={read:"Read in MangaKa",save:"Add to library",download:"Choose chapters","open-tab":"Open new tab","open-tab-script":"Open new tab"}[intent]||"Continue";
@@ -190,7 +191,14 @@ function desktopTabMarkup(){
  return '<div class="mk-webtabs" id="desktop-tabs">'+desktopTabs.map(t=>'<div class="mk-webtab '+(t.id===desktopActiveTab?"is-active":"")+'"><button class="mk-webtab-title" data-action="webtab-switch" data-tab="'+esc(t.id)+'" title="'+esc(t.url)+'">'+esc(desktopTabTitle(t.url))+'</button><button class="mk-webtab-close" data-action="webtab-close" data-tab="'+esc(t.id)+'" aria-label="Close tab">×</button></div>').join("")+btn("plus","","webtab-new","icon-btn",'aria-label="Duplicate current tab" title="Duplicate current tab"')+'</div>';
 }
 function desktopTabsRefresh(){const el=$("#desktop-tabs");if(el)el.outerHTML=desktopTabMarkup()}
-function desktopTabNavigated(url){if(embedOpen){desktopNavigation.update({url});desktopVisualRefresh()}const tab=desktopTabs.find(t=>t.id===desktopActiveTab);if(tab){tab.url=url;desktopTabsRefresh()}}
+function desktopRefreshBrowserActions(url){
+ const browserOnly=desktopBrowserOnly(url);
+ for(const action of ["embedded-save","embedded-download"]){
+  const button=document.querySelector('[data-action="'+action+'"]');
+  if(button){button.hidden=browserOnly;button.disabled=browserOnly;button.style.display=browserOnly?"none":""}
+ }
+}
+function desktopTabNavigated(url){if(embedOpen){desktopNavigation.update({url});desktopVisualRefresh();desktopRefreshBrowserActions(url)}const tab=desktopTabs.find(t=>t.id===desktopActiveTab);if(tab){tab.url=url;desktopTabsRefresh()}}
 function desktopShowBrowser(){
  if(embedOpen)return;
  const tab=desktopTabs.find(t=>t.id===desktopActiveTab)||desktopTabs.at(-1);
@@ -539,6 +547,6 @@ function desktopAlternativeDialog(){
  const c=desktopChapterCoverage(listing,selectedLanguage==="all"?(settings.catalogLanguage||"all"):selectedLanguage);
  const origin=sourceDomain(listing.url), title=listing.title;
  const saved=desktopMatchingAlternatives(listing);
- const sources=allSources().filter(s=>enabledSources.includes(s.domain)&&sourceDomain(s.url)!==origin).slice(0,30);
+ const sources=allSources().filter(s=>!desktopBrowserOnly(s.url)&&enabledSources.includes(s.domain)&&sourceDomain(s.url)!==origin).slice(0,30);
  showDialog(dialogTitle("Find alternative editions",title)+'<div class="space-y-4 p-5"><p class="text-sm text-muted">Search for another edition, then inspect its chapter list and availability before adding it. Your existing series and downloaded files stay unchanged.</p>'+(saved.length?'<div><h3 class="mb-2 font-semibold">Matching saved titles</h3>'+saved.map(s=>'<div class="flex items-center justify-between gap-2 py-2"><span>'+esc(sourceDomain(s.url))+'</span>'+btn("book","Compare chapters","coverage-open","btn",'data-url="'+esc(s.url)+'"')+'</div>').join("")+'</div>':"")+'<div><h3 class="mb-2 font-semibold">Search websites</h3><div class="flex flex-wrap gap-2">'+btn("globe","Official or authorized editions","coverage-search","btn btn-primary",'data-title="'+esc(title)+'" data-language="'+esc(c?.language||"")+'"')+sources.map(s=>btn("globe",s.domain,"coverage-search","btn",'data-title="'+esc(title)+'" data-language="'+esc(c?.language||"")+'" data-domain="'+esc(sourceDomain(s.url))+'"')).join("")+'</div><p class="mt-2 text-xs text-muted">Web search results are not verified chapter lists. No source is removed or downloaded automatically.</p></div></div>');
 }

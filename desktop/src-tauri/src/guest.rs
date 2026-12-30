@@ -78,7 +78,7 @@ pub async fn guest_open(webview: Webview, app: AppHandle, state: State<'_,GuestS
         .initialization_script_for_all_frames(format!("(()=>{{{}\n{}\n}})();",include_str!("../../content-filter.js"),include_str!("guest-filter.js")))
         .initialization_script(include_str!("guest-metadata.js"))
         .initialization_script(include_str!("guest-tools.js"))
-        .initialization_script(include_str!("guest-addon.js"))
+        .initialization_script(format!("{}\n{}",include_str!("../../source-policy.js"),include_str!("guest-addon.js")))
         .on_navigation(move |url| {
             // The reserved HTTPS host is never actually loaded. Its only effect
             // is a message asking the local app to confirm an action.

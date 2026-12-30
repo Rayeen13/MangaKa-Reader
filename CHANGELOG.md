@@ -2,6 +2,12 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.23 — browser-only reader sources
+
+- Add Comicatch to the desktop source directory as an opt-in browser reader without native chapter access.
+- Do not offer unsupported title-search, add-to-library or download actions for browser-only sources; preserve ordinary navigation, guest filters and tab tools.
+- Keep metadata-only trackers out of the reading-source directory until authorized reading integration is available.
+
 ## 2.6.0-beta.22 — real header coverage and web search
 
 - Fix the Liquid Glass background-layer mismatch that rendered the header motif as a tiny centered illustration. Use a larger, clipped, horizontally repeated banner with matching preview.

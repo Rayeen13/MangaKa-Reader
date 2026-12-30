@@ -9,7 +9,7 @@ let playwright;try{playwright=require('playwright')}catch{playwright=require('..
   const markup=(name,uuid=id)=>`<article id="${name}" style="display:grid;grid-template-columns:80px 1fr;gap:8px;width:400px;margin:8px"><a href="/title/${uuid}"><img width="70" height="100" alt="cover"></a><div class="manga-card"><a href="/title/${uuid}/fixture"><img width="10" height="10" alt="">Fixture</a><p>Chapter 1</p></div></article>`;
   await page.route('https://mangadex.org/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body><section>'+markup('first')+markup('repeat')+markup('other',other)+'</section></body>'}));
   await page.addInitScript({path:path.resolve(__dirname,'../src-tauri/src/guest-metadata.js')});
-  await page.addInitScript({path:path.resolve(__dirname,'../src-tauri/src/guest-addon.js')});
+  await page.addInitScript({content:require('node:fs').readFileSync(path.resolve(__dirname,'../source-policy.js'),'utf8')+'\n'+require('node:fs').readFileSync(path.resolve(__dirname,'../src-tauri/src/guest-addon.js'),'utf8')});
   await page.goto('https://mangadex.org/');
   await page.waitForFunction(()=>document.querySelectorAll('mangaka-actions').length>=3);
   const counts=()=>page.locator('article').evaluateAll(cards=>cards.map(c=>c.querySelectorAll('mangaka-actions').length));
@@ -41,6 +41,10 @@ let playwright;try{playwright=require('playwright')}catch{playwright=require('..
   }));
   assert.ok(slides.every(s=>s.count===1&&s.h===224&&s.inside&&s.position==='absolute'),JSON.stringify(slides));
   assert.notEqual(slides[0].target,slides[1].target);assert.deepEqual(errors,[]);
+  await page.route('https://comicatch.com/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><article><a href="/manga/demo"><img width="70" height="100">Demo</a><p>Chapter 1</p></article>'}));
+  await page.goto('https://comicatch.com/');
+  await page.waitForTimeout(350);
+  assert.equal(await page.locator('mangaka-actions').count(),0,'Browser-only source must not get unsupported actions');
   console.log('PASS: one injected row per nested card, same-title cards remain independent, SPA updates retain/reconcile rows');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

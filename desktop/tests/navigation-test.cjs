@@ -47,12 +47,14 @@ console.log("PASS: only explicitly paired themes toggle");
 
 // One form action for both Enter and the search button, respecting the selected site.
 const ui=fs.readFileSync(path.join(__dirname,'../desktop-ui.js'),'utf8');
+const policy=fs.readFileSync(path.join(__dirname,'../source-policy.js'),'utf8');
 new Function("assert",`
- const sources=[{domain:"mgeko.cc",url:"https://mgeko.cc/"},{domain:"mangadex.org",url:"https://mangadex.org/"},{domain:"disabled.example",url:"https://disabled.example/"}];
- const allSources=()=>sources,enabledSources=["mgeko.cc","mangadex.org"],sourceDomain=url=>new URL(url).hostname,option=(value,label,selected)=>({value,label,selected});
+ const sources=[{domain:"mgeko.cc",url:"https://mgeko.cc/"},{domain:"mangadex.org",url:"https://mangadex.org/"},{domain:"disabled.example",url:"https://disabled.example/"},{domain:"comicatch.com",url:"https://comicatch.com/",browserOnly:true}];
+ const allSources=()=>sources,enabledSources=["mgeko.cc","mangadex.org","comicatch.com"],sourceDomain=url=>new URL(url).hostname,option=(value,label,selected)=>({value,label,selected});
  let catalogQuery="",catalogData={items:[1]},catalogPage=24,onlineTab="popular",onlineError="",calls=[];
  const controls={"#search-provider":{value:"mgeko.cc"},"#catalog-form":{},"#catalog-search":{value:"mieruko"}};
  const $=id=>controls[id],onlineView=()=>calls.push("view"),say=m=>calls.push(m),desktopNavOnline=()=>calls.push(["route",desktopSearchScope,catalogQuery]),browseSite=url=>calls.push(["browser",url]),loadCatalog=n=>calls.push(["catalogue",n]);
+ ${policy}
  ${ui.slice(ui.indexOf('let desktopSearchScope'),ui.indexOf('function desktopLayoutOptions'))}
  assert.deepEqual([...desktopSearchChoices().keys()],["mangadex.org","","mgeko.cc"]);
  desktopBindSearch();controls["#search-provider"].onchange();
@@ -66,3 +68,21 @@ new Function("assert",`
  controls["#search-provider"].value="disabled.example";desktopSubmitSearch();assert.equal(calls.at(-1),"Choose an enabled search source.");
 `)(assert);
 console.log("PASS: selected source dispatch, stale catalogue cleared, source-scoped web search, MangaDex and empty/disabled source behavior");
+
+new Function("assert",policy+`
+ assert.equal(desktopBrowserSources.length,1);
+ for(const u of ["https://comicatch.com/","https://www.comicatch.com/manga/demo","https://comicatch.com./series/a"])assert.ok(desktopBrowserOnly(u));
+ for(const u of ["https://mangadex.org/","https://comicatch.com.example.test/","not a URL"])assert.equal(desktopBrowserOnly(u),false);
+`)(assert);
+console.log("PASS: browser-only readers are excluded from native search and capability checks match exact domains");
+
+new Function("assert",policy+`
+ const buttons=[{hidden:false,disabled:false,style:{}},{hidden:false,disabled:false,style:{}}];
+ const document={querySelector:s=>buttons[s.includes("embedded-save")?0:1]};
+ ${ui.slice(ui.indexOf("function desktopRefreshBrowserActions"),ui.indexOf("function desktopTabNavigated"))}
+ desktopRefreshBrowserActions("https://comicatch.com/");
+ assert.ok(buttons.every(b=>b.hidden&&b.disabled&&b.style.display==="none"));
+ desktopRefreshBrowserActions("https://mangadex.org/");
+ assert.ok(buttons.every(b=>!b.hidden&&!b.disabled&&b.style.display===""));
+`)(assert);
+console.log("PASS: unsupported browser toolbar actions are hidden and restored on navigation");

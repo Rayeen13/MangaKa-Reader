@@ -26,6 +26,8 @@
       return null;
     }});
   }catch{}
+  // Browser-only readers keep normal navigation, but receive no unsupported download controls.
+  if (typeof desktopBrowserOnly==="function" && desktopBrowserOnly(location.href)) return;
   function seriesURL(value) {
     try {
       const u=new URL(value,location.href);
