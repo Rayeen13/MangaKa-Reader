@@ -10,7 +10,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'mangaka-line-endings-'));
 const textInputs = [
   'index.html', 'manifest.webmanifest', 'sw.js',
   'web/file-size.js', 'shared/reading-controls.css', 'shared/reading-controls.js', 'shared/workspace-overlays.js', 'shared/bookmark-state.js', 'desktop/prepare.cjs', 'desktop/desktop-patches.cjs',
-  'desktop/desktop-ui.js', 'desktop/import-order.js', 'desktop/chapter-selection.js',
+  'desktop/desktop-ui.js', 'desktop/source-policy.js', 'desktop/import-order.js', 'desktop/chapter-selection.js',
   'desktop/desktop-ui.css', 'desktop/theme-variants.css', 'desktop/profile.css', 'desktop/theme-art.css', 'shared/liquid-glass.css', 'shared/collection-layout.css', 'shared/card-preferences.js', 'shared/glass-material.js', 'shared/modal-layout.js', 'shared/modal-layout.css', 'shared/inset-shell.css', 'shared/inset-shell.js', 'shared/inset-shell-patches.cjs', 'shared/library-dashboard.js', 'shared/library-dashboard.css', 'shared/dashboard-patches.cjs', 'shared/motion.css', 'shared/motion-settings.js', 'desktop/theme-art.js', 'desktop/onboarding.js', 'desktop/host-bridge.js', 'desktop/content-filter.js', 'desktop/navigation.js', 'desktop/cover-loader.js', 'desktop/tooltips.js',
 ];
 const artNames = fs.readdirSync(path.join(root, 'desktop/theme-art'));

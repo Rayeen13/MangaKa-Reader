@@ -2,6 +2,11 @@
 
 Changes follow semantic versioning and Conventional Commits.
 
+## 2.6.0-beta.24 — browser source regression coverage
+
+- Exercise the real browser-only source policy in browser-return tests, including the guard against native chapter access.
+- Rebuild desktop assets when the source policy changes.
+
 ## 2.6.0-beta.23 — browser-only reader sources
 
 - Add Comicatch to the desktop source directory as an opt-in browser reader without native chapter access.

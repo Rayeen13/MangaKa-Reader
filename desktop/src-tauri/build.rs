@@ -8,7 +8,7 @@ fn prepare_frontend() {
     for file in [
         "index.html", "manifest.webmanifest", "sw.js", "icons",
         "web/file-size.js", "shared/liquid-glass.css", "shared/glass-material.js", "shared/motion.css", "shared/motion-settings.js", "shared/reading-controls.css", "shared/reading-controls.js", "shared/bookmark-state.js", "shared/inset-shell.css", "shared/inset-shell.js", "shared/library-dashboard.js", "shared/library-dashboard.css", "shared/dashboard-patches.cjs", "desktop/prepare.cjs", "desktop/desktop-patches.cjs",
-        "desktop/content-filter.js", "desktop/import-order.js", "desktop/desktop-ui.js", "desktop/chapter-selection.js",
+        "desktop/content-filter.js", "desktop/source-policy.js", "desktop/import-order.js", "desktop/desktop-ui.js", "desktop/chapter-selection.js",
         "desktop/desktop-ui.css", "desktop/theme-variants.css", "desktop/profile.css", "desktop/theme-art.css", "desktop/theme-art.js", "desktop/theme-art", "desktop/onboarding.js", "desktop/host-bridge.js", "desktop/navigation.js", "desktop/cover-loader.js", "desktop/tooltips.js",
     ] {
         println!("cargo:rerun-if-changed={}", root.join(file).display());

@@ -7,6 +7,8 @@ function block(start,end){
  return source.slice(from,to);
 }
 const code=[
+ fs.readFileSync(path.join(__dirname,'../source-policy.js'),'utf8'),
+ block('function desktopRefreshBrowserActions(url){','function desktopTabNavigated('),
  block('function closeEmbedded(){','\n'),
  block('let desktopTabs=[],desktopActiveTab=null;','function desktopTrackTab('),
  block('function mkNewSourceMetadata(','function mkDashFilterTitle('),
@@ -24,6 +26,7 @@ const exercise=new Function('assert','requestedUrl','mkSourceMetadata','mkSource
   closeSite(){events.push("close")},openSite(url){opened.push(url)},setBounds(){},currentURL:async()=>embeddedURL
  }};
  const app={innerHTML:""},slot={getBoundingClientRect:()=>({x:0,y:0,width:800,height:600})};
+ const document={querySelector:()=>null};
  const $=()=>slot, ResizeObserver=class{observe(){} disconnect(){}};
  const safeWebUrl=x=>x, say=()=>{},desktopAvailable=()=>true, noteSite=()=>{};
  const closeDialog=()=>{},header=()=>"",btn=()=>"",esc=x=>x,desktopTrackTab=()=>{},desktopTabMarkup=()=>"",onlineView=()=>{};
@@ -33,6 +36,8 @@ const exercise=new Function('assert','requestedUrl','mkSourceMetadata','mkSource
  const setTimeout=fn=>{queued.push(fn)},queued=[];
  ${code}
  return (async()=>{
+  await loadOnlineSeries("https://comicatch.com/manga/demo","","download");
+  assert.equal(embedOpen,true,"Browser-only reader should stay open");assert.deepEqual(events,[]);
   await loadOnlineSeries(requestedUrl,"", "download");
   assert.equal(onlineTab,"series");assert.equal(embedOpen,false);assert.deepEqual(events,["pause"]);
   assert.equal(desktopBrowserPaused,true);
